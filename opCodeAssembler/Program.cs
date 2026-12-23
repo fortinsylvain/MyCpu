@@ -112,6 +112,7 @@ namespace Assembler
         {
             bool bPrintISA = false;
             bool noPause = false;
+            bool ram = false;
             string sFileName = null;
             string outputDirectory = null;
 
@@ -123,6 +124,10 @@ namespace Assembler
                     if (arg == "-i" || arg == "--isa")
                     {
                         bPrintISA = true;
+                    }
+                    else if (arg == "--ram")
+                    {
+                        ram = true;
                     }
                     else if (arg == "--no-pause")
                     {
@@ -167,7 +172,7 @@ namespace Assembler
 
                 if (sFileName == null)
                 {
-                    Console.Error.WriteLine("Usage: assembler <sourcefile.asm> [--output <output-directory>] [--no-pause]");
+                    Console.Error.WriteLine("Usage: assembler <sourcefile.asm> [--ram] [--output <output-directory>] [--no-pause]");
                     Console.Error.WriteLine("       assembler -i | --isa");
                     return 1;
                 }
@@ -203,12 +208,12 @@ namespace Assembler
             string outputBinPath = Path.Combine(sRepositoryPath, baseFileName + ".bin");
 
             //int iAddressEepromBegin = 0xE000;
-            int iAddressEepromBegin = 0x8000;
+            int iAddressEepromBegin = ram ? 0x0400 : 0x8000;
 
             // Reserve space for one 2864 EEPROM
             // we have 12 bit address (A12-A0)
             //const int iEpromSize = 8192;
-            const int iEpromSize = 32768; // 32K size for 28C256 EEPROM with 15 bit address (A14-A0)
+            int iEpromSize = ram ? 0x17E0 - iAddressEepromBegin : 32768;
 
             int[] aEeprom = new int[iEpromSize];
             bool[] aEepromUsed = new bool[iEpromSize];
@@ -902,8 +907,15 @@ namespace Assembler
                             {
                                 using (BinaryWriter binaryFile = new BinaryWriter(new FileStream(stagedBinPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)))
                                 {
-                                    foreach (byte value in aEeprom)
-                                        binaryFile.Write(value);
+                                    int size = aEeprom.Length;
+                                    if (ram)
+                                    {
+                                        if (!aEepromUsed[0])
+                                            throw new InvalidOperationException("RAM entry must be at 0x0400");
+                                        while (!aEepromUsed[size - 1]) size--;
+                                    }
+                                    for (int index = 0; index < size; index++)
+                                        binaryFile.Write((byte)aEeprom[index]);
                                 }
 
                                 // Publish only a complete image. Existing output is replaced atomically.

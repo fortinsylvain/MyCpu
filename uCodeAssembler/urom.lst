@@ -155,10 +155,10 @@ IncaReturn:
 0400       2200  DATA>R2           DATA>R2                     ; Take MSB Immediate value
 0401       303B  3BH>UH            IncIP.UH>UH                 ;          | ADD. ROUTINE
 0402       3800  00H>UL            IncIP.UL>UL                 ;  IP+1>IP |
-0403       2C04  04H>R4            LdxImmediateLsb.UH>R4       ;  IP>ADD  | ADD. RETURN
-0404       2D06  06H>R5            LdxImmediateLsb.UL>R5       ;          |
+0403       2C04  04H>R4            LdxImmLsb.UH>R4             ;  IP>ADD  | ADD. RETURN
+0404       2D06  06H>R5            LdxImmLsb.UL>R5             ;          |
 0405       C800  JMP               JMP                         
-LdxImmediateLsb:
+LdxImmLsb:
 0406       2300  DATA>R3           DATA>R3                     ; Take LSB Immediate value
 0407       781F  1FH>AH            X_MSB.MSB>AH                ; Put MSB value into register X MSB
 0408       68F3  F3H>AL            X_MSB.LSB>AL                
@@ -215,10 +215,10 @@ JsrLsbOperand:
 060C       5800  R0>DATA           R0>DATA                     
 060D       303C  3CH>UH            IncrementIp.UH>UH           ;  IP+1>IP | ADDRESS OF ROUTINE TO INCREMENT IP
 060E       3800  00H>UL            IncrementIp.UL>UL           ;          | Compute return address from routine
-060F       2C06  06H>R4            JsrStoreRetAddr.UH>R4       ;          | R4 R5 Add. Return for uProgram
-0610       2D12  12H>R5            JsrStoreRetAddr.UL>R5       
+060F       2C06  06H>R4            JsrRetAddr.UH>R4            ;          | R4 R5 Add. Return for uProgram
+0610       2D12  12H>R5            JsrRetAddr.UL>R5            
 0611       C800  JMP               JMP                         
-JsrStoreRetAddr:
+JsrRetAddr:
 0612       781F  1FH>AH            SP.MSB>AH                   ; Read STACK POINTER Register (SP) (8bit LSB) MSB=0H Always
 0613       68F0  F0H>AL            SP.LSB>AL                   
 0614       2000  DATA>R0           DATA>R0                     
@@ -345,10 +345,10 @@ Jra:
 0C08       2A01  01H>R2            01H>R2                      ; Put Cin(R2-0)=1
 0C09       303F  3FH>UH            Add.UH>UH                   ;           | ADD. ROUTINE
 0C0A       3800  00H>UL            Add.UL>UL                   ; R0+R1>R0  |
-0C0B       2E0C  0CH>R6            JraBackwardReturn.UH>R6     ; Cout>R2-0 | RETURN ADDRESS
-0C0C       2F0E  0EH>R7            JraBackwardReturn.UL>R7     
+0C0B       2E0C  0CH>R6            JraBackRet.UH>R6            ; Cout>R2-0 | RETURN ADDRESS
+0C0C       2F0E  0EH>R7            JraBackRet.UL>R7            
 0C0D       C800  JMP               JMP                         
-JraBackwardReturn:
+JraBackRet:
 0C0E       5800  R0>DATA           R0>DATA                     ; Store IPL
 0C0F       68FE  FEH>AL            IPH.LSB>AL                  ; Read IPH
 0C10       2000  DATA>R0           DATA>R0                     
@@ -371,10 +371,10 @@ JraForward:
 0C43       2A01  01H>R2            01H>R2                      ; Put Cin(R2-0)=1 to jump relative to next instruction
 0C44       303F  3FH>UH            Add.UH>UH                   ;           | ADD. ROUTINE
 0C45       3800  00H>UL            Add.UL>UL                   ; R0+R1>R0  |
-0C46       2E0C  0CH>R6            JraForwardReturn.UH>R6      ; Cout>R2-0 | RETURN ADDRESS
-0C47       2F49  49H>R7            JraForwardReturn.UL>R7      
+0C46       2E0C  0CH>R6            JraFwdRet.UH>R6             ; Cout>R2-0 | RETURN ADDRESS
+0C47       2F49  49H>R7            JraFwdRet.UL>R7             
 0C48       C800  JMP               JMP                         
-JraForwardReturn:
+JraFwdRet:
 0C49       5800  R0>DATA           R0>DATA                     ; Store IPL
 0C4A       5200  R2-0>A            R2-0>A                      ; Add 1 to IPH only if there is a carry
 0C4B       3001  01H>UH            OpExec.UH>UH                ; If Cout=0 no increment on IPH
@@ -922,10 +922,10 @@ LdxDirectDone:
 TeqXCompareLsb:
 1A33       303B  3BH>UH            IncIP.UH>UH                 ; Continue compare with the LSB
 1A34       3800  00H>UL            IncIP.UL>UL                 ;          | ADD. ROUTINE INCREMENT IP
-1A35       2C1A  1AH>R4            LdxDirCarryDone.UH>R4       ;  IP+1>IP | ADD. RETURN
-1A36       2D38  38H>R5            LdxDirCarryDone.UL>R5       ;  IP>ADD  | JMP TO ROUTINE
+1A35       2C1A  1AH>R4            LdxCarryDone.UH>R4          ;  IP+1>IP | ADD. RETURN
+1A36       2D38  38H>R5            LdxCarryDone.UL>R5          ;  IP>ADD  | JMP TO ROUTINE
 1A37       C800  JMP               JMP                         ;
-LdxDirCarryDone:
+LdxCarryDone:
 1A38       2000  DATA>R0           DATA>R0                     ; Read LSB Data
 1A39       781F  1FH>AH            X_LSB.MSB>AH                ; Read XL
 1A3A       68F4  F4H>AL            X_LSB.LSB>AL                
@@ -1164,10 +1164,10 @@ CmpaDirOpLsb:
 1F18       2A01  01H>R2            01H>R2                      ; R2-0 used as Cin
 1F19       303F  3FH>UH            Add.UH>UH                   ; Cin:R2-0  | ADD. ROUTINE
 1F1A       3800  00H>UL            Add.UL>UL                   ; R0+R1>R0  |
-1F1B       2E1F  1FH>R6            CmpaDirectReturn.UH>R6      ; Cout>R2-0 | RETURN ADDRESS
-1F1C       2F1E  1EH>R7            CmpaDirectReturn.UL>R7      ; keep carry out R2
+1F1B       2E1F  1FH>R6            CmpaDirRet.UH>R6            ; Cout>R2-0 | RETURN ADDRESS
+1F1C       2F1E  1EH>R7            CmpaDirRet.UL>R7            ; keep carry out R2
 1F1D       C800  JMP               JMP                         
-CmpaDirectReturn:
+CmpaDirRet:
 1F1E       781F  1FH>AH            C_FLAG.MSB>AH               ; Save C
 1F1F       68FB  FBH>AL            C_FLAG.LSB>AL               
 1F20       5A00  R2>DATA           R2>DATA                     
@@ -1186,8 +1186,8 @@ CmpaDirectReturn:
 1F2D       7006  Q6>A              Q6>A                        
 1F2E       400F  OR R0-7           OR R0-7                     
 1F2F       7007  Q7>A              Q7>A                        
-1F30       301F  1FH>UH            CmpaDirectNotEqual.UH>UH    
-1F31       3839  39H>UL            CmpaDirectNotEqual.UL>UL    
+1F30       301F  1FH>UH            CmpaDirNotEq.UH>UH          
+1F31       3839  39H>UL            CmpaDirNotEq.UL>UL          
 1F32       C83B  JMP_A=1           JMP_A=1                     ; if any bit is 1 jump
 1F33       2901  01H>R1            01H>R1                      ; E=1, Result is equal to 0
 1F34       68FA  FAH>AL            E_FLAG.LSB>AL               
@@ -1195,7 +1195,7 @@ CmpaDirectReturn:
 1F36       3002  02H>UH            NextOpExec.UH>UH            ; NEXT OP.    
 1F37       3800  00H>UL            NextOpExec.UL>UL            
 1F38       C800  JMP               JMP                         
-CmpaDirectNotEqual:
+CmpaDirNotEq:
 1F39       2900  00H>R1            00H>R1                      ; E=0, Result is not 0
 1F3A       68FA  FAH>AL            E_FLAG.LSB>AL               
 1F3B       5900  R1>DATA           R1>DATA                     
@@ -1477,10 +1477,10 @@ AdcaDirOpLsb:
 280F       2200  DATA>R2           DATA>R2                     
 2810       303F  3FH>UH            Add.UH>UH                   ;           | ADD. ROUTINE
 2811       3800  00H>UL            Add.UL>UL                   ; R0+R1>R0  |
-2812       2E28  28H>R6            AdcaDirectReturn.UH>R6      ; Cout>R2-0 | RETURN ADDRESS
-2813       2F15  15H>R7            AdcaDirectReturn.UL>R7      
+2812       2E28  28H>R6            AdcaDirRet.UH>R6            ; Cout>R2-0 | RETURN ADDRESS
+2813       2F15  15H>R7            AdcaDirRet.UL>R7            
 2814       C800  JMP               JMP                         
-AdcaDirectReturn:
+AdcaDirRet:
 2815       781F  1FH>AH            A_REG.MSB>AH                ; PUT SUMM IN REG. A
 2816       68FC  FCH>AL            A_REG.LSB>AL                
 2817       5800  R0>DATA           R0>DATA                     
@@ -1507,10 +1507,10 @@ AddaDirOpLsb:
 290D       2A00  00H>R2            00H>R2                      ; Put Cin=0
 290E       303F  3FH>UH            Add.UH>UH                   ;           | ADD. ROUTINE
 290F       3800  00H>UL            Add.UL>UL                   ; R0+R1>R0  |
-2910       2E29  29H>R6            AddaDirectReturn.UH>R6      ; Cout>R2-0 | RETURN ADDRESS
-2911       2F13  13H>R7            AddaDirectReturn.UL>R7      
+2910       2E29  29H>R6            AddaDirRet.UH>R6            ; Cout>R2-0 | RETURN ADDRESS
+2911       2F13  13H>R7            AddaDirRet.UL>R7            
 2912       C800  JMP               JMP                         
-AddaDirectReturn:
+AddaDirRet:
 2913       781F  1FH>AH            A_REG.MSB>AH                ; PUT SUMM IN REG. A
 2914       68FC  FCH>AL            A_REG.LSB>AL                
 2915       5800  R0>DATA           R0>DATA                     
@@ -1528,8 +1528,8 @@ AddaDirectReturn:
 2A05       C800  JMP               JMP                         ;          | JMP TO ROUTINE
 LdaDirOpLsb:
 2A06       2300  DATA>R3           DATA>R3                     ; READ LSB ADDRESS
-2A07       1200  R2>AH             R2>AH                       ; PUT ADDRESS ON ADDRESS BUS
-2A08       1B00  R3>AL             R3>AL                       
+2A07       1B00  R3>AL             R3>AL                       ; SET REGISTER SELECT BITS BEFORE I/O DECODE
+2A08       1200  R2>AH             R2>AH                       ; LOAD HIGH BYTE LAST TO SELECT THE DEVICE
 2A09       2000  DATA>R0           DATA>R0                     ; READ POINTED BYTE
 2A0A       781F  1FH>AH            A_REG.MSB>AH                ; PUT IN REGISTER A
 2A0B       68FC  FCH>AL            A_REG.LSB>AL                
@@ -1651,8 +1651,8 @@ CmpaImmRet:
 2D24       7006  Q6>A              Q6>A                        
 2D25       400F  OR R0-7           OR R0-7                     
 2D26       7007  Q7>A              Q7>A                        
-2D27       302D  2DH>UH            CmpaImmediateNotEqual.UH>UH 
-2D28       3830  30H>UL            CmpaImmediateNotEqual.UL>UL 
+2D27       302D  2DH>UH            CmpaImmNotEq.UH>UH          
+2D28       3830  30H>UL            CmpaImmNotEq.UL>UL          
 2D29       C83B  JMP_A=1           JMP_A=1                     ; if any bit is 1 jump
 2D2A       2901  01H>R1            01H>R1                      ; E=1, Result is equal to 0
 2D2B       68FA  FAH>AL            E_FLAG.LSB>AL               
@@ -1660,7 +1660,7 @@ CmpaImmRet:
 2D2D       3002  02H>UH            NextOpExec.UH>UH            ; NEXT OP.    
 2D2E       3800  00H>UL            NextOpExec.UL>UL            
 2D2F       C800  JMP               JMP                         
-CmpaImmediateNotEqual:
+CmpaImmNotEq:
 2D30       2900  00H>R1            00H>R1                      ; E=0, Result is not 0
 2D31       68FA  FAH>AL            E_FLAG.LSB>AL               
 2D32       5900  R1>DATA           R1>DATA                     
@@ -1729,8 +1729,8 @@ StaDirOpLsb:
 3107       781F  1FH>AH            A_REG.MSB>AH                ; LIS LE REGISTRE A
 3108       68FC  FCH>AL            A_REG.LSB>AL                
 3109       2000  DATA>R0           DATA>R0                     
-310A       1200  R2>AH             R2>AH                       ; MET L'ADDRESSE DE DESTINATION SUR BUS ADDRESSE
-310B       1B00  R3>AL             R3>AL                       
+310A       1B00  R3>AL             R3>AL                       ; SET REGISTER SELECT BITS BEFORE I/O DECODE
+310B       1200  R2>AH             R2>AH                       ; LOAD HIGH BYTE LAST TO SELECT THE DEVICE
 310C       5800  R0>DATA           R0>DATA                     ; STOCKE REGISTRE A A L'ADDRESSE POINTEE
 310D       3002  02H>UH            NextOpExec.UH>UH            ; NEXT OP.    
 310E       3800  00H>UL            NextOpExec.UL>UL            
@@ -2149,8 +2149,8 @@ IncIP:
 3B01       68FF  FFH>AL            IPL.LSB>AL                  ;        PUT IN R0 *************************************
 3B02       2000  DATA>R0           DATA>R0                     ; INCREMENT (COUT R1-7) R0+1>R0
 3B03       5000  R0-0>A            R0-0>A                      
-3B04       303B  3BH>UH            IncIPLowNoCarry.UH>UH       ; Fast track if IPL<0> is 0
-3B05       385D  5DH>UL            IncIPLowNoCarry.UL>UL       
+3B04       303B  3BH>UH            IncIpLoNoC.UH>UH            ; Fast track if IPL<0> is 0
+3B05       385D  5DH>UL            IncIpLoNoC.UL>UL            
 3B06       C81B  JMP_A=0           JMP_A=0                     
 3B07       4818  A>Q0              A>Q0                        ; Compute the Carrys
 3B08       4021  AND R0-1          AND R0-1                    
@@ -2190,8 +2190,8 @@ IncIP:
 3B2A       68FE  FEH>AL            IPH.LSB>AL                  ; Read IPH
 3B2B       2000  DATA>R0           DATA>R0                     
 3B2C       5107  R1-7>A            R1-7>A                      ; Add 1 to IPH if there is a Carry R0 + (R1-7) > R
-3B2D       303B  3BH>UH            IncIPHighNoCarry.UH>UH      
-3B2E       3850  50H>UL            IncIPHighNoCarry.UL>UL      
+3B2D       303B  3BH>UH            IncIpHiNoC.UH>UH            
+3B2E       3850  50H>UL            IncIpHiNoC.UL>UL            
 3B2F       C81B  JMP_A=0           JMP_A=0                     ; If Cin=0 then save by jumping
 3B30       5000  R0-0>A            R0-0>A                      ; If not we increment R0 containing IPH
 3B31       4818  A>Q0              A>Q0                        ; Compute Carrys between bits
@@ -2225,7 +2225,7 @@ IncIP:
 3B4D       5000  R0-0>A            R0-0>A                      
 3B4E       4038  NOT A-0           NOT A-0                     
 3B4F       6000  Q>R0              Q>R0                        ; Increment result in R0
-IncIPHighNoCarry:
+IncIpHiNoC:
 3B50       781F  1FH>AH            IPH.MSB>AH                  ; Save new IPH value
 3B51       68FE  FEH>AL            IPH.LSB>AL                  
 3B52       5800  R0>DATA           R0>DATA                     
@@ -2239,7 +2239,7 @@ IncIPHighNoCarry:
 3B5A       0400  R4>UH             R4>UH                       ; Return to calling routine
 3B5B       0D00  R5>UL             R5>UL                       
 3B5C       C800  JMP               JMP                         
-IncIPLowNoCarry:
+IncIpLoNoC:
 3B5D       4038  NOT A-0           NOT A-0                     ; <JUMP Fast track> just set IP<0> to 1.
 3B5E       2900  00H>R1            00H>R1                      
 3B5F       5100  R1-0>A            R1-0>A                      
@@ -2292,8 +2292,8 @@ IncIpHighRet:
 3D00                               ORG/1E80H                   ; 3D00H  ADD CARRY   R0+(R1-7)>R0  Cout:R1-7
 AddCarry:
 3D00       5107  R1-7>A            R1-7>A                      ;                    Return R6:MSB R7:LSB  
-3D01       303D  3DH>UH            AddCarryNoCarry.UH>UH       
-3D02       3828  28H>UL            AddCarryNoCarry.UL>UL       
+3D01       303D  3DH>UH            AddCarryNoC.UH>UH           
+3D02       3828  28H>UL            AddCarryNoC.UL>UL           
 3D03       C81B  JMP_A=0           JMP_A=0                     ; If Cin=0 then jump to end to go to return 
 3D04       5000  R0-0>A            R0-0>A                      ; Increment R0
 3D05       4818  A>Q0              A>Q0                        ; Compute Carry
@@ -2331,7 +2331,7 @@ AddCarry:
 3D25       0600  R6>UH             R6>UH                       ; Return Address MSB
 3D26       0F00  R7>UL             R7>UL                       ;                LSB
 3D27       C800  JMP               JMP                         ; End of incrementation
-AddCarryNoCarry:
+AddCarryNoC:
 3D28       2900  00H>R1            00H>R1                      ; Come here if no incrementation (Cout=0)
 3D29       0600  R6>UH             R6>UH                       ; Return Address MSB
 3D2A       0F00  R7>UL             R7>UL                       ;                LSB
@@ -2504,18 +2504,18 @@ OpExecAfterInc         0x01H   0x0DH    0x008D
 NextOpExec             0x02H   0x00H    0x0100
 NextOpAfterInc         0x02H   0x05H    0x0105
 IncaReturn             0x03H   0x08H    0x0188
-LdxImmediateLsb        0x04H   0x06H    0x0206
+LdxImmLsb              0x04H   0x06H    0x0206
 IncxLsbReturn          0x05H   0x08H    0x0288
 IncxMsbReturn          0x05H   0x16H    0x0296
 JsrLsbOperand          0x06H   0x09H    0x0309
-JsrStoreRetAddr        0x06H   0x12H    0x0312
+JsrRetAddr             0x06H   0x12H    0x0312
 RtsLowReturn           0x07H   0x08H    0x0388
 StopLoop               0x08H   0x02H    0x0402
 Jra                    0x0CH   0x00H    0x0600
-JraBackwardReturn      0x0CH   0x0EH    0x060E
+JraBackRet             0x0CH   0x0EH    0x060E
 JraBackHighRet         0x0CH   0x17H    0x0617
 JraForward             0x0CH   0x40H    0x0640
-JraForwardReturn       0x0CH   0x49H    0x0649
+JraFwdRet              0x0CH   0x49H    0x0649
 JraFwdHighRet          0x0CH   0x55H    0x0655
 JrncTaken              0x0FH   0x0AH    0x078A
 DecXlReturn            0x13H   0x08H    0x0988
@@ -2525,7 +2525,7 @@ StxLsbOperand          0x16H   0x06H    0x0B06
 StxNoCarry             0x16H   0x52H    0x0B52
 LdxDirectDone          0x1AH   0x30H    0x0D30
 TeqXCompareLsb         0x1AH   0x33H    0x0D33
-LdxDirCarryDone        0x1AH   0x38H    0x0D38
+LdxCarryDone           0x1AH   0x38H    0x0D38
 TeqXEqual              0x1AH   0x66H    0x0D66
 LdaIdxOpLsb            0x1CH   0x09H    0x0E09
 LdaIdxLowRet           0x1CH   0x13H    0x0E13
@@ -2534,8 +2534,8 @@ StaIdxOpLsb            0x1DH   0x09H    0x0E89
 StaIdxLowRet           0x1DH   0x13H    0x0E93
 StaIdxHighRet          0x1DH   0x1FH    0x0E9F
 CmpaDirOpLsb           0x1FH   0x06H    0x0F86
-CmpaDirectReturn       0x1FH   0x1EH    0x0F9E
-CmpaDirectNotEqual     0x1FH   0x39H    0x0FB9
+CmpaDirRet             0x1FH   0x1EH    0x0F9E
+CmpaDirNotEq           0x1FH   0x39H    0x0FB9
 DecaReturn             0x20H   0x08H    0x1008
 DecaNotZero            0x20H   0x21H    0x1021
 TeqaDirOpLsb           0x22H   0x06H    0x1106
@@ -2544,16 +2544,16 @@ PshaReturn             0x24H   0x10H    0x1210
 PopaReturn             0x25H   0x08H    0x1288
 LdaStackReturn         0x27H   0x0AH    0x138A
 AdcaDirOpLsb           0x28H   0x06H    0x1406
-AdcaDirectReturn       0x28H   0x15H    0x1415
+AdcaDirRet             0x28H   0x15H    0x1415
 AddaDirOpLsb           0x29H   0x06H    0x1486
-AddaDirectReturn       0x29H   0x13H    0x1493
+AddaDirRet             0x29H   0x13H    0x1493
 LdaDirOpLsb            0x2AH   0x06H    0x1506
 JneqTaken              0x2BH   0x0CH    0x158C
 JneqTargetLsb          0x2BH   0x19H    0x1599
 JeqTargetLsb           0x2CH   0x13H    0x1613
 JeqNotTaken            0x2CH   0x1CH    0x161C
 CmpaImmRet             0x2DH   0x15H    0x1695
-CmpaImmediateNotEqual   0x2DH   0x30H    0x16B0
+CmpaImmNotEq           0x2DH   0x30H    0x16B0
 AdcaImmRet             0x2EH   0x0CH    0x170C
 AddaImmRet             0x2FH   0x0AH    0x178A
 StaDirOpLsb            0x31H   0x06H    0x1886
@@ -2565,13 +2565,13 @@ JreTaken               0x36H   0x0AH    0x1B0A
 Subtract               0x39H   0x00H    0x1C80
 DecRoutine             0x3AH   0x00H    0x1D00
 IncIP                  0x3BH   0x00H    0x1D80
-IncIPHighNoCarry       0x3BH   0x50H    0x1DD0
-IncIPLowNoCarry        0x3BH   0x5DH    0x1DDD
+IncIpHiNoC             0x3BH   0x50H    0x1DD0
+IncIpLoNoC             0x3BH   0x5DH    0x1DDD
 IncrementIp            0x3CH   0x00H    0x1E00
 IncIpLowRet            0x3CH   0x08H    0x1E08
 IncIpHighRet           0x3CH   0x12H    0x1E12
 AddCarry               0x3DH   0x00H    0x1E80
-AddCarryNoCarry        0x3DH   0x28H    0x1EA8
+AddCarryNoC            0x3DH   0x28H    0x1EA8
 IncrementR0            0x3EH   0x00H    0x1F00
 Add                    0x3FH   0x00H    0x1F80
 

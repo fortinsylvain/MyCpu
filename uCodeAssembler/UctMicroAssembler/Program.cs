@@ -67,7 +67,7 @@ namespace UCT_Assembler
         {
             Console.WriteLine("Homebrew micro assembler start");
 
-            string repositoryPath = "C:\\Sylvain\\MyCPU\\uCodeAssembler\\";    // Fixed path for now
+            string repositoryPath = args.Length == 0 ? Directory.GetCurrentDirectory() : Path.GetFullPath(args[0]);
             string fileName = "urom.src"; // Replace with your desired file name
             string baseFileName = Path.GetFileNameWithoutExtension(fileName);
             string fileExtension = Path.GetExtension(fileName);

@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "MyCpu-IO-Expansion_FootPrint_Library") (type "KiCad") (uri "${KIPRJMOD}/MyCpu-IO-Expansion_FootPrint_Library.pretty") (options "") (descr ""))
+)

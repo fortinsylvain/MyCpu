@@ -1,0 +1,37 @@
+Name     UARTLOCAL;
+PartNo   02;
+Revision 02;
+Date     12/18/26;
+Designer MyCPU;
+Company  Home;
+Assembly Expansion;
+Location Prototype;
+Device   g16v8;
+
+/* Bench prototype. Direct LDA and STA must both load AL before AH.
+   Pin 19 to 1. Pin 11 to ground. Do not connect old strobe drivers. */
+PIN 1  = CLKINV;
+PIN 2  = CSN;
+PIN 4  = RW;
+PIN 5  = EN;
+PIN 6  = PHI1;
+PIN 7  = RESETN;
+
+PIN 19 = NPHI;
+PIN 18 = LOCKED;
+PIN 17 = SEEN;
+PIN 16 = !READSTB;
+PIN 15 = !WRITESTB;
+PIN 14 = WREQ;
+
+NPHI = !PHI1;
+SEL = !CSN & RESETN;
+SEEN.D = SEL;
+READSTB.D = SEL & !SEEN & RW & EN & !LOCKED;
+
+/* Pin feedback. Hold lock from first E low through deselection.
+   Require both direct and qualified write requests. Early RW glitches
+   can still produce a short WR. Check unloaded outputs first. */
+LOCKED = (SEL & !EN) # (SEL & LOCKED);
+WREQ = SEL & !RW;
+WRITESTB = SEL & !RW & WREQ & !LOCKED & !READSTB;

@@ -1,0 +1,2493 @@
+; -----------------------------------------------------------------
+; Homebrew CPU micro code
+; Author: Sylvain Fortin  sylfortin71@hotmail.com
+; Date : 6 march 2026
+; Documentation : uCode stored in 2 binary file to be
+;                 programmed into 2864 to control the 74LSxx based
+;                 cpu.
+; -----------------------------------------------------------------
+; RAM / EEPROM address constants (plain addresses only; no UH/UL)
+; -----------------------------------------------------------------
+RAM_START     EQU 0000H ; 0000H - 17FFH Total RAM space
+RAM_END       EQU 17FFH ; End of RAM space
+STACK_START   EQU 00A0H ; 00A0H - 00FFH Stack
+STACK_END     EQU 00FFH ; End of stack
+RAM_FREE      EQU 0100H ; 0100H - 17EBH Free for application
+RAM_FREE_END  EQU 17EBH ; End of application RAM
+TEMP0         EQU 1FECH ; Temporary storage 0
+TEMP1         EQU 1FEDH ; Temporary storage 1
+TEMP2         EQU 1FEEH ; Temporary storage 2
+TEMP3         EQU 1FEFH ; Temporary storage 3
+SP            EQU 1FF0H ; Stack Pointer 8-bit
+JSH           EQU 1FF1H ; Temporary storage for JSR MSB address
+JSL           EQU 1FF2H ; Temporary storage for JSR LSB address
+X_MSB         EQU 1FF3H ; X register MSB
+X_LSB         EQU 1FF4H ; X register LSB
+E_FLAG        EQU 1FFAH ; bit<0> Equal flag
+C_FLAG        EQU 1FFBH ; bit<0> Carry flag
+A_REG         EQU 1FFCH ; A register
+IPH           EQU 1FFEH ; Instruction Pointer MSB
+IPL           EQU 1FFFH ; Instruction Pointer LSB
+LED_PORT      EQU C000H ; LED port
+APP_EEPROM    EQU E000H ; EEPROM for application program
+RESET_MSB     EQU FFFEH ; Reset vector MSB
+RESET_LSB     EQU FFFFH ; Reset vector LSB
+; -----------------------------------------------------------------
+; Microcode address labels (these are true microcode targets and may use .UH/.UL)
+; -----------------------------------------------------------------
+ORG/0000H               ; 0000H   RESET
+Reset:
+00H>R1
+00H>R0                  ; Dummy Instruction
+STACK_START.LSB>R0      ; Stack Pointer Init
+SP.MSB>AH               ; Stack Start : 00A0H
+SP.LSB>AL               ; Stack Max   : 00FFH
+R0>DATA
+RESET_MSB.MSB>AH        ; Get [FFFE] MSB Start Vector
+RESET_MSB.LSB>AL
+DATA>R0
+IPH.MSB>AH              ; MSB Start Vector Stored in IPH
+IPH.LSB>AL
+R0>DATA
+RESET_LSB.MSB>AH        ; Get [FFFF] LSB Start Vector
+RESET_LSB.LSB>AL
+DATA>R1
+IPL.MSB>AH              ; LSB Start Vector Stored in IPL
+IPL.LSB>AL
+R1>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0080H               ; 0100H Get Pointed OP Code by IP and Execute
+OpExec:
+IPH.MSB>AH              ; Read IPH
+IPH.LSB>AL
+DATA>R0
+IPL.LSB>AL              ; Read IPL
+DATA>R1
+R0>AH                   ; Write IPH:IPL in AH:AL
+R1>AL
+DATA>R3                 ; Read OP. Code
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+OpExecAfterInc.UH>R4    ;  IP+1>IP | ADD. RETURN
+OpExecAfterInc.UL>R5    ;  IP>ADD  |
+JMP                     ;          | JMP TO ROUTINE
+OpExecAfterInc:
+R3>UH                   ; Build micro address and execute OP. code
+00H>UL
+JMP                     ; ***************************************************
+ORG/0100H               ; 0200H Take Next OP Code and Execute
+NextOpExec:
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+NextOpAfterInc.UH>R4    ;  IP+1>IP | ADD. RETURN
+NextOpAfterInc.UL>R5    ;  IP>ADD  |
+JMP                     ;          | JMP TO ROUTINE
+NextOpAfterInc:
+DATA>R3                 ; Read OP. Code
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+OpExecAfterInc.UH>R4    ;  IP+1>IP | ADD. RETURN
+OpExecAfterInc.UL>R5    ;  IP>ADD  | JMP TO ROUTINE
+JMP                     ; ***************************************************
+ORG/0180H               ; OP.03 INCA  INCREMENT REGISTER A
+A_REG.MSB>AH            ;             C not updated, E updated
+A_REG.LSB>AL
+DATA>R0                 ; READ REG. A
+IncaReturn.UH>R6        ;
+IncaReturn.UL>R7        ; R0+1>R0
+IncrementR0.UH>UH       ; Cout>R1-7
+IncrementR0.UL>UL
+JMP
+IncaReturn:
+A_REG.MSB>AH            ; RESULT IN REG. A
+A_REG.LSB>AL
+R0>DATA
+; R1-7>A              ; Carry bit stored in ALU input A
+; A>Q0                ; Place Carry in bit position <0>
+; 00H>R1              ; Put '0' in ALU input A
+; R1-0>A
+; A>Q1                ; Set Q<7:1> to 0
+; A>Q2                ; To have a clean Carry Status Byte
+; A>Q3
+; A>Q4
+; A>Q5
+; A>Q6
+; A>Q7
+; Q>R0                ; Move Q byte in R0
+; 1FH>AH              ; Store R0 in Carry Status RAM location
+; FBH>AL
+; R0>DATA
+R0-0>A                  ; Update E (If result is zero then set E flag )
+OR R0-1                 ; NOT( 7 OR 6 OR 5 OR 4 OR 3 OR 2 OR 1 OR 0 )
+Q1>A
+OR R0-2
+Q2>A
+OR R0-3
+Q3>A
+OR R0-4
+Q4>A
+OR R0-5
+Q5>A
+OR R0-6
+Q6>A
+OR R0-7
+Q7>A
+NOT A-0
+00H>R1                  ; Set Q<7:1> to 0
+R1-0>A                  ; To have a clean E Status Byte
+A>Q1
+A>Q2
+A>Q3
+A>Q4
+A>Q5
+A>Q6
+A>Q7
+Q>R1                    ; Move Q byte in R1
+E_FLAG.MSB>AH           ; Store E in Equal Status RAM location
+E_FLAG.LSB>AL
+R1>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ******************************************************
+ORG/0200H               ; OP.04 LDX #****H  Load Register X with 16 bits immediate
+DATA>R2                 ; Take MSB Immediate value
+IncIP.UH>UH             ;          | ADD. ROUTINE
+IncIP.UL>UL             ;  IP+1>IP |
+LdxImmLsb.UH>R4         ;  IP>ADD  | ADD. RETURN
+LdxImmLsb.UL>R5         ;          |
+JMP
+LdxImmLsb:
+DATA>R3                 ; Take LSB Immediate value
+X_MSB.MSB>AH            ; Put MSB value into register X MSB
+X_MSB.LSB>AL
+R2>DATA
+X_LSB.MSB>AH            ; Put LSB value into register X LSB
+X_LSB.LSB>AL
+R3>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0280H               ; OP.05 INCX  Increment Register X
+X_LSB.MSB>AH            ;             Carry Not Updated
+X_LSB.LSB>AL
+DATA>R0                 ; Read Reg X LSB
+IncxLsbReturn.UH>R6     ;
+IncxLsbReturn.UL>R7     ; R0+1>R0
+IncrementR0.UH>UH       ; Cout>R1-7
+IncrementR0.UL>UL
+JMP
+IncxLsbReturn:
+X_LSB.MSB>AH            ; Put increment result in REG. X LSB
+X_LSB.LSB>AL
+R0>DATA
+R1-7>A                  ; Add 1 to X MSB only if there is a carry
+OpExec.UH>UH            ; If Cout=0 no increment on X MSB
+OpExec.UL>UL            ; and go execute currently pointed OP.
+JMP_A=0
+X_MSB.LSB>AL            ; If Cout=1 then we increment X MSB
+DATA>R0                 ; Read X MSB
+IncxMsbReturn.UH>R6     ; R0+1>R0
+IncxMsbReturn.UL>R7     ; Cout>R1-7, go execute currently pointed OP.
+IncrementR0.UH>UH
+IncrementR0.UL>UL
+JMP
+IncxMsbReturn:
+R0>DATA                 ; Store X MSB
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ******************************************************
+ORG/0300H               ; OP.06 JSR    Jump to SubRoutine
+DATA>R0                 ; Read MSB IP Destination
+JSH.MSB>AH              ; Store in JSH (Temp SP1) MSB
+JSH.LSB>AL
+R0>DATA
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+JsrLsbOperand.UH>R4     ;  IP+1>IP | ADD. RETURN
+JsrLsbOperand.UL>R5     ;  IP>ADD  |
+JMP                     ;          | JMP TO ROUTINE
+JsrLsbOperand:
+DATA>R0                 ; Read LSB IP Destination
+JSL.MSB>AH              ; Store in JSL (Temp SP2) LSB
+JSL.LSB>AL
+R0>DATA
+IncrementIp.UH>UH       ;  IP+1>IP | ADDRESS OF ROUTINE TO INCREMENT IP
+IncrementIp.UL>UL       ;          | Compute return address from routine
+JsrRetAddr.UH>R4        ;          | R4 R5 Add. Return for uProgram
+JsrRetAddr.UL>R5
+JMP
+JsrRetAddr:
+SP.MSB>AH               ; Read STACK POINTER Register (SP) (8bit LSB) MSB=0H Always
+SP.LSB>AL
+DATA>R0
+IPH.LSB>AL              ; Read IPH Return Adress
+DATA>R1
+00H>AH                  ; Put in STACK
+R0>AL
+R1>DATA
+SP.MSB>AH
+SP.LSB>AL
+DATA>R0
+IncrementR0.UH>UH       ; Increment R0 containing SP value
+IncrementR0.UL>UL       ; R0+1>R0  | ADD. Incrementation Routine
+06H>R6                  ;          | ADD. Return
+22H>R7
+JMP
+R0>DATA                 ; Put Result in SP Register
+IPL.LSB>AL              ; Read IPL for subroutine return
+DATA>R1
+00H>AH                  ; Put value of SP on address bus
+R0>AL
+R1>DATA                 ; Store IPL return on Stack
+IncrementR0.UH>UH       ; Increment R0 containing SP value
+IncrementR0.UL>UL       ; R0+1>R0  | ADD. Incrementation Routine
+06H>R6                  ;          | ADD. Return
+2DH>R7
+JMP
+SP.MSB>AH               ; Store new value in SP Register
+SP.LSB>AL
+R0>DATA
+JSH.MSB>AH              ; Read JSH stored MSB address of routine to execute
+JSH.LSB>AL
+DATA>R0
+IPH.LSB>AL              ; Write MSB address routine in IPH
+R0>DATA
+JSL.MSB>AH              ; Read JSL stored LSB address of routine to execute
+JSL.LSB>AL
+DATA>R0
+IPL.LSB>AL              ; Write LSB address routine in IPL
+R0>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0380H               ; OP.07 RTS    ReTurn from Subroutine
+SP.MSB>AH               ; Read Stack Pointer Register
+SP.LSB>AL
+DATA>R0
+DecRoutine.UH>UH        ;          | ADD. Routine R0-1>R0
+DecRoutine.UL>UL        ; SP-1     |
+RtsLowReturn.UH>R6      ;          | ADD. return
+RtsLowReturn.UL>R7      ; Decrementing the Stack Pointer Register
+JMP
+RtsLowReturn:
+00H>AH                  ; Read from Stack return address IPL
+R0>AL
+DATA>R1
+IPL.MSB>AH              ; Store in IPL Register
+IPL.LSB>AL
+R1>DATA
+DecRoutine.UH>UH        ;          | ADD. Routine R0-1>R0
+DecRoutine.UL>UL        ; SP-1     |
+07H>R6                  ;          | ADD. return
+13H>R7                  ; Again decrementing the Stack Pointer Register
+JMP
+SP.LSB>AL               ; Store in SP register
+R0>DATA
+00H>AH                  ; Read from Stack return address IPH
+R0>AL
+DATA>R1
+IPH.MSB>AH              ; Store in IPH Register
+IPH.LSB>AL
+R1>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0400H               ; OP.08 STOP   STOP MICROPROGRAM EXECUTION
+StopLoop.UH>UH
+StopLoop.UL>UL
+StopLoop:
+JMP                     ; ***************************************************
+ORG/0480H               ; OP.09 NOP    No OPeration
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0500H               ; OP.0A LDA (X) Load Reg A Indexed
+X_MSB.MSB>AH            ; Read X MSB
+X_MSB.LSB>AL
+DATA>R2
+X_LSB.LSB>AL            ; Read X LSB
+DATA>R3
+R2>AH                   ; Put on addres bus
+R3>AL
+DATA>R0                 ; Read pointed byte
+A_REG.MSB>AH            ; Write in register A
+A_REG.LSB>AL
+R0>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0580H               ; OP.0B STA (X) Store Reg A Indexed
+X_MSB.MSB>AH            ; Read X MSB
+X_MSB.LSB>AL
+DATA>R2
+X_LSB.LSB>AL            ; Read X LSB
+DATA>R3
+A_REG.LSB>AL            ; Read Reg A
+DATA>R4
+R2>AH                   ; Set address bus
+R3>AL
+R4>DATA                 ; Write
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0600H               ; OP.0C JRA **H Unconditional relative jump
+Jra:
+DATA>R0                 ; Read the displacement
+R0-7>A                  ; Check sign bit <7>
+JraForward.UH>UH
+JraForward.UL>UL
+JMP_A=0                 ; if bit 7 is 0 then we jump foward,
+IPL.MSB>AH              ; Else jump backward
+IPL.LSB>AL              ; Read IPL
+DATA>R1
+01H>R2                  ; Put Cin(R2-0)=1
+Add.UH>UH               ;           | ADD. ROUTINE
+Add.UL>UL               ; R0+R1>R0  |
+JraBackRet.UH>R6        ; Cout>R2-0 | RETURN ADDRESS
+JraBackRet.UL>R7
+JMP
+JraBackRet:
+R0>DATA                 ; Store IPL
+IPH.LSB>AL              ; Read IPH
+DATA>R0
+FFH>R1                  ; Sign extension
+Add.UH>UH               ; Cin(R2-0) | ADD. ROUTINE
+Add.UL>UL               ; R0+R1>R0  |
+JraBackHighRet.UH>R6    ; Cout>R2-0 | RETURN ADDRESS
+JraBackHighRet.UL>R7
+JMP
+JraBackHighRet:
+R0>DATA                 ; Store IPH
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP
+ORG/0640H
+JraForward:
+IPL.MSB>AH              ; Read IPL >>Jump forward arrive here<<
+IPL.LSB>AL
+DATA>R1
+01H>R2                  ; Put Cin(R2-0)=1 to jump relative to next instruction
+Add.UH>UH               ;           | ADD. ROUTINE
+Add.UL>UL               ; R0+R1>R0  |
+JraFwdRet.UH>R6         ; Cout>R2-0 | RETURN ADDRESS
+JraFwdRet.UL>R7
+JMP
+JraFwdRet:
+R0>DATA                 ; Store IPL
+R2-0>A                  ; Add 1 to IPH only if there is a carry
+OpExec.UH>UH            ; If Cout=0 no increment on IPH
+OpExec.UL>UL            ; and go execute currently pointed OP.
+JMP_A=0
+IPH.LSB>AL              ; else Cout=1 then we increment IPH
+DATA>R0                 ; Read IPH
+IncrementR0.UH>UH       ; R0+1>R0
+IncrementR0.UL>UL       ; Cout>R1-7
+JraFwdHighRet.UH>R6     ; Return
+JraFwdHighRet.UL>R7
+JMP
+JraFwdHighRet:
+R0>DATA                 ; Store IPH
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0680H               ; OP.0D SRLA   Shift Right Logical on Reg A
+A_REG.MSB>AH            ;              0 -> b7 b6 b5 b4 b3 b2 b1 b0 -> C
+A_REG.LSB>AL
+DATA>R0                 ; Read A Register and store in R0
+00H>R1                  ; Clear Register R1 to insert a '0' in bit 7
+R1-0>A
+A>Q7
+R0-7>A                  ; shift bit 6:1 to 5:0, result in Q
+A>Q6
+R0-6>A
+A>Q5
+R0-5>A
+A>Q4
+R0-4>A
+A>Q3
+R0-3>A
+A>Q2
+R0-2>A
+A>Q1
+R0-1>A
+A>Q0
+Q>R2                    ; Transfer shifted result into R2
+R2>DATA                 ; Store result in Register A
+R1-0>A                  ; Clear Q[7:1]
+A>Q7
+A>Q6
+A>Q5
+A>Q4
+A>Q3
+A>Q2
+A>Q1
+R0-0>A                  ; Get bit 0 of original value before shifting
+A>Q0                    ; b0 -> C
+Q>R3                    ; Store Carry in R3
+C_FLAG.LSB>AL           ; Save to the Carry Status Register
+R3>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0700H               ; OP.0E SLLA/SLAA  Shift Left Logical/Arithmetic on Reg A
+A_REG.MSB>AH            ;              C <- b7 b6 b5 b4 b3 b2 b1 b0 <- 0
+A_REG.LSB>AL
+DATA>R0                 ; Read A Register and store in R0
+00H>R1                  ; Clear Register R1 to insert a '0' in bit 0
+R1-0>A
+A>Q0
+R0-0>A                  ; shift bit 6:0 to 7:1, result in Q
+A>Q1
+R0-1>A
+A>Q2
+R0-2>A
+A>Q3
+R0-3>A
+A>Q4
+R0-4>A
+A>Q5
+R0-5>A
+A>Q6
+R0-6>A
+A>Q7
+Q>R2                    ; Transfer shifted result into R2
+R2>DATA                 ; Store result in Register A
+R1-0>A                  ; Clear Q[7:1]
+A>Q7
+A>Q6
+A>Q5
+A>Q4
+A>Q3
+A>Q2
+A>Q1
+R0-7>A                  ; Get bit 7 of original value before shifting
+A>Q0                    ; b7 -> C
+Q>R3                    ; Store Carry in R3
+C_FLAG.LSB>AL           ; Save to the Carry Status Register
+R3>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0780H               ; OP.0F JRNC
+C_FLAG.MSB>AH           ; Read C bit and put in A ALU input
+C_FLAG.LSB>AL
+DATA>R0
+R0-0>A
+JrncTaken.UH>UH         ; if C = 0 then prepare the jump JRA
+JrncTaken.UL>UL
+JMP_A=0
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP
+JrncTaken:
+IPH.LSB>AL              ; Put IP on Address Bus
+DATA>R0
+IPL.LSB>AL
+DATA>R1
+R0>AH
+R1>AL
+Jra.UH>UH               ; do the JRA
+Jra.UL>UL
+JMP                     ; ***************************************************
+ORG/0800H               ; OP.10 RRCA Rotate Right Logical Reg A through Carry
+A_REG.MSB>AH            ;            C -> b7 b6 b5 b4 b3 b2 b1 b0 -> C
+A_REG.LSB>AL
+DATA>R0                 ; Read A Register and store in R0
+C_FLAG.LSB>AL           ; Read Carry and put in R1
+DATA>R1
+R1-0>A                  ; Take Carry from Register R1 and insert in bit 7
+A>Q7
+R0-7>A                  ; shift bit 6:1 to 5:0, result in Q
+A>Q6
+R0-6>A
+A>Q5
+R0-5>A
+A>Q4
+R0-4>A
+A>Q3
+R0-3>A
+A>Q2
+R0-2>A
+A>Q1
+R0-1>A
+A>Q0
+Q>R2                    ; Store shifted result in R2
+A_REG.LSB>AL            ; Store result in Register A
+R2>DATA
+00H>R3                  ; Clear Q[7:1]
+R3-0>A
+A>Q7
+A>Q6
+A>Q5
+A>Q4
+A>Q3
+A>Q2
+A>Q1
+R0-0>A                  ; Get bit 0 of original value before shifting
+A>Q0                    ; b0 -> C
+Q>R4                    ; Store Carry in R4
+C_FLAG.LSB>AL           ; Save to the Carry Status Register
+R4>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0880H               ; OP.11 RCF  Reset Carry Flag  Carry <- 0
+00H>R0                  ; clear all bits in R0
+C_FLAG.MSB>AH           ; Write in carry satus bit
+C_FLAG.LSB>AL
+R0>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0900H               ; OP.12 SCF  Set Carry Flag  Carry <- 1
+01H>R0                  ; Set carry flag
+C_FLAG.MSB>AH           ; Write in carry satus bit
+C_FLAG.LSB>AL
+R0>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0980H               ; OP.13 DECXL  Decrement XL  E updated
+X_LSB.MSB>AH            ; Read XL and put in R0
+X_LSB.LSB>AL
+DATA>R0
+DecRoutine.UH>UH        ;          | ADD. Routine R0-1>R0
+DecRoutine.UL>UL        ;          |
+DecXlReturn.UH>R6       ;          | ADD. return
+DecXlReturn.UL>R7       ;
+JMP
+DecXlReturn:
+R0>DATA                 ; Put result in XL
+R0-0>A                  ; Update E (If result is zero then set E flag )
+OR R0-1                 ; NOT( 7 OR 6 OR 5 OR 4 OR 3 OR 2 OR 1 OR 0 )
+Q1>A
+OR R0-2
+Q2>A
+OR R0-3
+Q3>A
+OR R0-4
+Q4>A
+OR R0-5
+Q5>A
+OR R0-6
+Q6>A
+OR R0-7
+Q7>A
+NOT A-0
+00H>R1                  ; Set Q<7:1> to 0
+R1-0>A                  ; To have a clean E Status Byte
+A>Q1
+A>Q2
+A>Q3
+A>Q4
+A>Q5
+A>Q6
+A>Q7
+Q>R1                    ; Move Q byte in R1
+E_FLAG.LSB>AL           ; Store E in Equal Status RAM location
+R1>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0A00H               ; OP.14 RRC ****H Rotate Right Logical Address through Carry
+DATA>R2                 ; READ MSB ADDRESS    C -> b7 b6 b5 b4 b3 b2 b1 b0 -> C
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+RrcLsbOperand.UH>R4     ;  IP+1>IP | ADD. RETURN
+RrcLsbOperand.UL>R5     ;  IP>ADD  |
+JMP                     ;          | JMP TO ROUTINE
+RrcLsbOperand:
+DATA>R3                 ; READ LSB ADDRESS
+R2>AH                   ; PUT ADDRESS ON ADDRESS BUS
+R3>AL
+DATA>R0                 ; READ POINTED BYTE, put in R0
+C_FLAG.MSB>AH           ; Read Carry and put in R1
+C_FLAG.LSB>AL
+DATA>R1
+R1-0>A                  ; Take Carry from Register R1 and insert in bit 7
+A>Q7
+R0-7>A                  ; shift bit 6:1 to 5:0, result in Q
+A>Q6
+R0-6>A
+A>Q5
+R0-5>A
+A>Q4
+R0-4>A
+A>Q3
+R0-3>A
+A>Q2
+R0-2>A
+A>Q1
+R0-1>A
+A>Q0
+Q>R1                    ; Store shifted result in R1
+R2>AH                   ; Store result in pointed byte
+R3>AL
+R1>DATA
+00H>R2                  ; Clear Q[7:1]
+R2-0>A
+A>Q7
+A>Q6
+A>Q5
+A>Q4
+A>Q3
+A>Q2
+A>Q1
+R0-0>A                  ; Get bit 0 of original value before shifting
+A>Q0                    ; b0 -> C
+Q>R4                    ; Store Carry in R4
+C_FLAG.MSB>AH           ; Save to the Carry Status Register
+C_FLAG.LSB>AL
+R4>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0A80H               ; OP.15 SRL ****H   Shift Right Logical on Address
+DATA>R2                 ; READ MSB ADDRESS  0 -> b7 b6 b5 b4 b3 b2 b1 b0 -> C
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+SrlLsbOperand.UH>R4     ;  IP+1>IP | ADD. RETURN
+SrlLsbOperand.UL>R5     ;  IP>ADD  |
+JMP                     ;          | JMP TO ROUTINE
+SrlLsbOperand:
+DATA>R3                 ; READ LSB ADDRESS
+R2>AH                   ; PUT ADDRESS ON ADDRESS BUS
+R3>AL
+DATA>R0                 ; READ POINTED BYTE, put in R0
+00H>R1                  ; Clear Register R1 to insert a '0' in bit 7
+R1-0>A
+A>Q7
+R0-7>A                  ; shift bit 6:1 to 5:0, result in Q
+A>Q6
+R0-6>A
+A>Q5
+R0-5>A
+A>Q4
+R0-4>A
+A>Q3
+R0-3>A
+A>Q2
+R0-2>A
+A>Q1
+R0-1>A
+A>Q0
+Q>R1                    ; Transfer shifted result into R1
+R2>AH                   ; Store shifted value back to address
+R3>AL
+R1>DATA
+00H>R1
+R1-0>A                  ; Clear Q[7:1]
+A>Q7
+A>Q6
+A>Q5
+A>Q4
+A>Q3
+A>Q2
+A>Q1
+R0-0>A                  ; Get bit 0 of original value before shifting
+A>Q0                    ; b0 -> C
+Q>R0                    ; Store Carry in R0
+C_FLAG.MSB>AH           ; Save to the Carry Status Register
+C_FLAG.LSB>AL
+R0>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0B00H               ; OP.16 STX ****H   STORE X REGISTER TO ADDRESS
+DATA>R3                 ; READ MSB ADDRESS
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+StxLsbOperand.UH>R4     ;  IP+1>IP | ADD. RETURN
+StxLsbOperand.UL>R5     ;  IP>ADD  |
+JMP                     ;          | JMP TO ROUTINE
+StxLsbOperand:
+DATA>R2                 ; READ LSB ADDRESS
+X_MSB.MSB>AH            ; READ XH
+X_MSB.LSB>AL
+DATA>R4
+R3>AH                   ; PUT ADDRESS ON ADDRESS BUS
+R2>AL
+R4>DATA                 ; Store XH and increment Storage address (R3:R2)
+R2-0>A
+A>Q0                    ; Compute the Carrys
+AND R2-1
+Q1>A
+AND R2-2
+Q2>A
+AND R2-3
+Q3>A
+AND R2-4
+Q4>A
+AND R2-5
+Q5>A
+AND R2-6
+Q6>A
+AND R2-7
+Q>R0                    ; Savec Cout in R0-7
+Q6>A
+XOR R2-7
+Q5>A
+XOR R2-6
+Q4>A
+XOR R2-5
+Q3>A
+XOR R2-4
+Q2>A
+XOR R2-3
+Q1>A
+XOR R2-2
+Q0>A
+XOR R2-1
+R2-0>A
+NOT A-0
+Q>R2                    ; Save result in R2
+R0-7>A                  ; Add 1 to MSB if there is a Carry
+StxNoCarry.UH>UH
+StxNoCarry.UL>UL
+JMP_A=0                 ; If Cin=0 then save by jumping
+R3-0>A                  ; If Cin=1 then increment R3
+A>Q0                    ; Compute Carrys between bits
+AND R3-1
+Q1>A
+AND R3-2
+Q2>A
+AND R3-3
+Q3>A
+AND R3-4
+Q4>A
+AND R3-5
+Q5>A
+AND R3-6
+Q6>A
+AND R3-7
+Q6>A
+XOR R3-7
+Q5>A
+XOR R3-6
+Q4>A
+XOR R3-5
+Q3>A
+XOR R3-4
+Q2>A
+XOR R3-3
+Q1>A
+XOR R3-2
+Q0>A
+XOR R3-1
+R3-0>A
+NOT A-0
+Q>R3                    ; increment result
+StxNoCarry:
+X_LSB.MSB>AH            ; READ XL
+X_LSB.LSB>AL
+DATA>R4
+R3>AH                   ; PUT ADDRESS ON ADDRESS BUS
+R2>AL
+R4>DATA                 ; WRITE XL at destination address
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0B80H               ; OP.17 ORA #**H   LOGICAL OR BETWEEN REG A AND BYTE
+DATA>R0                 ; IMMEDIATE BYTE STORED INTO R0
+A_REG.MSB>AH
+A_REG.LSB>AL
+DATA>R1                 ; REG A STORED TO R1
+R0-0>A                  ; BITWISE OR, RESULT STORED IN Q
+OR R1-0
+R0-1>A
+OR R1-1
+R0-2>A
+OR R1-2
+R0-3>A
+OR R1-3
+R0-4>A
+OR R1-4
+R0-5>A
+OR R1-5
+R0-6>A
+OR R1-6
+R0-7>A
+OR R1-7
+Q>R0                    ; MOVE Q TO R0
+R0>DATA                 ; STORE RESULT IN REG A
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0C00H               ; OP.18 XORA #**H   REG A EXCLUSIVE OR immediate Byte
+DATA>R0                 ; PREND DONNE
+A_REG.MSB>AH
+A_REG.LSB>AL
+DATA>R1                 ; PREND DONNE
+R0-0>A
+XOR R1-0
+R0-1>A
+XOR R1-1
+R0-2>A
+XOR R1-2
+R0-3>A
+XOR R1-3
+R0-4>A
+XOR R1-4
+R0-5>A
+XOR R1-5
+R0-6>A
+XOR R1-6
+R0-7>A
+XOR R1-7
+Q>R0
+R0>DATA                 ; MET LE RESULTAT DANS REG. A
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0C80H               ; OP.19 NOTA   NOT Logic on Register A
+A_REG.MSB>AH
+A_REG.LSB>AL
+DATA>R0                 ; Read Register A
+R0-0>A                  ; Do the NOT operation on all bits
+NOT A-0
+R0-1>A
+NOT A-1
+R0-2>A
+NOT A-2
+R0-3>A
+NOT A-3
+R0-4>A
+NOT A-4
+R0-5>A
+NOT A-5
+R0-6>A
+NOT A-6
+R0-7>A
+NOT A-7
+Q>R0
+R0>DATA                 ; Put result in Register A
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0D00H               ; OP.1A TEQX 0x****   COMPARE X to immediate value
+DATA>R0                 ; Read MSB Data       UPDATE STATUS E (EQUAL) TO 1 WHEN EQUAL
+X_MSB.MSB>AH            ; Read XH             ELSE E = 0.
+X_MSB.LSB>AL
+DATA>R1
+R0-0>A                  ; XNOR between each bits on MSB
+XNOR R1-0
+R0-1>A
+XNOR R1-1
+R0-2>A
+XNOR R1-2
+R0-3>A
+XNOR R1-3
+R0-4>A
+XNOR R1-4
+R0-5>A
+XNOR R1-5
+R0-6>A
+XNOR R1-6
+R0-7>A
+XNOR R1-7
+Q>R0                    ; result in R0
+R0-0>A                  ; AND between each bits in R0
+AND R0-1
+Q1>A
+AND R0-2
+Q2>A
+AND R0-3
+Q3>A
+AND R0-4
+Q4>A
+AND R0-5
+Q5>A
+AND R0-6
+Q6>A
+AND R0-7
+Q7>A                    ; Equal status in A
+TeqXCompareLsb.UH>UH    ; If MSB identical we need to continue to verify LSB
+TeqXCompareLsb.UL>UL
+JMP_A=1
+00H>R0                  ; MSB is different, force '0' in Equal Status bit position <0>
+E_FLAG.MSB>AH
+E_FLAG.LSB>AL
+R0>DATA
+IncIP.UH>UH             ; skip LSB | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+LdxDirectDone.UH>R4     ;  IP+1>IP | ADD. RETURN R4:MSB R5:LSB
+LdxDirectDone.UL>R5     ;          |
+JMP                     ;          | JMP TO ROUTINE
+LdxDirectDone:
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP
+TeqXCompareLsb:
+IncIP.UH>UH             ; Continue compare with the LSB
+IncIP.UL>UL             ;          | ADD. ROUTINE INCREMENT IP
+LdxCarryDone.UH>R4      ;  IP+1>IP | ADD. RETURN
+LdxCarryDone.UL>R5      ;  IP>ADD  | JMP TO ROUTINE
+JMP                     ;
+LdxCarryDone:
+DATA>R0                 ; Read LSB Data
+X_LSB.MSB>AH            ; Read XL
+X_LSB.LSB>AL
+DATA>R1
+R0-0>A                  ; XNOR between each bits on MSB
+XNOR R1-0
+R0-1>A
+XNOR R1-1
+R0-2>A
+XNOR R1-2
+R0-3>A
+XNOR R1-3
+R0-4>A
+XNOR R1-4
+R0-5>A
+XNOR R1-5
+R0-6>A
+XNOR R1-6
+R0-7>A
+XNOR R1-7
+Q>R0                    ; result in R0
+R0-0>A                  ; AND between each bits in R0
+AND R0-1
+Q1>A
+AND R0-2
+Q2>A
+AND R0-3
+Q3>A
+AND R0-4
+Q4>A
+AND R0-5
+Q5>A
+AND R0-6
+Q6>A
+AND R0-7
+Q7>A                    ; Equal status in A
+TeqXEqual.UH>UH         ; If LSB identical go set the equal flag
+TeqXEqual.UL>UL
+JMP_A=1
+00H>R0                  ; Else it's different clear Equal Status bit position <0>
+E_FLAG.MSB>AH
+E_FLAG.LSB>AL
+R0>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP
+TeqXEqual:
+01H>R0                  ; MSB and LSB are identical the set '1' in Equal Status bit position <0>
+E_FLAG.MSB>AH
+E_FLAG.LSB>AL
+R0>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0D80H               ; OP.1B LDX s.**H    LDX from specifyed 8 bit address
+DATA>R0                 ; Read LSB Address
+00H>AH                  ; Set address to source
+R0>AL
+DATA>R2                 ; Load MSB value
+X_MSB.MSB>AH
+X_MSB.LSB>AL
+R2>DATA                 ; Store in X MSB
+R0-0>A                  ; Point to next address (8 bit only range)
+A>Q0                    ; Compute Carry
+AND R0-1
+Q1>A
+AND R0-2
+Q2>A
+AND R0-3
+Q3>A
+AND R0-4
+Q4>A
+AND R0-5
+Q5>A
+AND R0-6
+Q6>A
+AND R0-7
+Q>R1                    ; Save Cout in R1-7
+Q6>A
+XOR R0-7
+Q5>A
+XOR R0-6
+Q4>A
+XOR R0-5
+Q3>A
+XOR R0-4
+Q2>A
+XOR R0-3
+Q1>A
+XOR R0-2
+Q0>A
+XOR R0-1
+R0-0>A
+NOT A-0
+Q>R0                    ; Save increment result in R0
+00H>AH                  ; Set address to source
+R0>AL
+DATA>R2
+X_LSB.MSB>AH
+X_LSB.LSB>AL
+R2>DATA                 ; Store in X LSB
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0E00H               ; OP.1C LDA (****H,X) LDA indexed indirect addressing
+DATA>R0                 ; Read MSB Operand
+TEMP0.MSB>AH            ; store in TEMP0
+TEMP0.LSB>AL
+R0>DATA
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+LdaIdxOpLsb.UH>R4       ;  IP+1>IP | ADD. RETURN
+LdaIdxOpLsb.UL>R5       ;  IP>ADD  |
+JMP                     ;          | JMP TO ROUTINE
+LdaIdxOpLsb:
+DATA>R0                 ; Read LSB Operand
+X_LSB.MSB>AH            ; Read XL
+X_LSB.LSB>AL
+DATA>R1
+00H>R2                  ; Clear carry in
+Add.UH>UH               ; Cin:R2-0  | ADD. ROUTINE
+Add.UL>UL               ; R0+R1>R0  |
+LdaIdxLowRet.UH>R6      ; Cout>R2-0 | RETURN ADDRESS
+LdaIdxLowRet.UL>R7      ; keep carry in R2 it will be used later
+JMP
+LdaIdxLowRet:
+TEMP1.LSB>AL            ; store LSB address summ in TEMP1
+R0>DATA
+TEMP0.LSB>AL            ; Load MSB Operand from TEMP0
+DATA>R0
+X_MSB.MSB>AH            ; Read XH
+X_MSB.LSB>AL
+DATA>R1
+Add.UH>UH               ; Cin:R2-0  | ADD. ROUTINE
+Add.UL>UL               ; R0+R1>R0  |
+LdaIdxHighRet.UH>R6     ; Cout>R2-0 | RETURN ADDRESS
+LdaIdxHighRet.UL>R7
+JMP
+LdaIdxHighRet:
+TEMP1.LSB>AL            ; MSB Address is in R0
+DATA>R1                 ; LSB Address is in TEMP1 put it in R1
+R0>AH                   ; Read Data
+R1>AL
+DATA>R0
+A_REG.MSB>AH            ; Store in Register A
+A_REG.LSB>AL
+R0>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0E80H               ; OP.1D STA (****H,X) STA indexed indirect addressing
+DATA>R0                 ; Read MSB Operand
+TEMP0.MSB>AH            ; store in TEMP0
+TEMP0.LSB>AL
+R0>DATA
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+StaIdxOpLsb.UH>R4       ;  IP+1>IP | ADD. RETURN
+StaIdxOpLsb.UL>R5       ;  IP>ADD  |
+JMP                     ;          | JMP TO ROUTINE
+StaIdxOpLsb:
+DATA>R0                 ; Read LSB Operand
+X_LSB.MSB>AH            ; Read XL
+X_LSB.LSB>AL
+DATA>R1
+00H>R2                  ; Clear carry in
+Add.UH>UH               ; Cin:R2-0  | ADD. ROUTINE
+Add.UL>UL               ; R0+R1>R0  |
+StaIdxLowRet.UH>R6      ; Cout>R2-0 | RETURN ADDRESS
+StaIdxLowRet.UL>R7      ; keep carry in R2 it will be used later
+JMP
+StaIdxLowRet:
+TEMP1.LSB>AL            ; store LSB address summ in TEMP1
+R0>DATA
+TEMP0.LSB>AL            ; Load MSB Operand from TEMP0
+DATA>R0
+X_MSB.MSB>AH            ; Read XH
+X_MSB.LSB>AL
+DATA>R1
+Add.UH>UH               ; Cin:R2-0  | ADD. ROUTINE
+Add.UL>UL               ; R0+R1>R0  |
+StaIdxHighRet.UH>R6     ; Cout>R2-0 | RETURN ADDRESS
+StaIdxHighRet.UL>R7
+JMP
+StaIdxHighRet:
+TEMP1.LSB>AL            ; MSB Address is in R0
+DATA>R1                 ; LSB Address is in TEMP1 put it in R1
+A_REG.MSB>AH            ; Read Data from Register A
+A_REG.LSB>AL
+DATA>R2
+R0>AH                   ;  Store Data to specifyed resulting address
+R1>AL
+R2>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0F00H               ; OP.1E CLRX  Clear X register, Set the E bit.
+00H>R0
+X_MSB.MSB>AH            ; Clear X MSB
+X_MSB.LSB>AL
+R0>DATA
+X_LSB.LSB>AL            ; Clear X LSB
+R0>DATA
+01H>R0                  ; Set 1FFAH E bit<0> Equal Status bit
+E_FLAG.LSB>AL
+R0>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/0F80H               ; OP.1F CMPA ****H Compare A with direct-addressed byte, E and C update
+DATA>R2                 ; Read MSB Address (MSB->R2)
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+CmpaDirOpLsb.UH>R4      ;  IP+1>IP | ADD. RETURN
+CmpaDirOpLsb.UL>R5      ;  IP>ADD  |
+JMP                     ;          | JMP TO ROUTINE
+CmpaDirOpLsb:
+DATA>R3                 ; Read LSB Address (LSB->R3)
+R2>AH                   ; Put address on the address bus
+R3>AL
+DATA>R1                 ; Read the memory operand (Operand->R1)
+A_REG.MSB>AH            ; Fetch register A (A->R0)
+A_REG.LSB>AL
+DATA>R0
+00H>R2                  ; Two's complement of immediate (R1 = ~R1)
+R2-0>A                  ; Clear ALU A
+XNOR R1-0
+XNOR R1-1
+XNOR R1-2
+XNOR R1-3
+XNOR R1-4
+XNOR R1-5
+XNOR R1-6
+XNOR R1-7
+Q>R1
+01H>R2                  ; R2-0 used as Cin
+Add.UH>UH               ; Cin:R2-0  | ADD. ROUTINE
+Add.UL>UL               ; R0+R1>R0  |
+CmpaDirRet.UH>R6        ; Cout>R2-0 | RETURN ADDRESS
+CmpaDirRet.UL>R7        ; keep carry out R2
+JMP
+CmpaDirRet:
+C_FLAG.MSB>AH           ; Save C
+C_FLAG.LSB>AL
+R2>DATA
+R0-0>A                  ; Check R0 equal 0
+OR R0-1
+Q1>A
+OR R0-2
+Q2>A
+OR R0-3
+Q3>A
+OR R0-4
+Q4>A
+OR R0-5
+Q5>A
+OR R0-6
+Q6>A
+OR R0-7
+Q7>A
+CmpaDirNotEq.UH>UH
+CmpaDirNotEq.UL>UL
+JMP_A=1                 ; if any bit is 1 jump
+01H>R1                  ; E=1, Result is equal to 0
+E_FLAG.LSB>AL
+R1>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP
+CmpaDirNotEq:
+00H>R1                  ; E=0, Result is not 0
+E_FLAG.LSB>AL
+R1>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1000H               ; OP.20 DECA  Decrement REGISTER A
+A_REG.MSB>AH            ;             C not updated, E updated
+A_REG.LSB>AL
+DATA>R0                 ; READ REG. A
+DecaReturn.UH>R6        ; R0-1>R0  3A00H  ROUTINE R0 - 1 > R0 (No Carry) Return R6:R7
+DecaReturn.UL>R7
+DecRoutine.UH>UH
+DecRoutine.UL>UL
+JMP
+DecaReturn:
+R0>DATA                 ; Result in register A
+DecaNotZero.UH>UH       ; Jump if any bit is '1'
+DecaNotZero.UL>UL
+R0-0>A
+JMP_A=1
+R0-1>A
+JMP_A=1
+R0-2>A
+JMP_A=1
+R0-3>A
+JMP_A=1
+R0-4>A
+JMP_A=1
+R0-5>A
+JMP_A=1
+R0-6>A
+JMP_A=1
+R0-7>A
+JMP_A=1
+01H>R1                  ; All bits are '0', Set E Status
+E_FLAG.LSB>AL
+R1>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP
+DecaNotZero:
+00H>R1                  ; Clear E Status
+E_FLAG.LSB>AL
+R1>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1080H               ; OP.21 TEQA #**H COMPARE A WITH IMMEDIATE VALUE,
+DATA>R0                 ; Read Data       UPDATE STATUS E (EQUAL) TO 1 WHEN EQUAL
+A_REG.MSB>AH            ; Read Reg. A     ELSE E = 0.
+A_REG.LSB>AL
+DATA>R1
+R0-0>A
+XNOR R1-0
+R0-1>A
+XNOR R1-1
+R0-2>A
+XNOR R1-2
+R0-3>A
+XNOR R1-3
+R0-4>A
+XNOR R1-4
+R0-5>A
+XNOR R1-5
+R0-6>A
+XNOR R1-6
+R0-7>A
+XNOR R1-7
+Q>R0
+R0-0>A
+AND R0-1
+Q1>A
+AND R0-2
+Q2>A
+AND R0-3
+Q3>A
+AND R0-4
+Q4>A
+AND R0-5
+Q5>A
+AND R0-6
+Q6>A
+AND R0-7
+Q7>A
+A>Q0                    ; Place Equal Status in bit position <0>
+00H>R1                  ; Put '0' in ALU input A
+R1-0>A
+A>Q1                    ; Set Q<7:1> to 0
+A>Q2                    ; To have a clean Equal Status Byte
+A>Q3
+A>Q4
+A>Q5
+A>Q6
+A>Q7
+Q>R0                    ; Move Q byte in R0
+E_FLAG.MSB>AH
+E_FLAG.LSB>AL
+R0>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1100H               ; OP.22 TEQA ****H TEST IF A EQUAL MEM A preserved, E updated, C preserved
+DATA>R2                 ; Read MSB Address (MSB->R2)
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+TeqaDirOpLsb.UH>R4      ;  IP+1>IP | ADD. RETURN
+TeqaDirOpLsb.UL>R5      ;  IP>ADD  |
+JMP                     ;          | JMP TO ROUTINE
+TeqaDirOpLsb:
+DATA>R3                 ; Read LSB Address (LSB->R3)
+R2>AH                   ; Put address on the address bus
+R3>AL
+DATA>R1                 ; Read the memory operand (Operand->R1)
+A_REG.MSB>AH            ; Fetch register A (A->R0)
+A_REG.LSB>AL
+DATA>R0
+R0-0>A
+XNOR R1-0
+R0-1>A
+XNOR R1-1
+R0-2>A
+XNOR R1-2
+R0-3>A
+XNOR R1-3
+R0-4>A
+XNOR R1-4
+R0-5>A
+XNOR R1-5
+R0-6>A
+XNOR R1-6
+R0-7>A
+XNOR R1-7
+Q>R0
+R0-0>A
+AND R0-1
+Q1>A
+AND R0-2
+Q2>A
+AND R0-3
+Q3>A
+AND R0-4
+Q4>A
+AND R0-5
+Q5>A
+AND R0-6
+Q6>A
+AND R0-7
+Q7>A
+A>Q0                    ; Place Equal Status in bit position <0>
+00H>R1                  ; Put '0' in ALU input A
+R1-0>A
+A>Q1                    ; Set Q<7:1> to 0
+A>Q2                    ; To have a clean Equal Status Byte
+A>Q3
+A>Q4
+A>Q5
+A>Q6
+A>Q7
+Q>R0                    ; Move Q byte in R0
+E_FLAG.MSB>AH
+E_FLAG.LSB>AL
+R0>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1180H               ; OP.23 JRUGE Jump Relative Unsigned Greater or Equal (Condition C = 1)
+C_FLAG.MSB>AH           ; Read C bit and put in A ALU input
+C_FLAG.LSB>AL
+DATA>R0
+R0-0>A
+JrugeTaken.UH>UH        ; if C = 1 then prepare the jump JRA
+JrugeTaken.UL>UL
+JMP_A=1
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP
+JrugeTaken:
+IPH.LSB>AL              ; Put IP on Address Bus
+DATA>R0
+IPL.LSB>AL
+DATA>R1
+R0>AH
+R1>AL
+Jra.UH>UH               ; Do the JRA
+Jra.UL>UL
+JMP                     ; ***************************************************
+ORG/1200H               ; OP.24 PSHA  Put value of A register on stack. A -> (SP), SP+1 -> SP
+SP.MSB>AH               ; Read STACK POINTER Register (SP) (8bit LSB) MSB=0H Always
+SP.LSB>AL
+DATA>R0
+A_REG.LSB>AL            ; Read A
+DATA>R1
+00H>AH                  ; Put in STACK
+R0>AL
+R1>DATA
+SP.MSB>AH               ; Read SP Register
+SP.LSB>AL
+DATA>R0
+IncrementR0.UH>UH       ; Increment R0 containing SP value
+IncrementR0.UL>UL       ; R0+1>R0  | ADD. Incrementation Routine
+PshaReturn.UH>R6        ;          | ADD. Return
+PshaReturn.UL>R7
+JMP
+PshaReturn:
+R0>DATA                 ; Put Result in SP Register
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1280H               ; OP.25 POPA  Read byte from stack and put in register A, SP-1 -> SP, (SP) -> A
+SP.MSB>AH               ; Read Stack Pointer Register
+SP.LSB>AL
+DATA>R0
+DecRoutine.UH>UH        ;          | ADD. Routine R0-1>R0
+DecRoutine.UL>UL        ; SP-1     |
+PopaReturn.UH>R6        ;          | ADD. return
+PopaReturn.UL>R7        ; Decrementing the Stack Pointer Register
+JMP
+PopaReturn:
+R0>DATA                 ; Store result in SP
+00H>AH                  ; Read byte pointed by SP and put in register A
+R0>AL
+DATA>R1
+A_REG.MSB>AH            ; Store in A Register
+A_REG.LSB>AL
+R1>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1300H               ; OP.26 CLRA  Clear register A, E flag set
+00H>R0
+A_REG.MSB>AH            ; Store in A Register
+A_REG.LSB>AL
+R0>DATA
+01H>R0
+E_FLAG.LSB>AL           ; Set E flag
+R0>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1380H               ; OP.27 LDA (SP-0x**) Load A register from stack with offset, (SP-Offset) -> A
+DATA>R1                 ; Read Offset, 2s complement precomputed -> R1
+SP.MSB>AH               ; Read Stack Pointer Register -> R0
+SP.LSB>AL
+DATA>R0
+00H>R2                  ; Clean Cin
+Add.UH>UH               ; R2<0> Cin | ADD. ROUTINE
+Add.UL>UL               ; R0+R1>R0  |
+LdaStackReturn.UH>R6    ; Cout>R2-0 | RETURN ADDRESS
+LdaStackReturn.UL>R7
+JMP
+LdaStackReturn:
+00H>AH                  ; Read pointed byte (SP-Offset)
+R0>AL
+DATA>R0
+A_REG.MSB>AH            ; Store in A Register
+A_REG.LSB>AL
+R0>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1400H               ; OP.28 ADCA ****H  A + C + BYTE AT ADDRESS, C UPDATE
+DATA>R2                 ; Read MSB Address (MSB->R2)
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+AdcaDirOpLsb.UH>R4      ;  IP+1>IP | ADD. RETURN
+AdcaDirOpLsb.UL>R5      ;  IP>ADD  |
+JMP                     ;          | JMP TO ROUTINE
+AdcaDirOpLsb:
+DATA>R3                 ; Read LSB Address (LSB->R3)
+R2>AH                   ; Put address on the address bus
+R3>AL
+DATA>R0                 ; Read the memory operand
+A_REG.MSB>AH            ; READ REG A
+A_REG.LSB>AL
+DATA>R1
+C_FLAG.MSB>AH           ; READ CARRY IN
+C_FLAG.LSB>AL
+DATA>R2
+Add.UH>UH               ;           | ADD. ROUTINE
+Add.UL>UL               ; R0+R1>R0  |
+AdcaDirRet.UH>R6        ; Cout>R2-0 | RETURN ADDRESS
+AdcaDirRet.UL>R7
+JMP
+AdcaDirRet:
+A_REG.MSB>AH            ; PUT SUMM IN REG. A
+A_REG.LSB>AL
+R0>DATA
+C_FLAG.LSB>AL           ; PUT Cout IN REG C (Carry)
+R2>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1480H               ; OP.29 ADDA ****H  ADD A WITH BYTE AT ADDRESS, C UPDATE
+DATA>R2                 ; READ MSB ADDRESS
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+AddaDirOpLsb.UH>R4      ;  IP+1>IP | ADD. RETURN
+AddaDirOpLsb.UL>R5      ;  IP>ADD  |
+JMP                     ;          | JMP TO ROUTINE
+AddaDirOpLsb:
+DATA>R3                 ; READ LSB ADDRESS
+R2>AH                   ; PUT ADDRESS ON ADDRESS BUS
+R3>AL
+DATA>R0                 ; READ POINTED BYTE
+A_REG.MSB>AH            ; READ REG A
+A_REG.LSB>AL
+DATA>R1
+00H>R2                  ; Put Cin=0
+Add.UH>UH               ;           | ADD. ROUTINE
+Add.UL>UL               ; R0+R1>R0  |
+AddaDirRet.UH>R6        ; Cout>R2-0 | RETURN ADDRESS
+AddaDirRet.UL>R7
+JMP
+AddaDirRet:
+A_REG.MSB>AH            ; PUT SUMM IN REG. A
+A_REG.LSB>AL
+R0>DATA
+C_FLAG.LSB>AL           ; PUT Cout IN REG C (Carry)
+R2>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1500H               ; OP.2A LDA ****H  LOAD A WITH BYTE AT ADDRESS
+DATA>R2                 ; READ MSB ADDRESS
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+LdaDirOpLsb.UH>R4       ;  IP+1>IP | ADD. RETURN
+LdaDirOpLsb.UL>R5       ;  IP>ADD  |
+JMP                     ;          | JMP TO ROUTINE
+LdaDirOpLsb:
+DATA>R3                 ; READ LSB ADDRESS
+R3>AL                   ; SET REGISTER SELECT BITS BEFORE I/O DECODE
+R2>AH                   ; LOAD HIGH BYTE LAST TO SELECT THE DEVICE
+DATA>R0                 ; READ POINTED BYTE
+A_REG.MSB>AH            ; PUT IN REGISTER A
+A_REG.LSB>AL
+R0>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1580H               ; OP.2B JNEQ ****H  JUMP IF STATUS E (EQUAL) = 1
+E_FLAG.MSB>AH           ; LIS BIT E ET MET DANS ENTREE A DE L'ALU.
+E_FLAG.LSB>AL
+DATA>R0
+R0-0>A
+JneqTaken.UH>UH         ; ADDRESSE DU SAUT DANS LE UPROG. SI E=0
+JneqTaken.UL>UL
+JMP_A=0
+IncrementIp.UH>UH       ; ON PASSE SI ON A EGALITE  E=1    | ADD. ROUTINE
+IncrementIp.UL>UL       ;                          IP+1>IP |
+NextOpExec.UH>R4        ;                                  | ADD. RETOUR
+NextOpExec.UL>R5        ;                                  | PROCHAIN OP.
+JMP
+JneqTaken:
+IPH.MSB>AH              ; ARRIVAL WHEN E=0, READ IPH
+IPH.LSB>AL
+DATA>R0
+IPL.LSB>AL              ; READ IPL
+DATA>R1
+R0>AH                   ; WRITE IPH:IPL IN AH:AL
+R1>AL
+DATA>R2                 ; GET MSB OF JUMP ADDRESS
+IncIP.UH>UH             ;          | ADD. ROUTINE
+IncIP.UL>UL             ;  IP+1>IP |
+JneqTargetLsb.UH>R4     ;  IP>ADD  | ADD. RETOUR
+JneqTargetLsb.UL>R5     ;          |
+JMP
+JneqTargetLsb:
+DATA>R3                 ; GET LSB OF JUMP ADDRESS
+IPH.MSB>AH              ; MET MSB ADD. DE SAUT DANS IPH
+IPH.LSB>AL
+R2>DATA
+IPL.LSB>AL              ; MET LSB ADD. DE SAUT DANS IPL
+R3>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute ( SAUT DU A L'INEGALITE )
+OpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1600H               ; OP.2C JEQ ****H  JUMP IF STATUS E (EQUAL) = 1
+E_FLAG.MSB>AH           ; LIS BIT E ET MET DANS ENTREE A DE L'ALU.
+E_FLAG.LSB>AL
+DATA>R0
+R0-0>A
+JeqNotTaken.UH>UH       ; ADDRESSE DU SAUT DANS LE UPROG. SI E=0
+JeqNotTaken.UL>UL
+JMP_A=0
+IPH.LSB>AL              ; ICI ON A E=1 ALORS ON PREND L'ADDRESSE  MSB ADD.
+DATA>R2                 ; IPH > R2
+IPL.LSB>AL
+DATA>R3                 ; IPL > R3
+R2>AH                   ; IP > ADD
+R3>AL
+DATA>R2                 ; TAKE MSB ADD WHERE TO JUMP AND PUT IN R2
+IncIP.UH>UH             ;          | ADD. ROUTINE
+IncIP.UL>UL             ;  IP+1>IP |
+JeqTargetLsb.UH>R4      ;  IP>ADD  | ADD. RETOUR
+JeqTargetLsb.UL>R5      ;          |
+JMP
+JeqTargetLsb:
+DATA>R3                 ; PREND LSB WHERE TO JUMP AND PUT IN R3
+IPH.MSB>AH              ; MET MSB ADD. DE SAUT DANS IPH
+IPH.LSB>AL
+R2>DATA
+IPL.LSB>AL              ; MET LSB ADD. DE SAUT DANS IPL
+R3>DATA
+OpExec.UH>UH            ; EXECUTE OP. POINTEE ( SAUT DU A L'EGALITE )
+OpExec.UL>UL
+JMP
+JeqNotTaken:
+IncrementIp.UH>UH       ; POINT ARRIVE SI INEGALITE E=0     | ADD. ROUTINE
+IncrementIp.UL>UL       ;                           IP+1>IP |
+NextOpExec.UH>R4        ;                                   | ADD. RETOUR
+NextOpExec.UL>R5        ;                                   | PROCHAIN OP.
+JMP                     ; ***************************************************
+ORG/1680H               ; OP.2D CMPA #**H Compare A with immediate value (A-imm)
+DATA>R1                 ; Imm->R1                               E and C updated
+A_REG.MSB>AH            ; Read Reg A                   A - imm = A + (~imm) + 1
+A_REG.LSB>AL
+DATA>R0                 ; A -> R0
+00H>R2                  ; Two's complement of immediate (R1 = ~R1)
+R2-0>A                  ; Clear ALU A
+XNOR R1-0
+XNOR R1-1
+XNOR R1-2
+XNOR R1-3
+XNOR R1-4
+XNOR R1-5
+XNOR R1-6
+XNOR R1-7
+Q>R1
+01H>R2                  ; R2-0 used as Cin
+Add.UH>UH               ; Cin:R2-0  | ADD. ROUTINE
+Add.UL>UL               ; R0+R1>R0  |
+CmpaImmRet.UH>R6        ; Cout>R2-0 | RETURN ADDRESS
+CmpaImmRet.UL>R7        ; keep carry out R2
+JMP
+CmpaImmRet:
+C_FLAG.MSB>AH           ; Save C
+C_FLAG.LSB>AL
+R2>DATA
+R0-0>A                  ; Check R0 equal 0
+OR R0-1
+Q1>A
+OR R0-2
+Q2>A
+OR R0-3
+Q3>A
+OR R0-4
+Q4>A
+OR R0-5
+Q5>A
+OR R0-6
+Q6>A
+OR R0-7
+Q7>A
+CmpaImmNotEq.UH>UH
+CmpaImmNotEq.UL>UL
+JMP_A=1                 ; if any bit is 1 jump
+01H>R1                  ; E=1, Result is equal to 0
+E_FLAG.LSB>AL
+R1>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP
+CmpaImmNotEq:
+00H>R1                  ; E=0, Result is not 0
+E_FLAG.LSB>AL
+R1>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1700H               ; OP.2E ADCA #**H   ACCA+M+C>ACCA     C UPDATED
+DATA>R0                 ; READ IMMEDIATE VALUE
+A_REG.MSB>AH            ; READ REGISTER A
+A_REG.LSB>AL
+DATA>R1
+C_FLAG.MSB>AH           ; READ CARRY IN
+C_FLAG.LSB>AL
+DATA>R2
+Add.UH>UH               ;           | ADD. ROUTINE
+Add.UL>UL               ; R0+R1>R0  |
+AdcaImmRet.UH>R6        ; Cout>R2-0 | ADD. RETOUR
+AdcaImmRet.UL>R7        ;           |
+JMP                     ;           |
+AdcaImmRet:
+A_REG.MSB>AH            ; MET SOMME DANS REG. A
+A_REG.LSB>AL
+R0>DATA
+C_FLAG.LSB>AL           ; MET Cout DANS REG C (Carry)
+R2>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1780H               ; OP.2F ADDA #**H   ACCA+M>ACCA     C UPDATED
+DATA>R0                 ; READ IMMEDIATE BYTE FOLLOWING OP CODE
+A_REG.MSB>AH            ; READ REGISTER A
+A_REG.LSB>AL
+DATA>R1
+00H>R2                  ; FORCED Cin=0
+Add.UH>UH               ;           | ROUTINE ADDRESS
+Add.UL>UL               ; R0+R1>R0  |
+AddaImmRet.UH>R6        ; Cout>R2-0 | RETURN ADDRESS
+AddaImmRet.UL>R7        ;           |
+JMP                     ;           |
+AddaImmRet:
+A_REG.MSB>AH            ; PUT SUMM INTO A REGISTER
+A_REG.LSB>AL
+R0>DATA
+C_FLAG.LSB>AL           ; PUT Cout INTO C (Carry) REGISTER
+R2>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1800H               ; OP.30 LDA #**H  LOAD IMMEDIATE VALUE IN REGISTER A
+DATA>R0                 ; READ HEX VALUE TO LOAD
+A_REG.MSB>AH            ; PUT VALUE AT REGISTER A ADDRESS
+A_REG.LSB>AL
+R0>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1880H               ; OP.31 STA ****H   STORE REG.A TO ADDRESSE
+DATA>R2                 ; PREND MSB ADD. DE STOCKAGE DE A
+IncIP.UH>UH             ;          | ADD. ROUTINE
+IncIP.UL>UL             ;  IP+1>IP |
+StaDirOpLsb.UH>R4       ;  IP>ADD  | ADD. RETOUR
+StaDirOpLsb.UL>R5       ;          |
+JMP
+StaDirOpLsb:
+DATA>R3                 ; PREND LSB ADD. DE STOCKAGE DE A
+A_REG.MSB>AH            ; LIS LE REGISTRE A
+A_REG.LSB>AL
+DATA>R0
+R3>AL                   ; SET REGISTER SELECT BITS BEFORE I/O DECODE
+R2>AH                   ; LOAD HIGH BYTE LAST TO SELECT THE DEVICE
+R0>DATA                 ; STOCKE REGISTRE A A L'ADDRESSE POINTEE
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1900H               ; OP.32 JMP ****H JUMP INCONDITIONAL TO ADDRESS
+DATA>R2                 ; TALE MSB ADDRESS
+IncIP.UH>UH             ;          | ADD. ROUTINE
+IncIP.UL>UL             ;  IP+1>IP |
+JmpTargetLsb.UH>R4      ;  IP>ADD  | ADD. RETURN
+JmpTargetLsb.UL>R5      ;          |
+JMP
+JmpTargetLsb:
+DATA>R3                 ; PREND LSB ADD. DE SAUT INCONDITIONNEL
+IPH.MSB>AH              ; MET MSB ADD. DE SAUT DANS IPH
+IPH.LSB>AL
+R2>DATA
+IPL.LSB>AL              ; MET LSB ADD. DE SAUT DANS IPL
+R3>DATA
+OpExec.UH>UH            ; Get Pointed OP Code and Execute
+OpExec.UL>UL
+JMP                     ; **************************************************
+ORG/1980H               ; OP.33 ANDA #**H  REGISTER A AND LOGICAL IMMEDIATE
+DATA>R0                 ; TAKE IMMEDIATE BYTE AND STORE IN R0
+A_REG.MSB>AH
+A_REG.LSB>AL
+DATA>R1                 ; READ A REGISTER AND STORE IN R1
+R0-0>A                  ; DO BITWISE AND BBETWEEN R0 AND R1
+AND R1-0                ; BUILD RESULT IN Q
+R0-1>A
+AND R1-1
+R0-2>A
+AND R1-2
+R0-3>A
+AND R1-3
+R0-4>A
+AND R1-4
+R0-5>A
+AND R1-5
+R0-6>A
+AND R1-6
+R0-7>A
+AND R1-7
+Q>R0                    ; MOVE Q TO R0
+R0>DATA                 ; STORE R0 INTO REGISTER A
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1A00H               ; OP.34 LDX ****H    LDX from specifyed 16 bit address
+DATA>R0                 ; Read MSB Operand
+TEMP0.MSB>AH            ; store in TEMP0
+TEMP0.LSB>AL
+R0>DATA
+IncIP.UH>UH             ;          | ADD. ROUTINE INCREMENT IP
+IncIP.UL>UL             ;          |
+LdxDirOpLsb.UH>R4       ;  IP+1>IP | ADD. RETURN
+LdxDirOpLsb.UL>R5       ;  IP>ADD  |
+JMP                     ;          | JMP TO ROUTINE
+LdxDirOpLsb:
+DATA>R0                 ; Read LSB Operand put in R0
+TEMP1.MSB>AH            ; store in TEMP1
+TEMP1.LSB>AL
+R0>DATA
+TEMP0.LSB>AL
+DATA>R1                 ; MSB in R1
+R0>AL
+R1>AH
+DATA>R2                 ; Read new X MSB value to be loaded
+X_MSB.MSB>AH            ; Store into X MSB register
+X_MSB.LSB>AL
+R2>DATA
+R0-0>A                  ; Point to next address Increment R0
+A>Q0                    ; Compute Carry
+AND R0-1
+Q1>A
+AND R0-2
+Q2>A
+AND R0-3
+Q3>A
+AND R0-4
+Q4>A
+AND R0-5
+Q5>A
+AND R0-6
+Q6>A
+AND R0-7
+Q>R1                    ; Save Cout in R1-7
+Q6>A
+XOR R0-7
+Q5>A
+XOR R0-6
+Q4>A
+XOR R0-5
+Q3>A
+XOR R0-4
+Q2>A
+XOR R0-3
+Q1>A
+XOR R0-2
+Q0>A
+XOR R0-1
+R0-0>A
+NOT A-0
+Q>R0                    ; Save increment result in R0
+TEMP1.MSB>AH            ; store LSB increment result in TEMP1
+TEMP1.LSB>AL
+R0>DATA
+R1-7>A                  ; Check if carry on MSB
+LdxDirectCarry.UH>UH
+LdxDirectCarry.UL>UL
+JMP_A=1                 ; if carry bit is 1 jump
+TEMP0.MSB>AH            ; No carry
+TEMP0.LSB>AL            ; move TEMP0 containing MSB Add to R0
+DATA>R0
+TEMP1.LSB>AL            ; move TEMP1 containing LSB Add to R1
+DATA>R1
+R0>AH                   ; Put on address bus
+R1>AL
+DATA>R0                 ; Get new X LSB value
+X_LSB.MSB>AH            ; Store in X LSB register
+X_LSB.LSB>AL
+R0>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP
+LdxDirectCarry:
+TEMP0.MSB>AH            ; <<JUMP>> Carry bit set
+TEMP0.LSB>AL            ; move TEMP0 containing MSB Add to R0
+DATA>R0
+R0-0>A                  ; Increment address MSB
+A>Q0                    ; Compute Carry
+AND R0-1
+Q1>A
+AND R0-2
+Q2>A
+AND R0-3
+Q3>A
+AND R0-4
+Q4>A
+AND R0-5
+Q5>A
+AND R0-6
+Q6>A
+AND R0-7
+Q>R1                    ; Save Cout in R1-7
+Q6>A
+XOR R0-7
+Q5>A
+XOR R0-6
+Q4>A
+XOR R0-5
+Q3>A
+XOR R0-4
+Q2>A
+XOR R0-3
+Q1>A
+XOR R0-2
+Q0>A
+XOR R0-1
+R0-0>A
+NOT A-0
+Q>R0                    ; Save MSB increment result in R0
+TEMP1.MSB>AH
+TEMP1.LSB>AL            ; move TEMP1 containing LSB Add to R1
+DATA>R1
+R0>AH                   ; Put on address bus
+R1>AL
+DATA>R0                 ; Get new X LSB value
+X_LSB.MSB>AH            ; Store in X LSB register
+X_LSB.LSB>AL
+R0>DATA
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1A80H               ; OP.35 JRNE Jump Relative if not Equal (Condition E = 0)
+E_FLAG.MSB>AH           ; Read E bit and put in A ALU input
+E_FLAG.LSB>AL
+DATA>R0
+R0-0>A
+JrneTaken.UH>UH         ; if E = 0 then prepare the jump JRA
+JrneTaken.UL>UL
+JMP_A=0
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP
+JrneTaken:
+IPH.LSB>AL              ; Put IP on Address Bus
+DATA>R0
+IPL.LSB>AL
+DATA>R1
+R0>AH
+R1>AL
+Jra.UH>UH               ; Do the JRA
+Jra.UL>UL
+JMP                     ; ***************************************************
+ORG/1B00H               ; OP.36 JRE Jump Relative if Equal (Condition E = 1)
+E_FLAG.MSB>AH           ; Read E bit and put in A ALU input
+E_FLAG.LSB>AL
+DATA>R0
+R0-0>A
+JreTaken.UH>UH          ; if E = 1 then prepare the jump JRA
+JreTaken.UL>UL
+JMP_A=1
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP
+JreTaken:
+IPH.LSB>AL              ; Put IP on Address Bus
+DATA>R0
+IPL.LSB>AL
+DATA>R1
+R0>AH
+R1>AL
+Jra.UH>UH               ; Do the JRA
+Jra.UL>UL
+JMP                     ; ***************************************************
+ORG/1B80H               ; OP.37
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1C00H               ; OP.38
+NextOpExec.UH>UH        ; NEXT OP.
+NextOpExec.UL>UL
+JMP                     ; ***************************************************
+ORG/1C80H               ; 3B80H  SUBTRACT R0-R1>R0  Cin:R2-0  Cout:R2-0
+Subtract:
+R0-0>A                  ;                 Return R6:MSB R7:LSB
+OR R1-0                 ;                 Using R3, R4, R5
+R0-1>A
+OR R1-1
+R0-2>A
+OR R1-2
+R0-3>A
+OR R1-3
+R0-4>A
+OR R1-4
+R0-5>A
+OR R1-5
+R0-6>A
+OR R1-6
+R0-7>A
+OR R1-7
+Q>R3
+R0-0>A                  ; R0 AND R1 > R4
+AND R1-0
+R0-1>A
+AND R1-1
+R0-2>A
+AND R1-2
+R0-3>A
+AND R1-3
+R0-4>A
+AND R1-4
+R0-5>A
+AND R1-5
+R0-6>A
+AND R1-6
+R0-7>A
+AND R1-7
+Q>R4
+R2-0>A                  ; Process Carry  Cin:R2-0
+AND R3-0
+Q0>A
+OR R4-0
+Q0>A
+AND R3-1
+Q1>A
+OR R4-1
+Q1>A
+AND R3-2
+Q2>A
+OR R4-2
+Q2>A
+AND R3-3
+Q3>A
+OR R4-3
+Q3>A
+AND R3-4
+Q4>A
+OR R4-4
+Q4>A
+AND R3-5
+Q5>A
+OR R4-5
+Q5>A
+AND R3-6
+Q6>A
+OR R4-6
+Q6>A
+AND R3-7
+Q7>A
+OR R4-7
+Q>R5
+R2-0>A                  ; R0 XOR R1 XOR COUTn
+XOR R0-0
+Q0>A
+XOR R1-0
+R5-0>A
+XOR R0-1
+Q1>A
+XOR R1-1
+R5-1>A
+XOR R0-2
+Q2>A
+XOR R1-2
+R5-2>A
+XOR R0-3
+Q3>A
+XOR R1-3
+R5-3>A
+XOR R0-4
+Q4>A
+XOR R1-4
+R5-4>A
+XOR R0-5
+Q5>A
+XOR R1-5
+R5-5>A
+XOR R0-6
+Q6>A
+XOR R1-6
+R5-6>A
+XOR R0-7
+Q7>A
+XOR R1-7
+Q>R0                    ; Save final result in R0
+R5-7>A
+A>Q0                    ; Store Carry in Q Bit<0>
+00H>R1
+R1-0>A
+A>Q1                    ; Set Q <7:1> to 0
+A>Q2                    ; To have a clean carry register
+A>Q3
+A>Q4
+A>Q5
+A>Q6
+A>Q7
+Q>R2                    ; Save Carry
+R6>UH                   ; Address return MSB
+R7>UL                   ;                LSB
+JMP                     ; ***************************************************
+ORG/1D00H               ; 3A00H  ROUTINE R0 - 1 > R0 (No Carry) Return R6:R7
+DecRoutine:
+R0-0>A                  ; NOT R0 > R0
+NOT A-0
+R0-1>A
+NOT A-1
+R0-2>A
+NOT A-2
+R0-3>A
+NOT A-3
+R0-4>A
+NOT A-4
+R0-5>A
+NOT A-5
+R0-6>A
+NOT A-6
+R0-7>A
+NOT A-7
+Q>R0
+R0-0>A                  ; R0+1>R0
+A>Q0
+AND R0-1
+Q1>A
+AND R0-2
+Q2>A
+AND R0-3
+Q3>A
+AND R0-4
+Q4>A
+AND R0-5
+Q5>A
+AND R0-6
+Q6>A
+AND R0-7
+Q>R1                    ; SAVE Cout into R1-7 (Not used)
+Q6>A
+XOR R0-7
+Q5>A
+XOR R0-6
+Q4>A
+XOR R0-5
+Q3>A
+XOR R0-4
+Q2>A
+XOR R0-3
+Q1>A
+XOR R0-2
+Q0>A
+XOR R0-1
+R0-0>A
+NOT A-0
+Q>R0                    ; Save temporary result into R0
+R0-0>A                  ; NOT R0 > R0
+NOT A-0
+R0-1>A
+NOT A-1
+R0-2>A
+NOT A-2
+R0-3>A
+NOT A-3
+R0-4>A
+NOT A-4
+R0-5>A
+NOT A-5
+R0-6>A
+NOT A-6
+R0-7>A
+NOT A-7
+Q>R0
+R6>UH                   ; Return to calling microprogram
+R7>UL
+JMP                     ; ******************************************************
+ORG/1D80H               ; 3B00H  ROUTINE   * IP+1>IP   IP>ADD.                 *
+IncIP:
+IPL.MSB>AH              ;        READ IPL  * RETURN  R4:MSB ADD. R5:LSB ADD.   *
+IPL.LSB>AL              ;        PUT IN R0 *************************************
+DATA>R0                 ; INCREMENT (COUT R1-7) R0+1>R0
+R0-0>A
+IncIpLoNoC.UH>UH   ; Fast track if IPL<0> is 0
+IncIpLoNoC.UL>UL
+JMP_A=0
+A>Q0                    ; Compute the Carrys
+AND R0-1
+Q1>A
+AND R0-2
+Q2>A
+AND R0-3
+Q3>A
+AND R0-4
+Q4>A
+AND R0-5
+Q5>A
+AND R0-6
+Q6>A
+AND R0-7
+Q>R1                    ; Savec Cout in R1-7
+Q6>A
+XOR R0-7
+Q5>A
+XOR R0-6
+Q4>A
+XOR R0-5
+Q3>A
+XOR R0-4
+Q2>A
+XOR R0-3
+Q1>A
+XOR R0-2
+Q0>A
+XOR R0-1
+R0-0>A
+NOT A-0
+Q>R0                    ; Save result in R0
+IPL.MSB>AH              ; Save increment result in IPL
+IPL.LSB>AL
+R0>DATA
+IPH.LSB>AL              ; Read IPH
+DATA>R0
+R1-7>A                  ; Add 1 to IPH if there is a Carry R0 + (R1-7) > R
+IncIpHiNoC.UH>UH
+IncIpHiNoC.UL>UL
+JMP_A=0                 ; If Cin=0 then save by jumping
+R0-0>A                  ; If not we increment R0 containing IPH
+A>Q0                    ; Compute Carrys between bits
+AND R0-1
+Q1>A
+AND R0-2
+Q2>A
+AND R0-3
+Q3>A
+AND R0-4
+Q4>A
+AND R0-5
+Q5>A
+AND R0-6
+Q6>A
+AND R0-7
+Q6>A
+XOR R0-7
+Q5>A
+XOR R0-6
+Q4>A
+XOR R0-5
+Q3>A
+XOR R0-4
+Q2>A
+XOR R0-3
+Q1>A
+XOR R0-2
+Q0>A
+XOR R0-1
+R0-0>A
+NOT A-0
+Q>R0                    ; Increment result in R0
+IncIpHiNoC:
+IPH.MSB>AH              ; Save new IPH value
+IPH.LSB>AL
+R0>DATA
+IPH.MSB>AH              ; Read IPH  << JUMP DESTINATION when no increment on IPH >>
+IPH.LSB>AL
+DATA>R0
+IPL.LSB>AL              ; Read IPL
+DATA>R1
+R0>AH                   ; Put IP in Address Bus
+R1>AL
+R4>UH                   ; Return to calling routine
+R5>UL
+JMP
+IncIpLoNoC:
+NOT A-0                 ; <JUMP Fast track> just set IP<0> to 1.
+00H>R1
+R1-0>A
+OR R0-1
+OR R0-2
+OR R0-3
+OR R0-4
+OR R0-5
+OR R0-6
+OR R0-7
+Q>R1                    ; New IPL in R1
+IPL.MSB>AH              ; Store IPL
+IPL.LSB>AL
+R1>DATA
+IPH.LSB>AL              ; Read IPH and out in R0
+DATA>R0
+R0>AH                   ; Put IP on Adress bus
+R1>AL
+R4>UH                   ; Return to calling routine
+R5>UL
+JMP                     ; *************************************************
+ORG/1E00H               ; 3C00H  INCREMENT IP
+IncrementIp:
+IPL.MSB>AH              ;        Return  R4:MSB R5:LSB
+IPL.LSB>AL              ; Read IPL
+DATA>R0
+IncrementR0.UH>UH       ; Address Increment routine
+IncrementR0.UL>UL
+IncIpLowRet.UH>R6       ; Address Return
+IncIpLowRet.UL>R7
+JMP
+IncIpLowRet:
+IPL.MSB>AH              ; Result in IPL
+IPL.LSB>AL
+R0>DATA
+IPH.LSB>AL              ; Read IPH
+DATA>R0
+AddCarry.UH>UH          ; Address routine to Add Carry
+AddCarry.UL>UL
+IncIpHighRet.UH>R6      ; Return Address
+IncIpHighRet.UL>R7
+JMP                     ; Call routine
+IncIpHighRet:
+IPH.MSB>AH              ; Save result Add Carry
+IPH.LSB>AL
+R0>DATA
+R4>UH                   ; Return Address
+R5>UL
+JMP                     ; ***************************************************
+ORG/1E80H               ; 3D00H  ADD CARRY   R0+(R1-7)>R0  Cout:R1-7
+AddCarry:
+R1-7>A                  ;                    Return R6:MSB R7:LSB
+AddCarryNoC.UH>UH
+AddCarryNoC.UL>UL
+JMP_A=0                 ; If Cin=0 then jump to end to go to return
+R0-0>A                  ; Increment R0
+A>Q0                    ; Compute Carry
+AND R0-1
+Q1>A
+AND R0-2
+Q2>A
+AND R0-3
+Q3>A
+AND R0-4
+Q4>A
+AND R0-5
+Q5>A
+AND R0-6
+Q6>A
+AND R0-7
+Q>R1                    ; Save Cout in R1-7
+Q6>A
+XOR R0-7
+Q5>A
+XOR R0-6
+Q4>A
+XOR R0-5
+Q3>A
+XOR R0-4
+Q2>A
+XOR R0-3
+Q1>A
+XOR R0-2
+Q0>A
+XOR R0-1
+R0-0>A
+NOT A-0
+Q>R0                    ; Save result in R0
+R6>UH                   ; Return Address MSB
+R7>UL                   ;                LSB
+JMP                     ; End of incrementation
+AddCarryNoC:
+00H>R1                  ; Come here if no incrementation (Cout=0)
+R6>UH                   ; Return Address MSB
+R7>UL                   ;                LSB
+JMP                     ; ***************************************************
+ORG/1F00H               ; 3E00H  INCREMENT R0+1>R0 Cout:R1-7
+IncrementR0:
+R0-0>A                  ;                  Return R6:MSB R7:LSB
+A>Q0                    ; Compute Carry
+AND R0-1
+Q1>A
+AND R0-2
+Q2>A
+AND R0-3
+Q3>A
+AND R0-4
+Q4>A
+AND R0-5
+Q5>A
+AND R0-6
+Q6>A
+AND R0-7
+Q>R1                    ; Save Cout in R1-7
+Q6>A
+XOR R0-7
+Q5>A
+XOR R0-6
+Q4>A
+XOR R0-5
+Q3>A
+XOR R0-4
+Q2>A
+XOR R0-3
+Q1>A
+XOR R0-2
+Q0>A
+XOR R0-1
+R0-0>A
+NOT A-0
+Q>R0                    ; Save result in R0
+R6>UH                   ; Return Address MSB
+R7>UL                   ;                LSB
+JMP                     ; ***************************************************
+ORG/1F80H               ; 3F00H  ADDITION R0+R1>R0  Cin:R2-0  Cout:R2-0
+Add:
+R0-0>A                  ;                 Return R6:MSB R7:LSB
+OR R1-0                 ;                 Using R3, R4, R5
+R0-1>A
+OR R1-1
+R0-2>A
+OR R1-2
+R0-3>A
+OR R1-3
+R0-4>A
+OR R1-4
+R0-5>A
+OR R1-5
+R0-6>A
+OR R1-6
+R0-7>A
+OR R1-7
+Q>R3
+R0-0>A                  ; R0 AND R1 > R4
+AND R1-0
+R0-1>A
+AND R1-1
+R0-2>A
+AND R1-2
+R0-3>A
+AND R1-3
+R0-4>A
+AND R1-4
+R0-5>A
+AND R1-5
+R0-6>A
+AND R1-6
+R0-7>A
+AND R1-7
+Q>R4
+R2-0>A                  ; Process Carry  Cin:R2-0
+AND R3-0
+Q0>A
+OR R4-0
+Q0>A
+AND R3-1
+Q1>A
+OR R4-1
+Q1>A
+AND R3-2
+Q2>A
+OR R4-2
+Q2>A
+AND R3-3
+Q3>A
+OR R4-3
+Q3>A
+AND R3-4
+Q4>A
+OR R4-4
+Q4>A
+AND R3-5
+Q5>A
+OR R4-5
+Q5>A
+AND R3-6
+Q6>A
+OR R4-6
+Q6>A
+AND R3-7
+Q7>A
+OR R4-7
+Q>R5
+R2-0>A                  ; R0 XOR R1 XOR COUTn
+XOR R0-0
+Q0>A
+XOR R1-0
+R5-0>A
+XOR R0-1
+Q1>A
+XOR R1-1
+R5-1>A
+XOR R0-2
+Q2>A
+XOR R1-2
+R5-2>A
+XOR R0-3
+Q3>A
+XOR R1-3
+R5-3>A
+XOR R0-4
+Q4>A
+XOR R1-4
+R5-4>A
+XOR R0-5
+Q5>A
+XOR R1-5
+R5-5>A
+XOR R0-6
+Q6>A
+XOR R1-6
+R5-6>A
+XOR R0-7
+Q7>A
+XOR R1-7
+Q>R0                    ; Save final result in R0
+R5-7>A
+A>Q0                    ; Store Carry in Q Bit<0>
+00H>R1
+R1-0>A
+A>Q1                    ; Set Q <7:1> to 0
+A>Q2                    ; To have a clean carry register
+A>Q3
+A>Q4
+A>Q5
+A>Q6
+A>Q7
+Q>R2                    ; Save Carry
+R6>UH                   ; Address return MSB
+R7>UL                   ;                LSB
+JMP                     ; ***************************************************

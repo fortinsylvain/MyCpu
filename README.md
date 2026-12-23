@@ -1,8 +1,46 @@
-# Homebrew CPU Project
+# MyCPU - a homebuilt processor with a 1-bit ALU
 
 I built this CPU at home using 74LS logic ICs, EEPROMs, RAMs and GALs, driven by curiosity and a desire to understand processor design at a fundamental level.
 
 ---
+
+![Assembled MyCPU board](MyCPU_PCBWay.jpg)
+
+## Start here
+
+Follow the [datapath](topDiagram.jpg) or open the [CPU schematic](Kicad/MyCPU_Schematic.pdf).
+The [UART/LCD expansion](Kicad/UART-LCD/) lets you upload programs into RAM.
+With the loader installed, try [RamHello](opCodeAssembler/examples/RamHello.asm) first.
+It prints a greeting and returns to the loader for another upload.
+
+### Test without hardware
+
+Run these commands from the repository root in Windows PowerShell with Python 3.12.
+
+```powershell
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r tools/requirements.txt
+.venv/Scripts/python.exe tools/test_loader.py
+.venv/Scripts/python.exe tools/test_fifo_image.py
+```
+
+The FIFO test deliberately injects errors. Expect FIFO and LCR failure messages during those cases.
+These simulations do not measure physical bus timing.
+
+### Build and run
+
+The [loader guide](tools/UART_LOADER.md) covers building the opcode assembler with the .NET SDK and Windows .NET Framework, programming the EEPROM and uploading over serial.
+Use the RAM window in that guide for loader programs.
+
+To rebuild the expansion microcode, use the .NET SDK with the .NET 5 runtime and targeting pack.
+The microassembler still targets the unsupported .NET 5 release.
+This command overwrites both expansion EEPROM images and writes a listing.
+
+```powershell
+dotnet run --project uCodeAssembler/UctMicroAssembler -- Kicad/UART-LCD/microcode
+```
+
+Use the [expansion source](Kicad/UART-LCD/microcode/urom.src) for those images. The [separate CPU source](uCodeAssembler/urom.src) differs.
 
 ## 🔧 Project Overview
 My goal was to create a **fully functional CPU** using a **1-bit ALU**. While this results in relatively slow execution speeds, it allows me to explore the control and datapath mechanisms in detail.
@@ -16,7 +54,7 @@ My goal was to create a **fully functional CPU** using a **1-bit ALU**. While th
 
 After validating the core architecture on a wire-wrap prototype, the custom PCB version of the CPU is now complete. The boards were professionally fabricated by PCBWay, thanks to a generous sponsorship offered by Liam from their marketing team, who discovered the project on GitHub. This support helped transition the design from a hand-built prototype to a professionally produced PCB.
 
-![KiCad PCB Design](MyCPU_PCBWay.jpg)
+
 
 ## 🛠️ PCBWay Manufacturing Review
 
@@ -59,7 +97,7 @@ Wire-wrapping made it easier to make changes during development while still prov
 
 ## Microcode and Assembler
 
-💾 [Download Microcode Source](uCodeAssembler/urom.lst)  
+💾 [Download Microcode Listing](uCodeAssembler/urom.lst)  
 💾 [Download Microcode Assembler](uCodeAssembler/UctMicroAssembler/Program.cs)  
 💾 [Download Opcode Assembler](opCodeAssembler/Program.cs)  
 💾 [Download Diagnostic Program](opCodeAssembler/examples/diag.asm)  
@@ -87,7 +125,7 @@ The following registers are implemented in RAM:
 - Stack Pointer
 - The Stack
 
-Here is the memory address map:
+Original board memory map (see the loader guide for the expansion configuration)
 
 0000H - 17FFH Total RAM space
 -----------------------------
@@ -103,7 +141,7 @@ Here is the memory address map:
 * 1FFBH C       bit<0> Carry Status bit
 * 1FFCH A       Register
 * 1FFEH IPH	    Instruction Pointer MSB
-* 1FFFH IPL     Instruction Pointer MSB
+* 1FFFH IPL     Instruction Pointer LSB
 * C000H         LED port
 * E000H - F000H EEPROM for application program
 

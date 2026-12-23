@@ -1528,8 +1528,8 @@ LdaDirOpLsb.UL>R5       ;  IP>ADD  |
 JMP                     ;          | JMP TO ROUTINE
 LdaDirOpLsb:
 DATA>R3                 ; READ LSB ADDRESS
-R2>AH                   ; PUT ADDRESS ON ADDRESS BUS
-R3>AL
+R3>AL                   ; SET REGISTER SELECT BITS BEFORE I/O DECODE
+R2>AH                   ; LOAD HIGH BYTE LAST TO SELECT THE DEVICE
 DATA>R0                 ; READ POINTED BYTE
 A_REG.MSB>AH            ; PUT IN REGISTER A
 A_REG.LSB>AL
@@ -1729,8 +1729,8 @@ DATA>R3                 ; PREND LSB ADD. DE STOCKAGE DE A
 A_REG.MSB>AH            ; LIS LE REGISTRE A
 A_REG.LSB>AL
 DATA>R0
-R2>AH                   ; MET L'ADDRESSE DE DESTINATION SUR BUS ADDRESSE
-R3>AL
+R3>AL                   ; SET REGISTER SELECT BITS BEFORE I/O DECODE
+R2>AH                   ; LOAD HIGH BYTE LAST TO SELECT THE DEVICE
 R0>DATA                 ; STOCKE REGISTRE A A L'ADDRESSE POINTEE
 NextOpExec.UH>UH        ; NEXT OP.    
 NextOpExec.UL>UL

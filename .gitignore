@@ -1,0 +1,7 @@
+.venv/
+.vs/
+__pycache__/
+[Bb]in/
+[Oo]bj/
+*.kicad_prl
+*.log
