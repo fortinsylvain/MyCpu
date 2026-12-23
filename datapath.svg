@@ -1,124 +1,162 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1320" viewBox="0 0 1800 1320" role="img" aria-labelledby="title desc">
-<title id="title">MyCPU datapath and microcode control</title>
-<desc id="desc">Eight-bit transfers connect the scratch registers, address registers, external data interface and microcode registers. A bit selector feeds the one-bit ALU. Its result is assembled in Q and returned to the bus. Microcode EEPROMs and decoders control transfers and sequencing.</desc>
-<defs>
-<marker id="data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#167883"/></marker>
-<marker id="addr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#3b64b1"/></marker>
-<marker id="bit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#bf6520"/></marker>
-<marker id="ctrl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#8354a3"/></marker>
-<marker id="ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#24354b"/></marker>
-<marker id="muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#617187"/></marker>
-</defs><style>text{font-family:Segoe UI,Arial,sans-serif;fill:#24354b} .small{font-size:18px} .label{font-size:21px;font-weight:600} .name{font-size:26px;font-weight:650} .section{font-size:16px;font-weight:700;letter-spacing:2px}</style><rect width="1800" height="1320" fill="#f8fafc"/>
-<text x="60" y="67" class="name" text-anchor="start">MyCPU</text>
-<text x="60" y="115" class="name" text-anchor="start">Datapath &amp; microcode control</text>
-<text x="60" y="150" class="small" text-anchor="start" style="fill:#617187">8-bit transfers  /  1-bit ALU  /  microprogrammed sequencing</text>
-<polyline points="1060,92 1105,92" fill="none" stroke="#167883" stroke-width="3" stroke-linejoin="round" marker-end="url(#data)"/>
-<text x="1116" y="98" class="small" text-anchor="start">8-bit data</text>
-<polyline points="1280,92 1325,92" fill="none" stroke="#3b64b1" stroke-width="3" stroke-linejoin="round" marker-end="url(#addr)"/>
-<text x="1336" y="98" class="small" text-anchor="start">Address</text>
-<polyline points="1470,92 1515,92" fill="none" stroke="#bf6520" stroke-width="3" stroke-linejoin="round" marker-end="url(#bit)"/>
-<text x="1526" y="98" class="small" text-anchor="start">1-bit data</text>
-<rect x="65" y="215" width="280" height="125" rx="10" fill="white" stroke="#167883" stroke-width="2"/>
-<path d="M77 217 H333" stroke="#167883" stroke-width="4"/>
-<text x="205.0" y="249" class="name" text-anchor="middle">R0–R7</text>
-<text x="205.0" y="278" class="small" text-anchor="middle">8 × 8-bit scratch registers</text>
-<text x="205.0" y="303" class="small" text-anchor="middle">Two 2114 SRAMs</text>
-<rect x="445" y="215" width="290" height="125" rx="10" fill="white" stroke="#3b64b1" stroke-width="2"/>
-<path d="M457 217 H723" stroke="#3b64b1" stroke-width="4"/>
-<text x="590.0" y="249" class="name" text-anchor="middle">AH  /  AL</text>
-<text x="590.0" y="278" class="small" text-anchor="middle">Address registers</text>
-<text x="590.0" y="303" class="small" text-anchor="middle">A15–A8  /  A7–A0</text>
-<rect x="840" y="215" width="290" height="125" rx="10" fill="white" stroke="#167883" stroke-width="2"/>
-<path d="M852 217 H1118" stroke="#167883" stroke-width="4"/>
-<text x="985.0" y="249" class="name" text-anchor="middle">DATA</text>
-<text x="985.0" y="278" class="small" text-anchor="middle">Bidirectional interface</text>
-<text x="985.0" y="303" class="small" text-anchor="middle">D7–D0</text>
-<rect x="1270" y="215" width="420" height="125" rx="10" fill="white" stroke="#3b64b1" stroke-width="2"/>
-<path d="M1282 217 H1678" stroke="#3b64b1" stroke-width="4"/>
-<text x="1480.0" y="249" class="name" text-anchor="middle">Memory &amp; I/O</text>
-<text x="1480.0" y="278" class="small" text-anchor="middle">Program EEPROM · RAM · peripherals</text>
-<polyline points="735,245 805,245 805,185 1460,185 1460,215" fill="none" stroke="#3b64b1" stroke-width="3" stroke-linejoin="round" marker-end="url(#addr)"/>
-<text x="1020" y="176" class="small" text-anchor="start" style="fill:#3b64b1">16-bit address</text>
-<polyline points="1130,280 1270,280" fill="none" stroke="#167883" stroke-width="3" stroke-linejoin="round" marker-end="url(#data)" marker-start="url(#data)"/>
-<text x="1200" y="264" class="small" text-anchor="middle">8 bits</text>
-<path d="M95 410 H1690" stroke="#167883" stroke-width="8" fill="none"/>
-<text x="785" y="391" class="section" text-anchor="middle" style="fill:#167883">INTERNAL DATA BUS · 8 BITS</text>
-<polyline points="205,340 205,410" fill="none" stroke="#167883" stroke-width="3" stroke-linejoin="round" marker-end="url(#data)" marker-start="url(#data)"/>
-<polyline points="590,410 590,340" fill="none" stroke="#167883" stroke-width="3" stroke-linejoin="round" marker-end="url(#data)"/>
-<polyline points="985,340 985,410" fill="none" stroke="#167883" stroke-width="3" stroke-linejoin="round" marker-end="url(#data)" marker-start="url(#data)"/>
-<rect x="50" y="460" width="870" height="640" rx="16" fill="#eef2f7"/>
-<text x="74" y="493" class="section" text-anchor="start">01  BITWISE EXECUTION</text>
-<text x="74" y="522" class="small" text-anchor="start" style="fill:#617187">Select a bit, compute a result, then write it into Q.</text>
-<rect x="950" y="460" width="800" height="640" rx="16" fill="#eef2f7"/>
-<text x="974" y="493" class="section" text-anchor="start">02  MICROCODE CONTROL</text>
-<text x="974" y="522" class="small" text-anchor="start" style="fill:#617187">Load a microcode address or advance to the next word.</text>
-<rect x="100" y="555" width="280" height="100" rx="10" fill="white" stroke="#167883" stroke-width="2"/>
-<path d="M112 557 H368" stroke="#167883" stroke-width="4"/>
-<text x="240.0" y="589" class="name" text-anchor="middle">Bit selector</text>
-<text x="240.0" y="618" class="small" text-anchor="middle">Select bus bit 0–7</text>
-<polyline points="95,410 95,440 60,440 60,605 100,605" fill="none" stroke="#167883" stroke-width="3" stroke-linejoin="round" marker-end="url(#data)"/>
-<rect x="100" y="755" width="220" height="100" rx="10" fill="white" stroke="#bf6520" stroke-width="2"/>
-<path d="M112 757 H308" stroke="#bf6520" stroke-width="4"/>
-<text x="210.0" y="789" class="name" text-anchor="middle">A latch</text>
-<text x="210.0" y="818" class="small" text-anchor="middle">1-bit operand</text>
-<polyline points="170,655 170,755" fill="none" stroke="#bf6520" stroke-width="3" stroke-linejoin="round" marker-end="url(#bit)"/>
-<rect x="410" y="755" width="220" height="100" rx="10" fill="white" stroke="#bf6520" stroke-width="2"/>
-<path d="M422 757 H618" stroke="#bf6520" stroke-width="4"/>
-<text x="520.0" y="789" class="name" text-anchor="middle">1-bit ALU</text>
-<text x="520.0" y="818" class="small" text-anchor="middle">Logic function</text>
-<polyline points="310,655 310,700 520,700 520,755" fill="none" stroke="#bf6520" stroke-width="3" stroke-linejoin="round" marker-end="url(#bit)"/>
-<text x="420" y="690" class="small" text-anchor="start" style="fill:#bf6520">Selected bit → B</text>
-<polyline points="320,805 410,805" fill="none" stroke="#bf6520" stroke-width="3" stroke-linejoin="round" marker-end="url(#bit)"/>
-<text x="355" y="791" class="small" text-anchor="start" style="fill:#bf6520">A</text>
-<rect x="700" y="755" width="170" height="100" rx="10" fill="white" stroke="#bf6520" stroke-width="2"/>
-<path d="M712 757 H858" stroke="#bf6520" stroke-width="4"/>
-<text x="785.0" y="789" class="name" text-anchor="middle">Q</text>
-<text x="785.0" y="818" class="small" text-anchor="middle">8-bit result</text>
-<polyline points="630,805 700,805" fill="none" stroke="#bf6520" stroke-width="3" stroke-linejoin="round" marker-end="url(#bit)"/>
-<text x="665" y="790" class="small" text-anchor="start" style="fill:#bf6520">F</text>
-<polyline points="785,755 785,685 885,685 885,410" fill="none" stroke="#167883" stroke-width="3" stroke-linejoin="round" marker-end="url(#data)"/>
-<text x="770" y="671" class="small" text-anchor="start" style="fill:#167883">Q → bus</text>
-<text x="100" y="925" class="label" text-anchor="start">Q holds one result bit at each selected position.</text>
-<text x="100" y="960" class="small" text-anchor="start">Microcode repeats bit operations to build a byte.</text>
-<text x="100" y="995" class="small" text-anchor="start">Q can return through the bus to the scratch registers</text>
-<text x="100" y="1023" class="small" text-anchor="start">or through the bit selector to the A latch.</text>
-<text x="100" y="1071" class="small" text-anchor="start" style="fill:#617187">The 1-bit A latch is distinct from the accumulator in RAM.</text>
-<rect x="1000" y="555" width="300" height="100" rx="10" fill="white" stroke="#8354a3" stroke-width="2"/>
-<path d="M1012 557 H1288" stroke="#8354a3" stroke-width="4"/>
-<text x="1150.0" y="589" class="name" text-anchor="middle">µH  /  µL</text>
-<text x="1150.0" y="618" class="small" text-anchor="middle">Microcode address latches</text>
-<polyline points="965,410 965,605 1000,605" fill="none" stroke="#167883" stroke-width="3" stroke-linejoin="round" marker-end="url(#data)"/>
-<rect x="1390" y="555" width="300" height="100" rx="10" fill="white" stroke="#8354a3" stroke-width="2"/>
-<path d="M1402 557 H1678" stroke="#8354a3" stroke-width="4"/>
-<text x="1540.0" y="589" class="name" text-anchor="middle">Clock &amp; branch</text>
-<text x="1540.0" y="618" class="small" text-anchor="middle">Phases φ1 / φ2 · condition A</text>
-<rect x="1000" y="725" width="300" height="100" rx="10" fill="white" stroke="#3b64b1" stroke-width="2"/>
-<path d="M1012 727 H1288" stroke="#3b64b1" stroke-width="4"/>
-<text x="1150.0" y="759" class="name" text-anchor="middle">Microcode address</text>
-<text x="1150.0" y="788" class="small" text-anchor="middle">OP / PNt · load / count</text>
-<polyline points="1150,655 1150,725" fill="none" stroke="#3b64b1" stroke-width="3" stroke-linejoin="round" marker-end="url(#addr)"/>
-<polyline points="1540,655 1540,690 1300,690 1300,765" fill="none" stroke="#8354a3" stroke-width="3" stroke-linejoin="round" marker-end="url(#ctrl)" stroke-dasharray="7 6"/>
-<rect x="1000" y="900" width="300" height="125" rx="10" fill="white" stroke="#8354a3" stroke-width="2"/>
-<path d="M1012 902 H1288" stroke="#8354a3" stroke-width="4"/>
-<text x="1150.0" y="934" class="name" text-anchor="middle">Microcode ROM</text>
-<text x="1150.0" y="963" class="small" text-anchor="middle">Two 2864 EEPROMs</text>
-<text x="1150.0" y="988" class="small" text-anchor="middle">8K × 16-bit words</text>
-<polyline points="1150,825 1150,900" fill="none" stroke="#3b64b1" stroke-width="3" stroke-linejoin="round" marker-end="url(#addr)"/>
-<text x="1128" y="870" class="small" text-anchor="end" style="fill:#3b64b1">13 address bits</text>
-<rect x="1390" y="900" width="300" height="125" rx="10" fill="white" stroke="#8354a3" stroke-width="2"/>
-<path d="M1402 902 H1678" stroke="#8354a3" stroke-width="4"/>
-<text x="1540.0" y="934" class="name" text-anchor="middle">Control decoding</text>
-<text x="1540.0" y="963" class="small" text-anchor="middle">Transfer · bit select · ALU</text>
-<text x="1540.0" y="988" class="small" text-anchor="middle">PROMs → GALs on PCB</text>
-<polyline points="1300,960 1390,960" fill="none" stroke="#8354a3" stroke-width="3" stroke-linejoin="round" marker-end="url(#ctrl)"/>
-<text x="1345" y="943" class="small" text-anchor="middle" style="fill:#8354a3">16</text>
-<polyline points="1540,1025 1540,1065 1330,1065" fill="none" stroke="#8354a3" stroke-width="3" stroke-linejoin="round" marker-end="url(#ctrl)" stroke-dasharray="7 6"/>
-<text x="1390" y="1089" class="small" text-anchor="start" style="fill:#8354a3">Control to datapath &amp; memory</text>
-<polyline points="1250,900 1250,865 1720,865 1720,410 1640,410" fill="none" stroke="#167883" stroke-width="3" stroke-linejoin="round" marker-end="url(#data)"/>
-<text x="1703" y="728" class="small" text-anchor="end" style="fill:#167883">Immediate byte</text>
-<path d="M60 1150 H1740" stroke="#d4dce7"/>
-<text x="60" y="1192" class="section" text-anchor="start">ARCHITECTURAL REGISTERS LIVE IN RAM</text>
-<text x="60" y="1227" class="small" text-anchor="start">Instruction pointer · accumulator · index · flags · stack pointer and stack</text>
-<text x="60" y="1264" class="small" text-anchor="start" style="fill:#617187">R0–R7 are microcode scratch registers. Control wiring is grouped for readability.</text>
-<text x="1740" y="1264" class="small" text-anchor="end" style="fill:#617187">Sylvain Fortin · MyCPU</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1220" viewBox="0 0 1440 1220" role="img" aria-labelledby="t d"><title id="t">MyCPU | Inside the 1-bit ALU</title><desc id="d">A shared eight-bit bus connects scratch registers, memory, the bit selector and microcode latches. The selected bit can load A or serve as input B. The ALU writes one bit of Q, which returns a byte to the bus. An XOR example follows.</desc><defs>
+<marker id="m0" markerUnits="userSpaceOnUse" markerWidth="17" markerHeight="16" refX="16" refY="8" orient="auto-start-reverse"><path d="M0 0L17 8 0 16Z" fill="#142e45"/></marker>
+<marker id="m1" markerUnits="userSpaceOnUse" markerWidth="17" markerHeight="16" refX="16" refY="8" orient="auto-start-reverse"><path d="M0 0L17 8 0 16Z" fill="#007970"/></marker>
+<marker id="m2" markerUnits="userSpaceOnUse" markerWidth="17" markerHeight="16" refX="16" refY="8" orient="auto-start-reverse"><path d="M0 0L17 8 0 16Z" fill="#b84812"/></marker>
+<marker id="m3" markerUnits="userSpaceOnUse" markerWidth="17" markerHeight="16" refX="16" refY="8" orient="auto-start-reverse"><path d="M0 0L17 8 0 16Z" fill="#6346a2"/></marker>
+</defs>
+<rect x="0" y="0" width="1440" height="1220" rx="0" fill="#f8faf9" stroke="none" stroke-width="2.5"/>
+<rect x="0" y="0" width="1440" height="105" rx="0" fill="#142e45" stroke="none" stroke-width="2.5"/>
+<text x="42" y="65" fill="#7de2ce" font-family="Segoe UI, Arial, sans-serif" font-size="42" font-weight="750" text-anchor="start">MyCPU</text>
+<text x="228" y="65" fill="white" font-family="Segoe UI, Arial, sans-serif" font-size="38" font-weight="600" text-anchor="start">Datapath and control</text>
+<rect x="760" y="47" width="32" height="6" rx="2" fill="#7de2ce" stroke="none" stroke-width="2.5"/>
+<text x="805" y="57" fill="white" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" text-anchor="start">8-bit data</text>
+<rect x="980" y="47" width="32" height="6" rx="2" fill="#ffac75" stroke="none" stroke-width="2.5"/>
+<text x="1025" y="57" fill="white" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" text-anchor="start">1-bit data</text>
+<rect x="1195" y="47" width="32" height="6" rx="2" fill="#c7b6ff" stroke="none" stroke-width="2.5"/>
+<text x="1240" y="57" fill="white" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" text-anchor="start">Microcode</text>
+<rect x="50" y="172" width="295" height="87" rx="8" fill="white" stroke="#007970" stroke-width="2.5"/>
+<text x="197.5" y="207" fill="#142e45" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="700" text-anchor="middle">R0 – R7</text>
+<text x="197.5" y="238" fill="#496174" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="middle">Scratch registers</text>
+<rect x="405" y="172" width="275" height="87" rx="8" fill="white" stroke="#142e45" stroke-width="2.5"/>
+<text x="542.5" y="207" fill="#142e45" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="700" text-anchor="middle">AH  /  AL</text>
+<text x="542.5" y="238" fill="#496174" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="middle">Address latches</text>
+<rect x="770" y="172" width="255" height="87" rx="8" fill="white" stroke="#007970" stroke-width="2.5"/>
+<text x="897.5" y="207" fill="#142e45" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="700" text-anchor="middle">DATA</text>
+<text x="897.5" y="238" fill="#496174" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="middle">Bus transceiver</text>
+<rect x="1125" y="172" width="270" height="87" rx="8" fill="white" stroke="#142e45" stroke-width="2.5"/>
+<text x="1260.0" y="207" fill="#142e45" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="700" text-anchor="middle">Memory &amp; I/O</text>
+<text x="1260.0" y="238" fill="#496174" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="middle">RAM · ROM · ports</text>
+<path d="M542 172V135H1260V172" stroke="#142e45" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#m0)"/>
+<rect x="760" y="114" width="280" height="42" rx="8" fill="#f8faf9" stroke="none" stroke-width="2.5"/>
+<text x="900" y="143" fill="#142e45" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="600" text-anchor="middle">16-bit address</text>
+<path d="M1025 217H1125" stroke="#007970" stroke-width="5" fill="none" stroke-linejoin="round" marker-end="url(#m1)" marker-start="url(#m1)"/>
+<text x="1075" y="198" fill="#007970" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="700" text-anchor="middle">D7–0</text>
+<path d="M198 316V259" stroke="#007970" stroke-width="5" fill="none" stroke-linejoin="round" marker-end="url(#m1)" marker-start="url(#m1)"/>
+<path d="M542 316V259" stroke="#007970" stroke-width="5" fill="none" stroke-linejoin="round" marker-end="url(#m1)"/>
+<path d="M898 316V259" stroke="#007970" stroke-width="5" fill="none" stroke-linejoin="round" marker-end="url(#m1)" marker-start="url(#m1)"/>
+<rect x="48" y="317" width="1344" height="51" rx="5" fill="#007970" stroke="none" stroke-width="2.5"/>
+<text x="720" y="351" fill="white" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="700" text-anchor="middle">8-BIT INTERNAL DATA BUS</text>
+<rect x="45" y="407" width="710" height="520" rx="13" fill="#edf4f3" stroke="none" stroke-width="2.5"/>
+<rect x="787" y="407" width="608" height="520" rx="13" fill="#f0eef7" stroke="none" stroke-width="2.5"/>
+<text x="74" y="447" fill="#007970" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="750" text-anchor="start">BITWISE EXECUTION</text>
+<text x="816" y="447" fill="#6346a2" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="750" text-anchor="start">MICROCODE CONTROL</text>
+<path d="M465 368V478" stroke="#007970" stroke-width="5" fill="none" stroke-linejoin="round" marker-end="url(#m1)"/>
+<rect x="200" y="478" width="420" height="87" rx="8" fill="white" stroke="#007970" stroke-width="2.5"/>
+<text x="410.0" y="513" fill="#142e45" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="700" text-anchor="middle">Bit selector</text>
+<text x="410.0" y="544" fill="#496174" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="middle">Pick one of eight bus bits</text>
+<path d="M285 565V606" stroke="#b84812" stroke-width="4" fill="none" stroke-linejoin="round" marker-end="url(#m2)"/>
+<path d="M515 565V734" stroke="#b84812" stroke-width="4" fill="none" stroke-linejoin="round" marker-end="url(#m2)"/>
+<rect x="203" y="606" width="164" height="70" rx="8" fill="#fff4e9" stroke="#b84812" stroke-width="2.5"/>
+<text x="285" y="650" fill="#b84812" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="middle">A latch</text>
+<path d="M285 676V734" stroke="#b84812" stroke-width="4" fill="none" stroke-linejoin="round" marker-end="url(#m2)"/>
+<text x="257" y="718" fill="#b84812" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle">A</text>
+<text x="543" y="718" fill="#b84812" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle">B</text>
+<text x="538" y="630" fill="#b84812" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="600" text-anchor="start">Selected bit</text>
+<path d="M175 735H355L400 760 445 735H625L550 810H250Z" fill="#142e45"/>
+<text x="400" y="792" fill="white" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle">1-bit ALU</text>
+<path d="M400 810V850" stroke="#b84812" stroke-width="4" fill="none" stroke-linejoin="round" marker-end="url(#m2)"/>
+<text x="419" y="837" fill="#b84812" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" text-anchor="start">F</text>
+<rect x="193" y="850" width="414" height="58" rx="8" fill="white" stroke="#007970" stroke-width="2.5"/>
+<text x="230" y="887" fill="#007970" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="750" text-anchor="middle">Q</text>
+<rect x="264" y="859" width="37" height="40" rx="3" fill="#e1f4ef" stroke="none" stroke-width="2.5"/>
+<text x="282" y="887" fill="#007970" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle">7</text>
+<rect x="305" y="859" width="37" height="40" rx="3" fill="#e1f4ef" stroke="none" stroke-width="2.5"/>
+<text x="323" y="887" fill="#007970" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle">6</text>
+<rect x="346" y="859" width="37" height="40" rx="3" fill="#e1f4ef" stroke="none" stroke-width="2.5"/>
+<text x="364" y="887" fill="#007970" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle">5</text>
+<rect x="387" y="859" width="37" height="40" rx="3" fill="#e1f4ef" stroke="none" stroke-width="2.5"/>
+<text x="405" y="887" fill="#007970" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle">4</text>
+<rect x="428" y="859" width="37" height="40" rx="3" fill="#e1f4ef" stroke="none" stroke-width="2.5"/>
+<text x="446" y="887" fill="#007970" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle">3</text>
+<rect x="469" y="859" width="37" height="40" rx="3" fill="#e1f4ef" stroke="none" stroke-width="2.5"/>
+<text x="487" y="887" fill="#007970" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle">2</text>
+<rect x="510" y="859" width="37" height="40" rx="3" fill="#e1f4ef" stroke="none" stroke-width="2.5"/>
+<text x="528" y="887" fill="#007970" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle">1</text>
+<rect x="551" y="859" width="37" height="40" rx="3" fill="#ffdbc1" stroke="none" stroke-width="2.5"/>
+<text x="569" y="887" fill="#b84812" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle">0</text>
+<path d="M193 879H100V475H64V368" stroke="#007970" stroke-width="5" fill="none" stroke-linejoin="round" marker-end="url(#m1)"/>
+<text x="118" y="743" fill="#007970" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" text-anchor="start">8 bits</text>
+<path d="M1150 368V478" stroke="#007970" stroke-width="5" fill="none" stroke-linejoin="round" marker-end="url(#m1)"/>
+<rect x="850" y="478" width="450" height="87" rx="8" fill="white" stroke="#6346a2" stroke-width="2.5"/>
+<text x="1075.0" y="513" fill="#142e45" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="700" text-anchor="middle">µH  /  µL</text>
+<text x="1075.0" y="544" fill="#496174" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="middle">Microcode address latches</text>
+<path d="M1075 565V605" stroke="#6346a2" stroke-width="4" fill="none" stroke-linejoin="round" marker-end="url(#m3)"/>
+<rect x="850" y="605" width="450" height="87" rx="8" fill="white" stroke="#6346a2" stroke-width="2.5"/>
+<text x="1075.0" y="640" fill="#142e45" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="700" text-anchor="middle">Microprogram counter</text>
+<text x="1075.0" y="671" fill="#496174" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="middle">Load a target or advance</text>
+<path d="M1075 692V743" stroke="#6346a2" stroke-width="4" fill="none" stroke-linejoin="round" marker-end="url(#m3)"/>
+<text x="1054" y="725" fill="#6346a2" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="600" text-anchor="end">13 address bits</text>
+<rect x="850" y="743" width="450" height="87" rx="8" fill="white" stroke="#6346a2" stroke-width="2.5"/>
+<text x="1075.0" y="778" fill="#142e45" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="700" text-anchor="middle">Control store</text>
+<text x="1075.0" y="809" fill="#496174" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="middle">2 × 2864 EEPROM · 8K words</text>
+<path d="M1075 830V861" stroke="#6346a2" stroke-width="4" fill="none" stroke-linejoin="round" marker-end="url(#m3)"/>
+<rect x="850" y="861" width="450" height="51" rx="8" fill="#6346a2" stroke="none" stroke-width="2.5"/>
+<text x="1075" y="895" fill="white" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle">16-bit microinstruction</text>
+<path d="M1300 886H1360V368" stroke="#007970" stroke-width="5" fill="none" stroke-linejoin="round" marker-end="url(#m1)"/>
+<g transform="translate(1343 608) rotate(-90)">
+<text x="0" y="0" fill="#007970" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Immediate byte</text>
+</g>
+<text x="400" y="963" fill="#142e45" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="600" text-anchor="middle">Q returns the assembled byte to the bus.</text>
+<text x="1090" y="963" fill="#142e45" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="600" text-anchor="middle">Decoded fields select transfers, bits and ALU functions.</text>
+<rect x="0" y="995" width="1440" height="225" rx="0" fill="#142e45" stroke="none" stroke-width="2.5"/>
+<text x="48" y="1043" fill="#7de2ce" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="750" text-anchor="start">XORA   /   BIT 0</text>
+<text x="48" y="1085" fill="white" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="500" text-anchor="start">R0 holds the immediate byte.</text>
+<text x="48" y="1118" fill="white" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="500" text-anchor="start">R1 holds the accumulator value.</text>
+<text x="48" y="1176" fill="#b6c9d5" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="500" text-anchor="start">Example values</text>
+<text x="482" y="1052" fill="white" font-family="Consolas, monospace" font-size="23" font-weight="650" text-anchor="end">R0</text>
+<rect x="504" y="1020" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="522" y="1050" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<rect x="546" y="1020" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="564" y="1050" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">0</text>
+<rect x="588" y="1020" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="606" y="1050" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<rect x="630" y="1020" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="648" y="1050" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">0</text>
+<rect x="672" y="1020" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="690" y="1050" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">0</text>
+<rect x="714" y="1020" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="732" y="1050" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<rect x="756" y="1020" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="774" y="1050" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">0</text>
+<rect x="798" y="1020" width="36" height="43" rx="4" fill="#ffba85" stroke="none" stroke-width="2.5"/>
+<text x="816" y="1050" fill="#142e45" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<text x="482" y="1110" fill="white" font-family="Consolas, monospace" font-size="23" font-weight="650" text-anchor="end">R1</text>
+<rect x="504" y="1078" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="522" y="1108" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">0</text>
+<rect x="546" y="1078" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="564" y="1108" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">0</text>
+<rect x="588" y="1078" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="606" y="1108" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<rect x="630" y="1078" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="648" y="1108" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<rect x="672" y="1078" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="690" y="1108" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<rect x="714" y="1078" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="732" y="1108" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<rect x="756" y="1078" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="774" y="1108" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">0</text>
+<rect x="798" y="1078" width="36" height="43" rx="4" fill="#ffba85" stroke="none" stroke-width="2.5"/>
+<text x="816" y="1108" fill="#142e45" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">0</text>
+<text x="482" y="1168" fill="white" font-family="Consolas, monospace" font-size="23" font-weight="650" text-anchor="end">Q</text>
+<rect x="504" y="1136" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="522" y="1166" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<rect x="546" y="1136" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="564" y="1166" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">0</text>
+<rect x="588" y="1136" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="606" y="1166" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">0</text>
+<rect x="630" y="1136" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="648" y="1166" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<rect x="672" y="1136" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="690" y="1166" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<rect x="714" y="1136" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="732" y="1166" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">0</text>
+<rect x="756" y="1136" width="36" height="43" rx="4" fill="#284960" stroke="none" stroke-width="2.5"/>
+<text x="774" y="1166" fill="white" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">0</text>
+<rect x="798" y="1136" width="36" height="43" rx="4" fill="#ffba85" stroke="none" stroke-width="2.5"/>
+<text x="816" y="1166" fill="#142e45" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<text x="886" y="1051" fill="#ffba85" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="start">R0-0&gt;A</text>
+<text x="1024" y="1051" fill="white" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="500" text-anchor="start">Load 1 into the A latch.</text>
+<text x="886" y="1107" fill="#ffba85" font-family="Consolas, monospace" font-size="25" font-weight="700" text-anchor="start">XOR R1-0</text>
+<text x="1024" y="1107" fill="white" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="500" text-anchor="start">1 XOR 0 writes 1 to Q0.</text>
+<text x="886" y="1166" fill="#7de2ce" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="600" text-anchor="start">Repeat for bits 1–7, then copy Q to R0.</text>
 </svg>

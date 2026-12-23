@@ -150,7 +150,9 @@ Original board memory map (see the loader guide for the expansion configuration)
 ## System Overview
 
 ### Top-Level Architecture Diagram  
-![MyCPU datapath and microcode control](datapath.svg)
+![MyCPU datapath showing how the one-bit ALU builds an eight-bit XOR result in Q](datapath.svg)
+
+In the [XORA microcode](uCodeAssembler/urom.src#L818-L840), R0 holds the immediate byte and R1 holds a copy of the accumulator from RAM. The one-bit A latch holds just one operand bit. Each XOR writes one position in Q. After eight positions, the CPU copies Q into R0 and writes the result back to the accumulator through DATA.
 
 [View the original hand-drawn diagram](topDiagram.jpg).
 
