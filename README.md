@@ -8,7 +8,7 @@ I built this CPU at home using 74LS logic ICs, EEPROMs, RAMs and GALs, driven by
 
 ## Start here
 
-Follow the [datapath](topDiagram.jpg) or open the [CPU schematic](Kicad/MyCPU_Schematic.pdf).
+Follow the [datapath](datapath.svg) or open the [CPU schematic](Kicad/MyCPU_Schematic.pdf).
 The [UART/LCD expansion](Kicad/UART-LCD/) lets you upload programs into RAM.
 With the loader installed, try [RamHello](opCodeAssembler/examples/RamHello.asm) first.
 It prints a greeting and returns to the loader for another upload.
@@ -150,7 +150,9 @@ Original board memory map (see the loader guide for the expansion configuration)
 ## System Overview
 
 ### Top-Level Architecture Diagram  
-![Top-Level Diagram](topDiagram.jpg)
+![MyCPU datapath and microcode control](datapath.svg)
+
+[View the original hand-drawn diagram](topDiagram.jpg).
 
 ### Hand-Written CPU Schematic  
 When I started this project back in 1995, I didn’t have access to schematic capture software or a decent computer that could run it. I only had an IBM Personal Computer XT, so I used pen and paper to sketch how the electronic components were connected.
