@@ -6,6 +6,22 @@ I built this CPU at home using 74LS logic ICs, EEPROMs, RAMs and GALs, driven by
 
 ![Assembled MyCPU board](MyCPU_PCBWay.jpg)
 
+## A Mandelbrot fractal on a 1-bit ALU
+
+When I drew the first MyCPU schematic in 1995, I was working with pen and paper. Three decades later, I asked that same CPU design to draw this.
+
+<p align="center">
+  <img src="docs/mandelbrot/MyCPU-Mandelbrot.png" width="624" alt="Mandelbrot set rendered by MyCPU, with turquoise bands and a gold and coral edge against dark blue">
+  <br>
+  <em>104 &times; 73 pixels, enlarged to show each pixel. The hardware capture took 97.75 seconds.</em>
+</p>
+
+The [assembly program](opCodeAssembler/examples/RamMandel.asm) fits in **449 bytes**. The trick is that consecutive squares differ by consecutive odd numbers. MyCPU starts with a known square and keeps adding the next odd number to build a lookup table in RAM. It then uses three lookups per iteration to do the work of multiplication.
+
+MyCPU computed **3,848 points** using 16-bit fixed-point arithmetic, with up to 24 iterations per point. The PC received the results over the serial port, mirrored the upper half across the real axis and added color. Every point matched an independent check using the same rounding rules.
+
+[Run the interactive explorer](tools/MANDELBROT.md) to zoom up to 8&times;, switch palettes or watch MyCPU draw the image again.
+
 ## Start here
 
 Follow the [datapath](datapath.svg) or open the [CPU schematic](Kicad/MyCPU_Schematic.pdf).
