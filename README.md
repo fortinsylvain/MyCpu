@@ -34,7 +34,7 @@ MyCPU computes all eight XYZ coordinates for each frame. The [C program](MyCComp
 
 ![MyCPU scientific calculator showing the square root of 2 after 15 operations](docs/calculator.png)
 
-On startup the calculator finds **?2 ? 1.4142136**. Starting with a guess of 2, MyCPU divides 2 by the guess, adds the guess and multiplies by 0.5. Five rounds take 15 arithmetic requests over the serial port.
+On startup, the calculator computes the square root of 2 and displays **√2 ≈ 1.4142136**. Starting with a guess of 2, MyCPU divides 2 by the guess, adds the guess and multiplies by 0.5. Five rounds take 15 arithmetic requests over the serial port.
 
 The [940-byte assembly program](opCodeAssembler/examples/RamFloat.asm) adds, subtracts, multiplies and divides decimal numbers with eight significant digits. The PC handles the [keypad](tools/ram_scientific.py), [range reduction](tools/science_math.py) and the sequence of arithmetic requests for roots, trigonometry, logarithms and exponentials.
 
