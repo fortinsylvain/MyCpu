@@ -1,5 +1,23 @@
 public abstract class AstNode { }
 
+public class WhileNode(AstNode condition, List<AstNode> body) : AstNode
+{
+    public AstNode Condition { get; } = condition;
+    public List<AstNode> Body { get; } = body;
+}
+
+public class TableNode(string name, byte[] data) : AstNode
+{
+    public string Name { get; } = name;
+    public byte[] Data { get; } = data;
+}
+
+public class IndexNode(string name, AstNode index) : AstNode
+{
+    public string Name { get; } = name;
+    public AstNode Index { get; } = index;
+}
+
 public class IfNode(AstNode condition, List<AstNode> yes, List<AstNode> no) : AstNode
 {
     public AstNode Condition { get; } = condition;
@@ -47,18 +65,17 @@ public class AssignNode : AstNode
 
 public class ReturnNode : AstNode
 {
-    public AstNode Expr;
+    public AstNode? Expr;
 
-    public ReturnNode(AstNode e)
+    public ReturnNode(AstNode? e)
     {
         Expr = e;
     }
 }
 
-public class FunctionNode(List<AstNode> body) : AstNode
-{
-    public List<AstNode> Body { get; } = body;
-}
+public record ProgramNode(List<TableNode> Tables, List<FunctionNode> Functions);
+
+public record FunctionNode(string Name, string ReturnType, List<string> Parameters, List<AstNode> Body);
 
 public class CallNode : AstNode
 {

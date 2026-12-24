@@ -89,6 +89,8 @@ public class Lexer
 
             switch (c)
             {
+                case '[': Next(); tokens.Add(new Token(TokenType.LBracket, "[")); break;
+                case ']': Next(); tokens.Add(new Token(TokenType.RBracket, "]")); break;
                 case '&': Next(); tokens.Add(new Token(TokenType.Ampersand, "&")); break;
                 case '#':
                     // These two headers describe built-in types and board I/O.

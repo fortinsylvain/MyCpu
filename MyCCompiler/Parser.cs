@@ -21,16 +21,58 @@ public class Parser
         return Next().Text;
     }
 
-    public FunctionNode ParseMain()
+    public ProgramNode ParseProgram()
     {
-        Word("int");
-        Word("main");
-        Expect(TokenType.LParen);
-        if (Peek().Type != TokenType.RParen) Word("void");
-        Expect(TokenType.RParen);
-        var body = Block();
-        Expect(TokenType.End);
-        return new FunctionNode(body);
+        var tables = new List<TableNode>();
+        while (Peek().Text == "const")
+        {
+            Word("const");
+            Word("uint8_t");
+            string name = Word();
+            Expect(TokenType.LBracket);
+            // A full page is safe for every possible uint8_t subscript.
+            if (Next().Text != "256") throw new Exception("Tables must have 256 entries");
+            Expect(TokenType.RBracket);
+            Expect(TokenType.Equals);
+            Expect(TokenType.LBrace);
+            var data = new byte[256];
+            for (int i=0; i<data.Length; i++)
+            {
+                if (i>0) Expect(TokenType.Comma);
+                if (Peek().Type != TokenType.Number || ParseTerm() is not NumberNode n || n.Value is < 0 or > 255)
+                    throw new Exception($"Expected byte constant for {name}[{i}]");
+                data[i]=(byte)n.Value;
+            }
+            if (Peek().Type == TokenType.Comma) Next();
+            Expect(TokenType.RBrace);
+            Expect(TokenType.Semicolon);
+            tables.Add(new TableNode(name,data));
+        }
+        var functions = new List<FunctionNode>();
+        while (Peek().Type != TokenType.End)
+        {
+            string type = Word(), name = Word();
+            if (name == "main" ? type != "int" : type is not ("void" or "uint8_t"))
+                throw new Exception($"Invalid return type {type} for {name}");
+            Expect(TokenType.LParen);
+            var parameters = new List<string>();
+            if (Peek().Text == "void") Next();
+            else if (Peek().Type != TokenType.RParen)
+            {
+                do
+                {
+                    Word("uint8_t");
+                    parameters.Add(Word());
+                    if (Peek().Type != TokenType.Comma) break;
+                    Next();
+                } while (true);
+            }
+            Expect(TokenType.RParen);
+            if (name == "main" && parameters.Count != 0)
+                throw new Exception("main takes no arguments");
+            functions.Add(new FunctionNode(name, type, parameters, Block()));
+        }
+        return new ProgramNode(tables, functions);
     }
 
     private List<AstNode> Block()
@@ -40,7 +82,15 @@ public class Parser
         while (Peek().Type != TokenType.RBrace)
         {
             if (Peek().Type == TokenType.End) throw new Exception("Missing closing brace");
-            if (Peek().Text == "if")
+            if (Peek().Text == "while")
+            {
+                Next();
+                Expect(TokenType.LParen);
+                var condition = ParseExpression();
+                Expect(TokenType.RParen);
+                body.Add(new WhileNode(condition, Block()));
+            }
+            else if (Peek().Text == "if")
             {
                 Next();
                 Expect(TokenType.LParen);
@@ -102,7 +152,7 @@ public class Parser
         if (Peek().Type == TokenType.Return)
         {
             Next();
-            var expr = ParseExpression();
+            var expr = Peek().Type == TokenType.Semicolon ? null : ParseExpression();
             Expect(TokenType.Semicolon);
             return new ReturnNode(expr);
         }
@@ -162,6 +212,13 @@ public class Parser
 
         if (t.Type == TokenType.Identifier)
         {
+            if (Peek().Type == TokenType.LBracket)
+            {
+                Next();
+                var index = ParseExpression();
+                Expect(TokenType.RBracket);
+                return new IndexNode(t.Text,index);
+            }
             // function call?
             if (Peek().Type == TokenType.LParen)
             {

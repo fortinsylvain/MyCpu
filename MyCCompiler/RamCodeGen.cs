@@ -8,6 +8,17 @@ public class RamCodeGen
     readonly Dictionary<string, int> vars = new();
     readonly HashSet<string> initialized = new();
     readonly List<string> strings = new();
+    readonly Dictionary<string,TableNode> tables = new();
+    // Each function owns its parameter bytes and a separate block for locals
+    // and expression scratch. JSR/RTS use the hardware stack for return PCs.
+    record Routine(FunctionNode Definition, string Label, int Parameters)
+    {
+        public HashSet<Routine> Calls { get; } = new();
+    }
+    readonly Dictionary<string,Routine> routines = new();
+    Routine current = null!;
+    int highWater = 0x300;
+    bool receive;
     int next = 0x300, serial;
     bool uart, decimalPrint, lcd, clear, variableMask;
 
@@ -18,17 +29,52 @@ public class RamCodeGen
     int Slot(int address)
     {
         if (address >= 0x3F0) throw new Exception("RAM variable and expression space exhausted");
+        highWater = Math.Max(highWater, address + 1);
         return address;
     }
 
     void Declare(string name)
     {
-        if (!vars.TryAdd(name, Slot(next))) throw new Exception($"Duplicate or shadowed variable {name}");
+        if (tables.ContainsKey(name) || !vars.TryAdd(name, Slot(next))) throw new Exception($"Duplicate or shadowed variable {name}");
         code.AppendLine($"; {name} at {Addr(next++)}");
     }
 
     int Lookup(string name) => vars.TryGetValue(name, out var address)
         ? address : throw new Exception("Undeclared variable " + name);
+
+    static bool ContainsCall(AstNode expression) => expression switch
+    {
+        CallNode => true,
+        BinOpNode b => ContainsCall(b.Left) || ContainsCall(b.Right),
+        IndexNode table => ContainsCall(table.Index),
+        _ => false
+    };
+
+    void Call(CallNode call, int tmp, bool needsValue)
+    {
+        if (!routines.TryGetValue(call.Name, out var target) || call.Name == "main" || vars.ContainsKey(call.Name))
+            throw new Exception("Invalid function call " + call.Name);
+        if (call.Args.Count != target.Definition.Parameters.Count)
+            throw new Exception($"Wrong argument count for {call.Name}");
+        if (needsValue && target.Definition.ReturnType == "void")
+            throw new Exception($"Void function {call.Name} has no value");
+        current.Calls.Add(target);
+
+        // In f(x, f(y,z)) the inner call could overwrite x. Stage arguments
+        // in caller scratch if a later argument can call another routine.
+        bool stage = call.Args.Skip(1).Any(ContainsCall);
+        for (int i = 0; i < call.Args.Count; i++)
+        {
+            Expr(call.Args[i], stage ? tmp + i : tmp);
+            Emit("STA " + Addr(stage ? Slot(tmp + i) : target.Parameters + i));
+        }
+        for (int i = 0; stage && i < call.Args.Count; i++)
+        {
+            Emit("LDA " + Addr(tmp + i));
+            Emit("STA " + Addr(target.Parameters + i));
+        }
+        Emit("JSR " + target.Label);
+    }
 
     // Return one byte in A. Evaluate the right side first, saving it above
     // the locals while the left side uses the next temporary slot.
@@ -36,6 +82,22 @@ public class RamCodeGen
     {
         switch (expr)
         {
+            case CallNode { Name: "uart_getc", Args.Count: 0 }:
+                receive = true;
+                Emit("JSR RX");
+                break;
+            case CallNode call:
+                Call(call, tmp, true);
+                break;
+            case IndexNode element:
+                if (!tables.ContainsKey(element.Name)) throw new Exception("Unknown table " + element.Name);
+                Expr(element.Index,tmp);
+                Emit("STA 0x03F5");
+                Emit("CLRA");
+                Emit("STA 0x03F4");
+                Emit("LDX 0x03F4");
+                Emit($"LDA (TABLE{tables.Keys.ToList().IndexOf(element.Name)},X)");
+                break;
             case NumberNode n when n.Value is >= 0 and <= 255:
                 Emit($"LDA #0x{n.Value:X2}");
                 break;
@@ -100,6 +162,23 @@ public class RamCodeGen
     {
         switch (statement)
         {
+            case TableNode table:
+                if (!tables.TryAdd(table.Name,table)) throw new Exception("Duplicate table " + table.Name);
+                break;
+            case WhileNode repeat:
+            {
+                int loopId=serial++, first=next;
+                var known=initialized.ToArray();
+                Label("WHILE"+loopId);
+                Expr(repeat.Condition,next);
+                Emit("TEQA #0x00");
+                Emit("JEQ EXIT"+loopId);
+                foreach (var item in repeat.Body) Statement(item);
+                Emit("JMP WHILE"+loopId);
+                Label("EXIT"+loopId);
+                LeaveScope(first,known);
+                break;
+            }
             case IfNode branch:
                 Conditional(branch);
                 break;
@@ -113,7 +192,9 @@ public class RamCodeGen
                 initialized.Add(a.Name);
                 break;
             case ReturnNode r:
-                Expr(r.Expr, next);
+                if ((r.Expr == null) != (current.Definition.ReturnType == "void"))
+                    throw new Exception("Invalid return in " + current.Definition.Name);
+                if (r.Expr != null) Expr(r.Expr, next);
                 Emit("RTS");
                 break;
             case CallNode c when c.Name == "lcd_clear" && c.Args.Count == 0:
@@ -136,7 +217,9 @@ public class RamCodeGen
                 decimalPrint |= c.Name == "uart_print_uint";
                 Emit(c.Name == "uart_print_uint" ? "JSR PRINTDEC" : "JSR TX");
                 break;
-            case CallNode c: throw new Exception("Unsupported call or arguments for " + c.Name);
+            case CallNode c:
+                Call(c, next, false);
+                break;
             case ForNode loop:
                 // A zero-trip loop must not initialize a variable in outer scope.
                 var before = initialized.ToArray();
@@ -166,11 +249,69 @@ public class RamCodeGen
         }
     }
 
-    public string Generate(FunctionNode main)
+    static bool Returns(List<AstNode> body) => body.Any(item =>
+        item is ReturnNode || item is IfNode branch && Returns(branch.Yes) && Returns(branch.No));
+
+    void CheckCalls()
+    {
+        var active = new HashSet<Routine>();
+        var depths = new Dictionary<Routine,int>();
+        int Depth(Routine routine)
+        {
+            if (depths.TryGetValue(routine, out int depth)) return depth;
+            if (!active.Add(routine))
+                throw new Exception("Recursive call involving " + routine.Definition.Name);
+            depth = 1 + routine.Calls.Select(Depth).DefaultIfEmpty().Max();
+            active.Remove(routine);
+            // Leave eight two-byte return addresses for loader and runtime.
+            if (depth > 120) throw new Exception("Call chain exceeds hardware stack budget");
+            return depths[routine] = depth;
+        }
+        foreach (var routine in routines.Values) Depth(routine);
+    }
+
+    void GenerateRoutine(Routine routine)
+    {
+        current = routine;
+        var fn = routine.Definition;
+        vars.Clear();
+        initialized.Clear();
+        code.AppendLine("; Function " + fn.Name);
+        Label(routine.Label);
+        next = routine.Parameters;
+        foreach (string name in fn.Parameters)
+        {
+            Declare(name);
+            initialized.Add(name);
+        }
+        // Leave room for the deepest temporary used by any earlier routine.
+        next = highWater;
+        foreach (var statement in fn.Body) Statement(statement);
+        if (Returns(fn.Body)) return;
+        if (fn.ReturnType == "uint8_t")
+            throw new Exception("Missing return in " + fn.Name);
+        if (fn.Name == "main") Emit("CLRA");
+        Emit("RTS");
+    }
+
+    public string Generate(ProgramNode program)
     {
         Emit("ORG/0x0400");
-        foreach (var statement in main.Body) Statement(statement);
-        if (main.Body.LastOrDefault() is not ReturnNode) { Emit("CLRA"); Emit("RTS"); }
+        foreach (var table in program.Tables) Statement(table);
+        // Collect signatures first so calls may refer to later definitions.
+        foreach (var fn in program.Functions)
+        {
+            var routine = new Routine(fn, "FUNC" + routines.Count, next);
+            if (fn.Name is "uart_getc" or "uart_putc" or "uart_print" or "uart_print_uint"
+                or "lcd_clear" or "lcd_print" || tables.ContainsKey(fn.Name) || !routines.TryAdd(fn.Name, routine))
+                throw new Exception("Duplicate or reserved function " + fn.Name);
+            foreach (var parameter in fn.Parameters) Slot(next++);
+        }
+        if (!routines.TryGetValue("main", out var main)) throw new Exception("Missing main");
+        GenerateRoutine(main);
+        foreach (var routine in routines.Values)
+            if (routine != main) GenerateRoutine(routine);
+        CheckCalls();
         if (variableMask)
         {
             Label("MASKA");
@@ -179,6 +320,7 @@ public class RamCodeGen
             Emit("DB 0x00 ; mask supplied by caller");
             Emit("RTS");
         }
+        if (receive) code.AppendLine(Rx);
         if (uart) code.AppendLine(Tx);
         if (decimalPrint) code.AppendLine(DecimalRoutine);
         if (lcd) code.AppendLine(LcdString);
@@ -189,8 +331,24 @@ public class RamCodeGen
             foreach (char c in strings[i]) Emit($"DB 0x{(int)c:X2}");
             Emit("DB 0x00");
         }
+        int tableId=0;
+        foreach (var table in tables.Values)
+        {
+            Label("TABLE"+tableId++);
+            foreach (byte b in table.Data) Emit($"DB 0x{b:X2}");
+        }
         return code.ToString();
     }
+
+    const string Rx = """
+RX
+          LDA 0x7405
+          ANDA #0x01
+          TEQA #0x00
+          JEQ RX
+          LDA 0x7400
+          RTS
+""";
 
     // Runtime scratch $03F0..$03F3. TX preserves X for the string loop.
     const string Tx = """

@@ -15,6 +15,8 @@ public enum TokenType
     Comma,
     LBrace,
     RBrace,
+    LBracket,
+    RBracket,
 
     Return,
 

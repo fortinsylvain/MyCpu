@@ -22,6 +22,14 @@ MyCPU computed **3,848 points** using 16-bit fixed-point arithmetic, with up to 
 
 [Run the interactive explorer](tools/MANDELBROT.md) to zoom up to 8&times;, switch palettes or watch MyCPU draw the image again.
 
+## A rotating 3D cube in C
+
+![Cube rotation captured over the serial port](captures/cube/MyCPU-3D.gif)
+
+MyCPU computes all eight XYZ coordinates for each frame. The [C program](MyCCompiler/examples/cube.c) uses sine tables and cube symmetry to rotate the corners, then calls `send_vertex(x, y, z)` eight times. The PC draws the received vertices without interpolating motion. This preview shows every fourth frame from a 512-frame hardware capture.
+
+[Run the interactive cube](MyCCompiler/README.md#rotate-a-cube-in-compiled-c) or [try a smaller example with nested function calls](MyCCompiler/examples/functions.c).
+
 ## From C source to a fractal on real hardware
 
 I wrote a [C compiler](MyCCompiler/README.md) for MyCPU. The [Sierpinski triangle](MyCCompiler/examples/triangle.c) compiles to **487 bytes**. MyCPU decides where each star goes with a single bitwise test. If the column and its distance from the right edge have a set bit in common, the program prints a gap.
@@ -57,7 +65,7 @@ With the [compiler prerequisites](MyCCompiler/README.md) installed and the [RAM 
 .\mycc.cmd MyCCompiler\examples\triangle.c --run
 ```
 
-Omit `--run` to build without hardware. The compiler supports a small 8-bit C subset with counted loops, branches and UART/LCD output. Start with [Hello from C](MyCCompiler/examples/hello.c) or try the [Fibonacci bar chart](MyCCompiler/examples/fibonacci.c).
+Omit `--run` to build without hardware. The compiler supports a small 8-bit C subset with user-defined functions, loops, branches, lookup tables and UART/LCD output. Start with [Hello from C](MyCCompiler/examples/hello.c) or try the [Fibonacci bar chart](MyCCompiler/examples/fibonacci.c).
 
 ## Start here
 
