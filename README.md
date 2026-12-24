@@ -30,6 +30,16 @@ MyCPU computes all eight XYZ coordinates for each frame. The [C program](MyCComp
 
 [Run the interactive cube](MyCCompiler/README.md#rotate-a-cube-in-compiled-c) or [try a smaller example with nested function calls](MyCCompiler/examples/functions.c).
 
+## Watch MyCPU play Tetris
+
+<p align="center">
+  <img src="docs/tetris.png" width="340" alt="MyCPU playing Tetris in Normal AI mode with a green square falling on the right">
+</p>
+
+MyCPU chooses where to put each piece. The [assembly program](opCodeAssembler/examples/RamTetris.asm) tests possible placements, checks collisions, clears rows and keeps score. The PC draws the board updates it receives over the serial port and sends back keystrokes.
+
+[Launch Tetris](tools/TETRIS.md) to watch the AI play. Press **T** for Turbo or **M** to start a manual game. Use the arrow keys to move, rotate and drop pieces. Press **Q** to return to the loader.
+
 ## A scientific calculator powered by MyCPU
 
 ![MyCPU scientific calculator showing the square root of 2 after 15 operations](docs/calculator.png)

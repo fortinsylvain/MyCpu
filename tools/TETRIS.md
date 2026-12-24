@@ -1,6 +1,15 @@
 # MyCPU RAM Tetris
 
-Run from the repository root with COM4 free and the loader ready.
+The [RAM image](../opCodeAssembler/examples/RamTetris.bin) is included.
+On Windows, install Python 3.12 with Tk and run these setup commands once
+from the repository root.
+
+    python -m venv .venv
+    .venv/Scripts/python.exe -m pip install -r tools/requirements.txt
+
+Close other applications using COM4. When the [loader](UART_LOADER.md)
+shows "Ready for upload", run the following command to replace the RAM
+program and start the game.
 
     .venv/Scripts/python.exe tools/ram_tetris.py
 
