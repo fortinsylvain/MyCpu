@@ -30,6 +30,16 @@ MyCPU computes all eight XYZ coordinates for each frame. The [C program](MyCComp
 
 [Run the interactive cube](MyCCompiler/README.md#rotate-a-cube-in-compiled-c) or [try a smaller example with nested function calls](MyCCompiler/examples/functions.c).
 
+## A scientific calculator powered by MyCPU
+
+![MyCPU scientific calculator showing the square root of 2 after 15 operations](docs/calculator.png)
+
+On startup the calculator finds **?2 ? 1.4142136**. Starting with a guess of 2, MyCPU divides 2 by the guess, adds the guess and multiplies by 0.5. Five rounds take 15 arithmetic requests over the serial port.
+
+The [940-byte assembly program](opCodeAssembler/examples/RamFloat.asm) adds, subtracts, multiplies and divides decimal numbers with eight significant digits. The PC handles the [keypad](tools/ram_scientific.py), [range reduction](tools/science_math.py) and the sequence of arithmetic requests for roots, trigonometry, logarithms and exponentials.
+
+[Run the scientific calculator](tools/SCIENTIFIC.md) or [explore the decimal format and serial protocol](tools/FLOAT.md).
+
 ## From C source to a fractal on real hardware
 
 I wrote a [C compiler](MyCCompiler/README.md) for MyCPU. The [Sierpinski triangle](MyCCompiler/examples/triangle.c) compiles to **487 bytes**. MyCPU decides where each star goes with a single bitwise test. If the column and its distance from the right edge have a set bit in common, the program prints a gap.
