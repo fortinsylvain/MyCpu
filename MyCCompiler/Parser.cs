@@ -14,56 +14,87 @@ public class Parser
     private Token Peek() => tokens[pos];
     private Token Next() => tokens[pos++];
 
-    public List<AstNode> Parse()
+    private string Word(string? expected = null)
     {
-        List<AstNode> nodes = new();
-
-        while (Peek().Type != TokenType.End)
-        {
-            if (Peek().Type == TokenType.Func)
-            {
-                nodes.Add(ParseFunction());
-            }
-            else
-            {
-                nodes.Add(ParseStatement());
-            }
-        }
-
-        return nodes;
+        if (Peek().Type != TokenType.Identifier || (expected != null && Peek().Text != expected))
+            throw new Exception($"Expected {expected ?? "identifier"}, found '{Peek().Text}'");
+        return Next().Text;
     }
 
-    private AstNode ParseFunction()
+    public FunctionNode ParseMain()
     {
-        Next(); // consume 'func'
-        var id = Next();
-        if (id.Type != TokenType.Identifier)
-            throw new Exception("Expected function name");
-
+        Word("int");
+        Word("main");
         Expect(TokenType.LParen);
-        var ps = new List<string>();
-        if (Peek().Type != TokenType.RParen)
-        {
-            var p = Next();
-            if (p.Type != TokenType.Identifier) throw new Exception("Expected param");
-            ps.Add(p.Text);
-            while (Peek().Type == TokenType.Comma)
-            {
-                Next();
-                p = Next();
-                if (p.Type != TokenType.Identifier) throw new Exception("Expected param");
-                ps.Add(p.Text);
-            }
-        }
+        if (Peek().Type != TokenType.RParen) Word("void");
         Expect(TokenType.RParen);
+        var body = Block();
+        Expect(TokenType.End);
+        return new FunctionNode(body);
+    }
 
+    private List<AstNode> Block()
+    {
         Expect(TokenType.LBrace);
         var body = new List<AstNode>();
         while (Peek().Type != TokenType.RBrace)
-            body.Add(ParseStatement());
+        {
+            if (Peek().Type == TokenType.End) throw new Exception("Missing closing brace");
+            if (Peek().Text == "if")
+            {
+                Next();
+                Expect(TokenType.LParen);
+                var condition = ParseExpression();
+                Expect(TokenType.RParen);
+                var yes = Block();
+                var no = new List<AstNode>();
+                if (Peek().Text == "else")
+                {
+                    Next();
+                    no = Block();
+                }
+                body.Add(new IfNode(condition, yes, no));
+            }
+            else if (Peek().Text == "for")
+            {
+                Next();
+                Expect(TokenType.LParen);
+                Word("uint8_t");
+                string name = Word();
+                Expect(TokenType.Equals);
+                var start = ParseExpression();
+                Expect(TokenType.Semicolon);
+                Word(name);
+                Expect(TokenType.Less);
+                var limit = ParseExpression();
+                Expect(TokenType.Semicolon);
+                Word(name);
+                Expect(TokenType.Plus);
+                Expect(TokenType.Plus);
+                Expect(TokenType.RParen);
+                body.Add(new ForNode(name, start, limit, Block()));
+            }
+            else if (Peek().Text == "uint8_t")
+            {
+                Next();
+                var name = Word();
+                body.Add(new DeclarationNode(name));
+                if (Peek().Type == TokenType.Equals)
+                {
+                    Next();
+                    body.Add(new AssignNode(name, ParseExpression()));
+                }
+                Expect(TokenType.Semicolon);
+            }
+            else if (Peek().Type == TokenType.Identifier && tokens[pos+1].Type == TokenType.LParen)
+            {
+                body.Add(ParseTerm());
+                Expect(TokenType.Semicolon);
+            }
+            else body.Add(ParseStatement());
+        }
         Expect(TokenType.RBrace);
-
-        return new FunctionNode(id.Text, ps, body);
+        return body;
     }
 
     private AstNode ParseStatement()
@@ -76,31 +107,26 @@ public class Parser
             return new ReturnNode(expr);
         }
 
-        // Could be a typed declaration like: uint8_t a;
-        var first = Next();
-        if (first.Type != TokenType.Identifier)
-            throw new Exception("Expected identifier");
-
-        // declaration if first token is a known type and followed by an identifier
-        if ((first.Text == "uint8_t" || first.Text == "uint16_t" || first.Text == "uint32_t") && Peek().Type == TokenType.Identifier)
-        {
-            var nameTok = Next();
-            var type = first.Text == "uint8_t" ? VarType.U8 : first.Text == "uint16_t" ? VarType.U16 : VarType.U32;
-            Expect(TokenType.Semicolon);
-            return new DeclarationNode(type, nameTok.Text);
-        }
-
-        // otherwise assignment
-        var id = first;
+        string name = Word();
         Expect(TokenType.Equals);
-
-        var expr2 = ParseExpression();
+        var value = ParseExpression();
         Expect(TokenType.Semicolon);
-
-        return new AssignNode(id.Text, expr2);
+        return new AssignNode(name, value);
     }
 
     private AstNode ParseExpression()
+    {
+        // C addition and subtraction bind more tightly than bitwise AND.
+        var left = ParseSum();
+        while (Peek().Type == TokenType.Ampersand)
+        {
+            Next();
+            left = new BinOpNode(left, "&", ParseSum());
+        }
+        return left;
+    }
+
+    private AstNode ParseSum()
     {
         var left = ParseTerm();
 
@@ -118,6 +144,13 @@ public class Parser
     private AstNode ParseTerm()
     {
         var t = Next();
+        if (t.Type == TokenType.String) return new StringNode(t.Text);
+        if (t.Type == TokenType.LParen)
+        {
+            var value = ParseExpression();
+            Expect(TokenType.RParen);
+            return value;
+        }
 
         if (t.Type == TokenType.Number)
         {

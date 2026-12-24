@@ -22,6 +22,43 @@ MyCPU computed **3,848 points** using 16-bit fixed-point arithmetic, with up to 
 
 [Run the interactive explorer](tools/MANDELBROT.md) to zoom up to 8&times;, switch palettes or watch MyCPU draw the image again.
 
+## From C source to a fractal on real hardware
+
+I wrote a [C compiler](MyCCompiler/README.md) for MyCPU. The [Sierpinski triangle](MyCCompiler/examples/triangle.c) compiles to **487 bytes**. MyCPU decides where each star goes with a single bitwise test. If the column and its distance from the right edge have a set bit in common, the program prints a gap.
+
+```c
+uint8_t opposite = row - column;
+if (column & opposite) {
+    uart_print("  ");
+} else {
+    uart_print("* ");
+    stars = stars + 1;
+}
+```
+
+The first eight rows from the serial port look like this, with the left margin trimmed.
+
+```text
+       *
+      * *
+     *   *
+    * * * *
+   *       *
+  * *     * *
+ *   *   *   *
+* * * * * * * *
+```
+
+The full 32 rows contain **243 stars**. I checked all 1,663 bytes returned by the board against a reference built from the odd entries in Pascal's triangle.
+
+With the [compiler prerequisites](MyCCompiler/README.md) installed and the [RAM loader](tools/UART_LOADER.md) ready on COM4, one command compiles, assembles, uploads and displays the result.
+
+```powershell
+.\mycc.cmd MyCCompiler\examples\triangle.c --run
+```
+
+Omit `--run` to build without hardware. The compiler supports a small 8-bit C subset with counted loops, branches and UART/LCD output. Start with [Hello from C](MyCCompiler/examples/hello.c) or try the [Fibonacci bar chart](MyCCompiler/examples/fibonacci.c).
+
 ## Start here
 
 Follow the [datapath](datapath.svg) or open the [CPU schematic](Kicad/MyCPU_Schematic.pdf).

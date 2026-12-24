@@ -2,6 +2,9 @@ public enum TokenType
 {
     Identifier,
     Number,
+    String,
+    Less,
+    Ampersand,
 
     Plus,
     Minus,
@@ -12,7 +15,6 @@ public enum TokenType
     Comma,
     LBrace,
     RBrace,
-    Func,
 
     Return,
 

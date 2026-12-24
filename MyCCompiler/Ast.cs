@@ -1,5 +1,12 @@
 public abstract class AstNode { }
 
+public class IfNode(AstNode condition, List<AstNode> yes, List<AstNode> no) : AstNode
+{
+    public AstNode Condition { get; } = condition;
+    public List<AstNode> Yes { get; } = yes;
+    public List<AstNode> No { get; } = no;
+}
+
 public class NumberNode : AstNode
 {
     public int Value;
@@ -48,18 +55,9 @@ public class ReturnNode : AstNode
     }
 }
 
-public class FunctionNode : AstNode
+public class FunctionNode(List<AstNode> body) : AstNode
 {
-    public string Name;
-    public List<string> Params;
-    public List<AstNode> Body;
-
-    public FunctionNode(string name, List<string> ps, List<AstNode> body)
-    {
-        Name = name;
-        Params = ps;
-        Body = body;
-    }
+    public List<AstNode> Body { get; } = body;
 }
 
 public class CallNode : AstNode
@@ -74,14 +72,20 @@ public class CallNode : AstNode
     }
 }
 
-public class DeclarationNode : AstNode
+public class DeclarationNode(string name) : AstNode
 {
-    public string Name;
-    public VarType Type;
+    public string Name { get; } = name;
+}
 
-    public DeclarationNode(VarType t, string name)
-    {
-        Type = t;
-        Name = name;
-    }
+public class StringNode(string value) : AstNode
+{
+    public string Value { get; } = value;
+}
+
+public class ForNode(string variable, AstNode start, AstNode limit, List<AstNode> body) : AstNode
+{
+    public string Variable { get; } = variable;
+    public AstNode Start { get; } = start;
+    public AstNode Limit { get; } = limit;
+    public List<AstNode> Body { get; } = body;
 }

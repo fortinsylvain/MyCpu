@@ -58,8 +58,6 @@ public class Lexer
 
                 if (id == "return")
                     tokens.Add(new Token(TokenType.Return, id));
-                else if (id == "func")
-                    tokens.Add(new Token(TokenType.Func, id));
                 else
                     tokens.Add(new Token(TokenType.Identifier, id));
 
@@ -91,6 +89,34 @@ public class Lexer
 
             switch (c)
             {
+                case '&': Next(); tokens.Add(new Token(TokenType.Ampersand, "&")); break;
+                case '#':
+                    // These two headers describe built-in types and board I/O.
+                    int start = pos;
+                    while (Peek() != '\n' && Peek() != '\0') Next();
+                    string directive = src[start..pos].Trim();
+                    if (directive != "#include <stdint.h>" && directive != "#include <mycpu.h>")
+                        throw new Exception("Unsupported directive " + directive);
+                    continue;
+                case '<': Next(); tokens.Add(new Token(TokenType.Less, "<")); break;
+                case '"':
+                    Next();
+                    var text = new System.Text.StringBuilder();
+                    while (Peek() != '"')
+                    {
+                        char ch = Next();
+                        if (ch == '\\')
+                            ch = Next() switch {
+                                'r' => '\r', 'n' => '\n', 't' => '\t', '"' => '"', '\\' => '\\',
+                                _ => throw new Exception("Unsupported string escape")
+                            };
+                        else if (ch < 32 || ch > 126)
+                            throw new Exception("Expected a closed ASCII string");
+                        text.Append(ch);
+                    }
+                    Next();
+                    tokens.Add(new Token(TokenType.String, text.ToString()));
+                    continue;
                 case '/':
                     // handle comments: '//' line comments and '/* ... */' block comments
                     Next();
@@ -108,7 +134,7 @@ public class Lexer
                         while (true)
                         {
                             char p = Next();
-                            if (p == '\0') break;
+                            if (p == '\0') throw new Exception("Unterminated comment");
                             if (p == '*' && Peek() == '/') { Next(); break; }
                         }
                         continue;
