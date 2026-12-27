@@ -1,7 +1,7 @@
 Name     DECODER;
 PartNo   1;
 Revision 1.0;
-Date     11/01/26;
+Date     12/26/26;
 Designer Sylvain Fortin;
 Company  YourCompany;
 Assembly Home;
@@ -11,20 +11,20 @@ Device   g22v10;
 /*
                                ______________
                               |   DECODER    |
-                    I/CLK x---|1           24|---x Vcc
+                    I/CLK x---|1           24|---x Vcc                      
                 A10     I x---|2           23|---x I/O/Q DEC0_CS_N
                 A11     I x---|3           22|---x I/O/Q DEC1_CS_N
                 A12     I x---|4           21|---x I/O/Q
                 A13     I x---|5           20|---x I/O/Q
                 A14     I x---|6           19|---x I/O/Q RAM_CS_N
-                A15     I x---|7           18|---x I/O/Q
+                A15     I x---|7           18|---x I/O/Q 
                 E_N     I x---|8           17|---x I/O/Q
                 A0      I x---|9           16|---x I/O/Q
-                A1      I x---|10          15|---x I/O/Q LED_PORT_CLK
+                A1      I x---|10          15|---x I/O/Q LED_PORT_CLK  
                 RW      I x---|11          14|---x I/O/Q EEPROM_CS_N
-                      GND x---|12          13|---x I
+                      GND x---|12          13|---x I                         
                               |______________|
-
+                              
 */
 
 /** Input Pins **/
@@ -47,23 +47,29 @@ Pin 22 = DEC1_CS_N;
 Pin 23 = DEC0_CS_N;
 
 /*
-0x0000 - 0x1FFF   RAM
+0x0000 - 0x6FFF   RAM         (0x0000 - 0x1FFF with the 8K option)
 0x7400 - 0x77FF   UART        DEC0_CS_N
-0x7800 - 0x7BFF   LED_PORT
+0x7800 - 0x7BFF   LED_PORT 
 0x7C00 - 0x7FFF   LCD         DEC1_CS_N
 0x8000 - 0xFFFF   EEPROM
 */
 
 /** 6264  A[12:0] **/
 /** 62256 A[14:0] **/
-/** We deliberatly limit the RAM to 8K **/
-/** 15 14 13 12    11 10  9  8    7  6  5  4    3  2  1  0            **/
-/**  0  0  0  X     X  X  X  X    X  X  X  X    X  X  X  X            **/
-/**  0  0  0  0     0  0  0  0    0  0  0  0    0  0  0  0      0000  **/
-/**  0  0  0  1     1  1  1  1    1  1  1  1    1  1  1  1      17FF  **/
-/** !RAM_CS_N     = (!E_N & !A15 & !A14 & !A13); **/
 /** For a read immediate CS_N but for a write use E_N **/
-!RAM_CS_N     = (RW & !A15 & !A14 & !A13) # (!RW & !E_N & !A15 & !A14 & !A13);
+/** Keep only one of the two RAM_CS_N equations active. **/
+
+/** OPTION 28K: 62256 in U71, R26 and R27 fitted, R28 NOT fitted      **/
+/** 15 14 13 12    11 10  9  8    7  6  5  4    3  2  1  0            **/
+/**  0  0  0  0     0  0  0  0    0  0  0  0    0  0  0  0      0000  **/
+/**  0  1  1  0     1  1  1  1    1  1  1  1    1  1  1  1      6FFF  **/
+!RAM_CS_N     = (RW & !A15 & !(A14 & A13 & A12)) # (!RW & !E_N & !A15 & !(A14 & A13 & A12));
+
+/** OPTION 8K: RAM deliberately limited to 8K                         **/
+/** 15 14 13 12    11 10  9  8    7  6  5  4    3  2  1  0            **/
+/**  0  0  0  0     0  0  0  0    0  0  0  0    0  0  0  0      0000  **/
+/**  0  0  0  1     1  1  1  1    1  1  1  1    1  1  1  1      1FFF  **/
+/** !RAM_CS_N     = (RW & !A15 & !A14 & !A13) # (!RW & !E_N & !A15 & !A14 & !A13); **/
 
 
 /** 15 14 13 12    11 10  9  8    7  6  5  4    3  2  1  0            **/
@@ -89,3 +95,6 @@ Pin 23 = DEC0_CS_N;
 /** !EEPROM_CS_N  = (!E_N &  A15 &  A14 &  A13);  **/
 /** !EEPROM_CS_N  = (A15 &  A14 &  A13);	Immediately activate the CS_N when address is in range to speed-up **/
 !EEPROM_CS_N  = A15;
+
+
+

@@ -6,7 +6,8 @@
 ;                 assembler instructions of MyCPU.
 ; Memory map of the computer
 ; 0x0000 - 0x7FFF Total RAM space
-; 0x00A0 - 0x00FF Stack
+; 0x0100 - 0x01FF Stack
+; 0x0200 - 0x02FF CPU registers
 ; 0x7800 - 0x7BFF LED_PORT 
 ; 0x7C00 - 0x7FFF LCD
 ; 0x8000 - 0xFFFF EEPROM for application program
@@ -51,26 +52,26 @@
 ?l0      EQU 0x000C  ; ?b3,?b2,?b1,?b0
 
 ; RAM Reserved location
-TEMP0    EQU 0x1FEC  ; TEMP0
-TEMP1    EQU 0x1FED  ; TEMP1
-TEMP2    EQU 0x1FEE  ; TEMP2
-TEMP3    EQU 0x1FEF  ; TEMP3
-SP       EQU 0x1FF0  ; SP      Stack Pointer 8 bit
-JSH      EQU 0x1FF1  ; JSH     Temporary storage for JSR MSB address
-JSL      EQU 0x1FF2  ; JSL          "       "     "   "  LSB    "
-XH       EQU 0x1FF3  ; X MSB   X Register MSB
-XL       EQU 0x1FF4  ; X LSB   X Register LSB
-EQUAL    EQU 0x1FFA  ; E       bit<0> Equal Status bit
-CARRY    EQU 0x1FFB  ; C       bit<0> Carry Status bit
-REG_A    EQU 0x1FFC  ; A       A Register
-IPH      EQU 0x1FFE  ; IPH	    Instruction Pointer MSB
-IPL      EQU 0x1FFF  ; IPL          "         "    LSB
+TEMP0    EQU 0x02EC  ; TEMP0
+TEMP1    EQU 0x02ED  ; TEMP1
+TEMP2    EQU 0x02EE  ; TEMP2
+TEMP3    EQU 0x02EF  ; TEMP3
+SP       EQU 0x02F0  ; SP      Stack Pointer 8 bit
+JSH      EQU 0x02F1  ; JSH     Temporary storage for JSR MSB address
+JSL      EQU 0x02F2  ; JSL          "       "     "   "  LSB    "
+XH       EQU 0x02F3  ; X MSB   X Register MSB
+XL       EQU 0x02F4  ; X LSB   X Register LSB
+EQUAL    EQU 0x02FA  ; E       bit<0> Equal Status bit
+CARRY    EQU 0x02FB  ; C       bit<0> Carry Status bit
+REG_A    EQU 0x02FC  ; A       A Register
+IPH      EQU 0x02FE  ; IPH	    Instruction Pointer MSB
+IPL      EQU 0x02FF  ; IPL          "         "    LSB
 
 ; Diagnostic program variable
-DIAGLOOPCOUNTER_MSB EQU 0x01E0  ; MSB of loop counter for diagnostics
-DIAGLOOPCOUNTER_LSB EQU 0x01E1  ; LSB
-DIAGTST_MSB         EQU 0x01E2  ; MSB of test variable
-DIAGTST_LSB         EQU 0x01E3  ; LSB 
+DIAGLOOPCOUNTER_MSB EQU 0x03E0  ; MSB of loop counter for diagnostics
+DIAGLOOPCOUNTER_LSB EQU 0x03E1  ; LSB
+DIAGTST_MSB         EQU 0x03E2  ; MSB of test variable
+DIAGTST_LSB         EQU 0x03E3  ; LSB 
 DIAGTST2_MSB        EQU 0x1EFF  ; MSB of test variable2
 DIAGTST2_LSB        EQU 0x1F00  ; LSB 
 
@@ -250,9 +251,9 @@ TSTOP04  LDA #0x04
          LDA XL      ; Read Reg X LSB into A
          TEQA #0x0F
          JNE FAIL
-         LDX #SP     ; SP       EQU 0x1FF0
+         LDX #SP     ; SP       EQU 0x02F0
          LDA XH      ; Read Reg X MSB into A
-         TEQA #0x1F
+         TEQA #0x02
          JNE FAIL
          LDA XL      ; Read Reg X LSB into A
          TEQA #0xF0
@@ -363,26 +364,26 @@ TSTOP0A  LDA #0x0A
          NOTA
          STA LEDPORT ; Output to LED port
          LDA #0x55   ; Store some value in RAM
-         STA 0x0100
+         STA 0x0300
          LDA #0xAA
-         STA 0x0101
+         STA 0x0301
          LDA #0xDE
-         STA 0x01F0
+         STA 0x03F0
          LDA #0xCA
-         STA 0x01FF
-         LDX #0x0100 ; Verify each locations
+         STA 0x03FF
+         LDX #0x0300 ; Verify each locations
          LDA (X)
          TEQA #0x55
          JNE FAIL    ; Jump if result not good
-         LDX #0x0101
+         LDX #0x0301
          LDA (X)
          TEQA #0xAA
          JNE FAIL
-         LDX #0x01F0
+         LDX #0x03F0
          LDA (X)
          TEQA #0xDE
          JNE FAIL
-         LDX #0x01FF
+         LDX #0x03FF
          LDA (X)
          TEQA #0xCA
          JNE FAIL
@@ -1477,10 +1478,10 @@ TSTOP1B  LDA #0x1B
          STA 0x0000
          STA 0x0001
          LDX s.0x00     ; Load index pointer from this 8 bit address
-         LDA 0x1FF3     ; read X MSB
+         LDA 0x02F3     ; read X MSB
          CMPA #0x00
          JNE FAIL
-         LDA 0x1FF4     ; read X LSB
+         LDA 0x02F4     ; read X LSB
          CMPA #0x00
          JNE FAIL       ;
          LDA #0xAB
@@ -1488,10 +1489,10 @@ TSTOP1B  LDA #0x1B
          LDA #0xCD
          STA 0x0003
          LDX s.0x02     ; Load index pointer from this 8 bit address
-         LDA 0x1FF3     ; read X MSB
+         LDA 0x02F3     ; read X MSB
          CMPA #0xAB
          JNE FAIL
-         LDA 0x1FF4     ; read X LSB
+         LDA 0x02F4     ; read X LSB
          CMPA #0xCD
          JNE FAIL       ;      
          LDA #0xCA
@@ -1499,10 +1500,10 @@ TSTOP1B  LDA #0x1B
          LDA #0xFE
          STA 0x0049
          LDX s.0x48     ; Load index pointer from this 8 bit address
-         LDA 0x1FF3     ; read X MSB
+         LDA 0x02F3     ; read X MSB
          CMPA #0xCA
          JNE FAIL
-         LDA 0x1FF4     ; read X LSB
+         LDA 0x02F4     ; read X LSB
          CMPA #0xFE
          JNE FAIL
          LDA #0x12      ; Test using symbolic adress
@@ -1510,10 +1511,10 @@ TSTOP1B  LDA #0x1B
          LDA #0x34
          STA 0x000F     ; ?b0
          LDX s.?b1      ; Load index pointer using symbolic LSB 8 bit address
-         LDA 0x1FF3     ; read X MSB
+         LDA 0x02F3     ; read X MSB
          CMPA #0x12
          JNE FAIL
-         LDA 0x1FF4     ; read X LSB
+         LDA 0x02F4     ; read X LSB
          CMPA #0x34
          JNE FAIL
          LDA #0x56      ; Test using symbolic adress
@@ -1521,10 +1522,10 @@ TSTOP1B  LDA #0x1B
          LDA #0x78
          STA 0x000A     ; ?b7
          LDX s.?b6      ; Load index pointer using symbolic LSB 8 bit address
-         LDA 0x1FF3     ; read X MSB
+         LDA 0x02F3     ; read X MSB
          CMPA #0x56
          JNE FAIL
-         LDA 0x1FF4     ; read X LSB
+         LDA 0x02F4     ; read X LSB
          CMPA #0x78
          JNE FAIL
          ; Test symbolic +- offset
@@ -1918,29 +1919,29 @@ TSTOP1E  LDA #0x1E
          NOTA
          STA LEDPORT ; Output to LED port
          CLRA        ; Clear E equal flag
-         STA 0x1FFA
+         STA 0x02FA
          LDX #0xFFFF ; Load X with non zero value
          CLRX
-         LDA 0x1FF3  ; Read X MSB
+         LDA 0x02F3  ; Read X MSB
          CMPA #0x00
          JNE FAIL
-         LDA 0x1FF4  ; Read X LSB
+         LDA 0x02F4  ; Read X LSB
          CMPA #0x00
          JNE FAIL
-         LDA 0x1FFA  ; Read E flag and check it is set
+         LDA 0x02FA  ; Read E flag and check it is set
          CMPA #0x01
          JNE FAIL
          LDA #0x01   ; Set E equal flag
-         STA 0x1FFA
+         STA 0x02FA
          LDX #0x1234 ; Load X with non zero value
          CLRX
-         LDA 0x1FF3  ; Read X MSB
+         LDA 0x02F3  ; Read X MSB
          CMPA #0x00
          JNE FAIL
-         LDA 0x1FF4  ; Read X LSB
+         LDA 0x02F4  ; Read X LSB
          CMPA #0x00
          JNE FAIL
-         LDA 0x1FFA  ; Read E flag and check it is set
+         LDA 0x02FA  ; Read E flag and check it is set
          CMPA #0x01  
          JNE FAIL
          ; -----------------------------------------------------
@@ -1952,9 +1953,9 @@ TSTOP1F  LDA #0x1F
          NOTA
          STA LEDPORT ; Output to LED port
          LDA #0x5A   ; Store a value in RAM
-         STA 0x0200   
+         STA 0x0400   
          LDA #0x5A   ; -- Compare with same value --
-         CMPA 0x0200 
+         CMPA 0x0400 
          JNE FAIL    ; Jump if result say not equal
          LDA EQUAL   ; Read E flag and check it is set
          TEQA #0x01
@@ -1963,7 +1964,7 @@ TSTOP1F  LDA #0x1F
          TEQA #0x01
          JNE FAIL
          LDA #0x3C   ; -- Compare with A < Memory --
-         CMPA 0x0200 
+         CMPA 0x0400 
          JEQ FAIL    ; Jump if result indicates equality
          LDA EQUAL   ; Read E flag and check it is cleared
          TEQA #0x00
@@ -1972,7 +1973,7 @@ TSTOP1F  LDA #0x1F
          TEQA #0x00
          JNE FAIL
          LDA #0x7E   ; -- Compare with A > Memory --
-         CMPA 0x0200 
+         CMPA 0x0400 
          JEQ FAIL    ; Jump if result indicates equality
          LDA EQUAL   ; Read E flag and check it is cleared
          CMPA #0x00  
@@ -2066,56 +2067,56 @@ TSTOP20  LDA #0x20
          JNE FAIL
          ; Test E flag
          CLRA        ; Clear E equal flag
-         STA 0x1FFA 
+         STA 0x02FA 
          LDA #0x01
          DECA
-         LDA 0x1FFA
+         LDA 0x02FA
          CMPA #0x01 ; Check E flag is set
          JNE FAIL
          CLRA
          DECA
-         LDA 0x1FFA
+         LDA 0x02FA
          CMPA #0x00 ; Check E flag is cleared
          JNE FAIL
          ; Check all bits for the E flag
          LDA #0x81
          DECA
-         LDA 0x1FFA
+         LDA 0x02FA
          CMPA #0x00 ; Check E flag is cleared
          JNE FAIL
          LDA #0x41
          DECA
-         LDA 0x1FFA
+         LDA 0x02FA
          CMPA #0x00 ; Check E flag is cleared
          JNE FAIL
          LDA #0x21
          DECA
-         LDA 0x1FFA
+         LDA 0x02FA
          CMPA #0x00 ; Check E flag is cleared
          JNE FAIL
          LDA #0x11
          DECA
-         LDA 0x1FFA
+         LDA 0x02FA
          CMPA #0x00 ; Check E flag is cleared
          JNE FAIL
          LDA #0x09
          DECA
-         LDA 0x1FFA
+         LDA 0x02FA
          CMPA #0x00 ; Check E flag is cleared
          JNE FAIL
          LDA #0x05
          DECA
-         LDA 0x1FFA
+         LDA 0x02FA
          CMPA #0x00 ; Check E flag is cleared
          JNE FAIL
          LDA #0x03
          DECA
-         LDA 0x1FFA
+         LDA 0x02FA
          CMPA #0x00 ; Check E flag is cleared
          JNE FAIL
          LDA #0x02
          DECA
-         LDA 0x1FFA
+         LDA 0x02FA
          CMPA #0x00 ; Check E flag is cleared
          JNE FAIL
          ; Test all bits for DECA operation
@@ -2240,9 +2241,9 @@ TSTOP22  LDA #0x22
          CLRA        ; Clear Carry flag first
          STA CARRY
          LDA #0x5A   ; Store a value in RAM
-         STA 0x0200   
+         STA 0x0400   
          LDA #0x5A   ; -- Compare with same value --
-         TEQA 0x0200
+         TEQA 0x0400
          JNE FAIL    ; Jump if result say not equal
          LDA EQUAL   ; Read E flag and check it is set
          TEQA #0x01
@@ -2642,9 +2643,9 @@ TSTOP29  LDA #0x29
          NOTA
          STA LEDPORT ; Output to LED port
          LDA #0x5F   ; Store a value in RAM
-         STA 0x0123   
+         STA 0x0323   
          LDA #0x63
-         ADDA 0x0123 ; Add to A the byte at address location
+         ADDA 0x0323 ; Add to A the byte at address location
          TEQA #0xC2  ; Check the sum
          JNE FAIL    ; Jump if result not good
          LDA CARRY   ; Read the Carry Status
@@ -3117,10 +3118,10 @@ TSTOP34  LDA #0x34
          STA 0x0000
          STA 0x0001
          LDX 0x0000     ; Load index pointer from this 16 bit address
-         LDA 0x1FF3     ; read X MSB
+         LDA 0x02F3     ; read X MSB
          CMPA #0x00
          JNE FAIL
-         LDA 0x1FF4     ; read X LSB
+         LDA 0x02F4     ; read X LSB
          CMPA #0x00
          JNE FAIL
          LDA #0xAB
@@ -3128,10 +3129,10 @@ TSTOP34  LDA #0x34
          LDA #0xCD
          STA 0x0003
          LDX 0x0002     ; Load index pointer from this 16 bit address
-         LDA 0x1FF3     ; read X MSB
+         LDA 0x02F3     ; read X MSB
          CMPA #0xAB
          JNE FAIL
-         LDA 0x1FF4     ; read X LSB
+         LDA 0x02F4     ; read X LSB
          CMPA #0xCD
          JNE FAIL
          LDA #0xCA
@@ -3139,10 +3140,10 @@ TSTOP34  LDA #0x34
          LDA #0xFE
          STA 0x1649
          LDX 0x1648     ; Load index pointer from this 16 bit address
-         LDA 0x1FF3     ; read X MSB
+         LDA 0x02F3     ; read X MSB
          CMPA #0xCA
          JNE FAIL
-         LDA 0x1FF4     ; read X LSB
+         LDA 0x02F4     ; read X LSB
          CMPA #0xFE
          JNE FAIL
          LDA #0x12      ; Test using symbolic adress
@@ -3150,10 +3151,10 @@ TSTOP34  LDA #0x34
          LDA #0x34
          STA 0x000F     ; ?b0
          LDX ?b1        ; Load index pointer using symbolic 16 bit address
-         LDA 0x1FF3     ; read X MSB
+         LDA 0x02F3     ; read X MSB
          CMPA #0x12
          JNE FAIL
-         LDA 0x1FF4     ; read X LSB
+         LDA 0x02F4     ; read X LSB
          CMPA #0x34
          JNE FAIL
          LDA #0x56      ; Test using symbolic adress
@@ -3161,10 +3162,10 @@ TSTOP34  LDA #0x34
          LDA #0x78
          STA 0x000A     ; ?b7
          LDX ?b6        ; Load index pointer using symbolic 16 bit address
-         LDA 0x1FF3     ; read X MSB
+         LDA 0x02F3     ; read X MSB
          CMPA #0x56
          JNE FAIL
-         LDA 0x1FF4     ; read X LSB
+         LDA 0x02F4     ; read X LSB
          CMPA #0x78
          JNE FAIL
          LDA #0x9A      ; Test using symbolic adress
@@ -3172,10 +3173,10 @@ TSTOP34  LDA #0x34
          LDA #0xBC
          STA DIAGTST_LSB
          LDX DIAGTST_MSB ; Load index pointer using symbolic 16 bit address
-         LDA 0x1FF3     ; read X MSB
+         LDA 0x02F3     ; read X MSB
          CMPA #0x9A
          JNE FAIL
-         LDA 0x1FF4     ; read X LSB
+         LDA 0x02F4     ; read X LSB
          CMPA #0xBC
          JNE FAIL
          LDA #0xDE      ; Test using symbolic adress
@@ -3183,10 +3184,10 @@ TSTOP34  LDA #0x34
          LDA #0xF0
          STA DIAGTST2_LSB
          LDX DIAGTST2_MSB ; Load index pointer using symbolic 16 bit address
-         LDA 0x1FF3     ; read X MSB
+         LDA 0x02F3     ; read X MSB
          CMPA #0xDE
          JNE FAIL
-         LDA 0x1FF4     ; read X LSB
+         LDA 0x02F4     ; read X LSB
          CMPA #0xF0
          JNE FAIL
          ; --------------------------------------------------------------------
@@ -3211,15 +3212,43 @@ T35_1    LDX #0x1234    ; test 16 bit compare and jump if not equal
          JRNE T35_PASS  ; Should jump because E=0
 T35_FAIL JMP FAIL
 T35_PASS NOP
+         ; --------------------------------------------------------------------
+         ; OP.37 LDA s.**H and OP.38 STA s.**H   8 bit address
+         ; --------------------------------------------------------------------
+TSTOP37  LDA #0x37
+         NOTA
+         STA LEDPORT ; Output to LED port
+         LDA #0x5A
+         STA s.0x20
+         LDA #0xC3
+         STA s.0xFF
+         CLRA
+         LDA 0x0020  ; Read back with the 16 bit address
+         TEQA #0x5A
+         JNE FAIL
+         LDA 0x00FF
+         TEQA #0xC3
+         JNE FAIL
+         LDA #0x96
+         STA 0x0021
+         LDA s.0x21
+         TEQA #0x96
+         JNE FAIL
+         LDA s.0xFF
+         TEQA #0xC3
+         JNE FAIL
+         LDA s.?b0   ; Symbolic
+         TEQA ?b0
+         JNE FAIL
                ; --------------------------------------------------------------------
                ; RAM sweep test
-               ; Avoid Stack from 00A0H - 00FFH
-               ; Avoid DIAGLOOPCOUNTER_MSB,LSB 0x01E0, 0x01E1
-               ; Avoid 1FECH - 1FFFH for MyCPU and special purpose registers
+               ; Avoid Stack from 0100H - 01FFH
+               ; Avoid DIAGLOOPCOUNTER_MSB,LSB 0x03E0, 0x03E1
+               ; Avoid 0200H - 02FFH for MyCPU and special purpose registers
                ; --------------------------------------------------------------------
-RAM_TEST_BEGIN EQU 0x0200  ; Temporary reduce the RAM test to 0x0100 - 0x0400 for accelerated testing purposes
-RAM_TEST_END   EQU 0x0400
-;RAM_TEST_END   EQU 0x1FE0
+RAM_TEST_BEGIN EQU 0x0400  ; Temporary reduce the RAM test to 0x0400 - 0x05FF for accelerated testing purposes
+RAM_TEST_END   EQU 0x0600
+;RAM_TEST_END   EQU 0x7000   ; all the RAM with the 28K option of DECODER.PLD
 RAMTEST        LDA #0x40
                NOTA
                STA LEDPORT
@@ -3817,7 +3846,7 @@ ENDCOPYTST47   JSR RAMDESTSTART ; Jump to ram for code execution
             LDA #0x81
             NOTA
             STA LEDPORT
-LOOPCNT     EQU 0x0100           ; Loop counter storage
+LOOPCNT     EQU 0x0300           ; Loop counter storage
 FIBNUMB     EQU 0x1000           ; Output buffer for Fibonacci numbers
             ; Initialize Fibonacci state
             JSR ?clear32_l0      ; F(0) = 0
@@ -3954,7 +3983,7 @@ VERIFY_LOOP JSR ?load32_l2       ; Load next Fibonacci number from memory into l
          LDX #strMyCpuDiag
          JSR LCD_PrintString
 
-         LDX #0x0100    ; Put on second line iteration count hex byte
+         LDX #0x0300    ; Put on second line iteration count hex byte
          JSR LCD_SetCursorPos
          ;LDA DIAGLOOPCOUNTER_LSB
          ;JSR LCD_PrintHex8

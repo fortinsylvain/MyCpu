@@ -1,252 +1,317 @@
-using System;
-using System.Collections.Generic;
-
-public class Parser
+public class Parser(List<Token> tokens)
 {
-    private List<Token> tokens;
-    private int pos;
+    int pos;
 
-    public Parser(List<Token> t)
+    Token Peek(int ahead = 0) => tokens[Math.Min(pos + ahead, tokens.Count - 1)];
+    Token Next() => tokens[Math.Min(pos++, tokens.Count - 1)];
+
+    Exception Error(string text) => new($"line {Peek().Line}: {text}");
+
+    bool Is(string text) => (Peek().Type is TokenType.Symbol or TokenType.Identifier) && Peek().Text == text;
+
+    bool Accept(string text)
     {
-        tokens = t;
+        if (!Is(text)) return false;
+        pos++;
+        return true;
     }
 
-    private Token Peek() => tokens[pos];
-    private Token Next() => tokens[pos++];
-
-    private string Word(string? expected = null)
+    void Expect(string text)
     {
-        if (Peek().Type != TokenType.Identifier || (expected != null && Peek().Text != expected))
-            throw new Exception($"Expected {expected ?? "identifier"}, found '{Peek().Text}'");
+        if (!Accept(text)) throw Error($"Expected '{text}', found '{Peek().Text}'");
+    }
+
+    static readonly HashSet<string> Reserved =
+        ["const", "uint8_t", "uint16_t", "int16_t", "void", "int", "if", "else", "while", "for", "break", "continue", "return"];
+
+    string Name()
+    {
+        if (Peek().Type != TokenType.Identifier || Reserved.Contains(Peek().Text))
+            throw Error($"Expected a name, found '{Peek().Text}'");
         return Next().Text;
+    }
+
+    // Reads a type name if there is one.
+    bool AcceptType(out int width, out bool signed)
+    {
+        signed = Is("int16_t");
+        width = Is("uint8_t") ? 1 : signed || Is("uint16_t") ? 2 : 0;
+        if (width > 0) pos++;
+        return width > 0;
+    }
+
+    // A size or initial value known while compiling.
+    long Constant(string what, long low, long high)
+    {
+        var error = Error("");
+        long? value = Fold(Expression());
+        if (value == null || value < low || value > high)
+            throw new Exception(error.Message + $"Expected {what} from {low} to {high}{(value == null ? "" : $", found {value}")}");
+        return value.Value;
+    }
+
+    // Exact value of an expression made of constants, null for anything else.
+    public static long? Fold(AstNode node)
+    {
+        switch (node)
+        {
+            case NumberNode n: return n.Value;
+            case InvertNode i: return ~Fold(i.Value);
+            case BinOpNode b when b.Op is "+" or "-" or "*" or "/" or "%" or "&" or "|" or "^" or "<<" or ">>":
+                if (Fold(b.Left) is not long x || Fold(b.Right) is not long y) return null;
+                if (b.Op is "/" or "%" && y == 0) throw new Exception("Division by zero");
+                if (b.Op is "<<" or ">>" && y < 0) throw new Exception("Negative shift");
+                if (b.Op is "<<" or ">>") y = Math.Min(y, 40);
+                long value = b.Op switch
+                {
+                    "+" => x + y, "-" => x - y, "*" => x * y, "/" => x / y, "%" => x % y,
+                    "&" => x & y, "|" => x | y, "^" => x ^ y, "<<" => x << (int)y, _ => x >> (int)y
+                };
+                if (value is < -65535 or > 65535) throw new Exception($"Constant {value} does not fit in 16 bits");
+                return value;
+            default: return null;
+        }
     }
 
     public ProgramNode ParseProgram()
     {
-        var tables = new List<TableNode>();
-        while (Peek().Text == "const")
-        {
-            Word("const");
-            Word("uint8_t");
-            string name = Word();
-            Expect(TokenType.LBracket);
-            // A full page is safe for every possible uint8_t subscript.
-            if (Next().Text != "256") throw new Exception("Tables must have 256 entries");
-            Expect(TokenType.RBracket);
-            Expect(TokenType.Equals);
-            Expect(TokenType.LBrace);
-            var data = new byte[256];
-            for (int i=0; i<data.Length; i++)
-            {
-                if (i>0) Expect(TokenType.Comma);
-                if (Peek().Type != TokenType.Number || ParseTerm() is not NumberNode n || n.Value is < 0 or > 255)
-                    throw new Exception($"Expected byte constant for {name}[{i}]");
-                data[i]=(byte)n.Value;
-            }
-            if (Peek().Type == TokenType.Comma) Next();
-            Expect(TokenType.RBrace);
-            Expect(TokenType.Semicolon);
-            tables.Add(new TableNode(name,data));
-        }
+        var globals = new List<GlobalNode>();
         var functions = new List<FunctionNode>();
         while (Peek().Type != TokenType.End)
         {
-            string type = Word(), name = Word();
-            if (name == "main" ? type != "int" : type is not ("void" or "uint8_t"))
-                throw new Exception($"Invalid return type {type} for {name}");
-            Expect(TokenType.LParen);
-            var parameters = new List<string>();
-            if (Peek().Text == "void") Next();
-            else if (Peek().Type != TokenType.RParen)
-            {
-                do
-                {
-                    Word("uint8_t");
-                    parameters.Add(Word());
-                    if (Peek().Type != TokenType.Comma) break;
-                    Next();
-                } while (true);
-            }
-            Expect(TokenType.RParen);
-            if (name == "main" && parameters.Count != 0)
-                throw new Exception("main takes no arguments");
-            functions.Add(new FunctionNode(name, type, parameters, Block()));
+            int line = Peek().Line;
+            bool constant = Accept("const");
+            if (!Is("uint8_t") && !Is("uint16_t") && !Is("int16_t") && !Is("void") && !Is("int"))
+                throw Error($"Unsupported type or statement outside a function: '{Peek().Text}'");
+            string type = Next().Text, name = Name();
+            if (Is("(") && !constant) functions.Add(Function(type, name, line));
+            else if (type is "void" or "int") throw Error($"Variable {name} must be uint8_t, uint16_t or int16_t");
+            else globals.Add(Global(name, type == "uint8_t" ? 1 : 2, type == "int16_t", constant, line));
         }
-        return new ProgramNode(tables, functions);
+        return new ProgramNode(globals, functions);
     }
 
-    private List<AstNode> Block()
+    GlobalNode Global(string name, int width, bool signed, bool constant, int line)
     {
-        Expect(TokenType.LBrace);
-        var body = new List<AstNode>();
-        while (Peek().Type != TokenType.RBrace)
+        int most = 0x6C00 / width;      // $0400..$6FFF
+        int size = 0;
+        bool open = false;
+        if (Accept("["))
         {
-            if (Peek().Type == TokenType.End) throw new Exception("Missing closing brace");
-            if (Peek().Text == "while")
-            {
-                Next();
-                Expect(TokenType.LParen);
-                var condition = ParseExpression();
-                Expect(TokenType.RParen);
-                body.Add(new WhileNode(condition, Block()));
-            }
-            else if (Peek().Text == "if")
-            {
-                Next();
-                Expect(TokenType.LParen);
-                var condition = ParseExpression();
-                Expect(TokenType.RParen);
-                var yes = Block();
-                var no = new List<AstNode>();
-                if (Peek().Text == "else")
-                {
-                    Next();
-                    no = Block();
-                }
-                body.Add(new IfNode(condition, yes, no));
-            }
-            else if (Peek().Text == "for")
-            {
-                Next();
-                Expect(TokenType.LParen);
-                Word("uint8_t");
-                string name = Word();
-                Expect(TokenType.Equals);
-                var start = ParseExpression();
-                Expect(TokenType.Semicolon);
-                Word(name);
-                Expect(TokenType.Less);
-                var limit = ParseExpression();
-                Expect(TokenType.Semicolon);
-                Word(name);
-                Expect(TokenType.Plus);
-                Expect(TokenType.Plus);
-                Expect(TokenType.RParen);
-                body.Add(new ForNode(name, start, limit, Block()));
-            }
-            else if (Peek().Text == "uint8_t")
-            {
-                Next();
-                var name = Word();
-                body.Add(new DeclarationNode(name));
-                if (Peek().Type == TokenType.Equals)
-                {
-                    Next();
-                    body.Add(new AssignNode(name, ParseExpression()));
-                }
-                Expect(TokenType.Semicolon);
-            }
-            else if (Peek().Type == TokenType.Identifier && tokens[pos+1].Type == TokenType.LParen)
-            {
-                body.Add(ParseTerm());
-                Expect(TokenType.Semicolon);
-            }
-            else body.Add(ParseStatement());
+            if (Is("]")) open = true;
+            else size = (int)Constant($"a size for {name}", 1, most);
+            Expect("]");
         }
-        Expect(TokenType.RBrace);
+        byte[]? data = null;
+        if (Accept("="))
+        {
+            var values = new List<long>();
+            void Value() => values.Add(Constant("a constant", signed ? -32768 : 0, signed ? 32767 : width == 1 ? 255 : 65535));
+            if (size == 0 && !open) Value();
+            else
+            {
+                Expect("{");
+                while (!Is("}"))
+                {
+                    Value();
+                    if (!Accept(",")) break;
+                }
+                Expect("}");
+                if (open) size = values.Count;
+                if (size < 1 || size > most || values.Count > size) throw Error($"Wrong number of values for {name}");
+            }
+            data = new byte[Math.Max(size, 1) * width];
+            for (int i = 0; i < values.Count; i++)
+            {
+                data[(i + 1) * width - 1] = (byte)values[i];
+                if (width == 2) data[i * 2] = (byte)(values[i] >> 8);
+            }
+        }
+        else if (constant || open) throw Error($"{name} needs initial values");
+        Expect(";");
+        return new GlobalNode(name, width, signed, size, data, constant, line);
+    }
+
+    FunctionNode Function(string type, string name, int line)
+    {
+        if (name == "main" ? type != "int" : type == "int")
+            throw Error($"Invalid return type {type} for {name}");
+        Expect("(");
+        var parameters = new List<ParameterNode>();
+        if (Is("void")) Next();
+        else if (!Is(")"))
+            do
+            {
+                if (!AcceptType(out int width, out bool signed)) throw Error($"Expected uint8_t, uint16_t or int16_t, found '{Peek().Text}'");
+                parameters.Add(new ParameterNode(Name(), width, signed));
+            } while (Accept(","));
+        Expect(")");
+        if (name == "main" && parameters.Count != 0) throw Error("main takes no arguments");
+        return new FunctionNode(name, type, parameters, Block(), line);
+    }
+
+    List<AstNode> Block()
+    {
+        Expect("{");
+        var body = new List<AstNode>();
+        while (!Is("}"))
+        {
+            if (Peek().Type == TokenType.End) throw Error("Missing closing brace");
+            Statement(body);
+        }
+        Next();
         return body;
     }
 
-    private AstNode ParseStatement()
+    AstNode Condition()
     {
-        if (Peek().Type == TokenType.Return)
-        {
-            Next();
-            var expr = Peek().Type == TokenType.Semicolon ? null : ParseExpression();
-            Expect(TokenType.Semicolon);
-            return new ReturnNode(expr);
-        }
-
-        string name = Word();
-        Expect(TokenType.Equals);
-        var value = ParseExpression();
-        Expect(TokenType.Semicolon);
-        return new AssignNode(name, value);
+        Expect("(");
+        var value = Expression();
+        Expect(")");
+        return value;
     }
 
-    private AstNode ParseExpression()
+    IfNode If()
     {
-        // C addition and subtraction bind more tightly than bitwise AND.
-        var left = ParseSum();
-        while (Peek().Type == TokenType.Ampersand)
+        var condition = Condition();
+        var yes = Block();
+        var no = new List<AstNode>();
+        if (Accept("else"))
         {
-            Next();
-            left = new BinOpNode(left, "&", ParseSum());
+            int line = Peek().Line;
+            if (Accept("if")) no.Add(At(If(), line));
+            else no = Block();
+        }
+        return new IfNode(condition, yes, no);
+    }
+
+    static T At<T>(T node, int line) where T : AstNode
+    {
+        node.Line = line;
+        return node;
+    }
+
+    void Statement(List<AstNode> body)
+    {
+        int line = Peek().Line;
+        void Add(AstNode node) => body.Add(At(node, line));
+        if (Accept("while")) Add(new LoopNode([], Condition(), null, Block()));
+        else if (Accept("if")) Add(If());
+        else if (Accept("for"))
+        {
+            Expect("(");
+            var init = new List<AstNode>();
+            if (!Is(";")) Simple(init);
+            Expect(";");
+            var condition = Is(";") ? new NumberNode(1) : Expression();
+            Expect(";");
+            var step = new List<AstNode>();
+            if (!Is(")"))
+            {
+                if (Is("uint8_t") || Is("uint16_t") || Is("int16_t")) throw Error("Declare the loop variable in the first part of for");
+                Simple(step);
+            }
+            Expect(")");
+            Add(new LoopNode(init, condition, step.FirstOrDefault(), Block()));
+        }
+        else
+        {
+            if (Accept("break")) Add(new BreakNode());
+            else if (Accept("continue")) Add(new ContinueNode());
+            else if (Accept("return")) Add(new ReturnNode(Is(";") ? null : Expression()));
+            else Simple(body);
+            Expect(";");
+        }
+    }
+
+    // Declaration, assignment, x++, x += y or a call, without the semicolon.
+    void Simple(List<AstNode> body)
+    {
+        int line = Peek().Line;
+        if (AcceptType(out int width, out bool signed))
+        {
+            string name = Name();
+            if (Is("[")) throw Error("Declare arrays outside functions");
+            body.Add(At(new DeclarationNode(name, width, signed), line));
+            if (Accept("=")) body.Add(At(new AssignNode(At(new VarNode(name), line), Expression()), line));
+            return;
+        }
+        if (Peek().Type == TokenType.Identifier && Peek(1).Text == "(" && !Reserved.Contains(Peek().Text))
+        {
+            body.Add(At(Term(), line));
+            return;
+        }
+        string target = Name();
+        AstNode place = new VarNode(target);
+        if (Accept("["))
+        {
+            place = new IndexNode(target, Expression());
+            Expect("]");
+        }
+        At(place, line);
+        AstNode value;
+        if (Accept("=")) value = Expression();
+        else if (Accept("++")) value = new BinOpNode(place, "+", new NumberNode(1));
+        else if (Accept("--")) value = new BinOpNode(place, "-", new NumberNode(1));
+        else if (Peek().Type == TokenType.Symbol && Peek().Text is "+=" or "-=" or "*=" or "/=" or "%=" or "&=" or "|=" or "^=" or "<<=" or ">>=")
+            value = new BinOpNode(place, Next().Text[..^1], Expression());
+        else throw Error($"Expected an assignment, found '{Peek().Text}'");
+        body.Add(At(new AssignNode(place, value), line));
+    }
+
+    // C precedence, loosest first.
+    static readonly string[][] Levels =
+        [["||"], ["&&"], ["|"], ["^"], ["&"], ["==", "!="], ["<", ">", "<=", ">="], ["<<", ">>"], ["+", "-"], ["*", "/", "%"]];
+
+    AstNode Expression(int level = 0)
+    {
+        if (level == Levels.Length) return Term();
+        var left = Expression(level + 1);
+        while (Peek().Type == TokenType.Symbol && Levels[level].Contains(Peek().Text))
+        {
+            int line = Peek().Line;
+            string op = Next().Text;
+            left = At(new BinOpNode(left, op, Expression(level + 1)), line);
         }
         return left;
     }
 
-    private AstNode ParseSum()
+    AstNode Term()
     {
-        var left = ParseTerm();
-
-        while (Peek().Type == TokenType.Plus ||
-               Peek().Type == TokenType.Minus)
+        int line = Peek().Line;
+        if (Accept("!")) return At(new NotNode(Term()), line);
+        if (Accept("-")) return At(new BinOpNode(new NumberNode(0), "-", Term()), line);
+        if (Accept("~")) return At(new InvertNode(Term()), line);
+        if (Accept("("))
         {
-            var op = Next().Text;
-            var right = ParseTerm();
-            left = new BinOpNode(left, op, right);
-        }
-
-        return left;
-    }
-
-    private AstNode ParseTerm()
-    {
-        var t = Next();
-        if (t.Type == TokenType.String) return new StringNode(t.Text);
-        if (t.Type == TokenType.LParen)
-        {
-            var value = ParseExpression();
-            Expect(TokenType.RParen);
+            if (AcceptType(out int width, out bool signed))
+            {
+                Expect(")");
+                return At(new CastNode(width, signed, Term()), line);
+            }
+            var value = Expression();
+            Expect(")");
             return value;
         }
-
-        if (t.Type == TokenType.Number)
+        if (Peek().Type == TokenType.String) return At(new StringNode(Next().Text), line);
+        if (Peek().Type == TokenType.Number)
         {
-            string txt = t.Text;
-            if (txt.StartsWith("0x") || txt.StartsWith("0X"))
-                return new NumberNode(Convert.ToInt32(txt.Substring(2), 16));
-            return new NumberNode(int.Parse(txt));
+            if (int.Parse(Peek().Text) > 65535) throw Error($"Expected a constant from 0 to 65535, found '{Peek().Text}'");
+            return At(new NumberNode(int.Parse(Next().Text)), line);
         }
-
-        if (t.Type == TokenType.Identifier)
+        string name = Name();
+        if (Accept("["))
         {
-            if (Peek().Type == TokenType.LBracket)
-            {
-                Next();
-                var index = ParseExpression();
-                Expect(TokenType.RBracket);
-                return new IndexNode(t.Text,index);
-            }
-            // function call?
-            if (Peek().Type == TokenType.LParen)
-            {
-                Next(); // consume '('
-                var args = new List<AstNode>();
-                if (Peek().Type != TokenType.RParen)
-                {
-                    args.Add(ParseExpression());
-                    while (Peek().Type == TokenType.Comma)
-                    {
-                        Next();
-                        args.Add(ParseExpression());
-                    }
-                }
-                Expect(TokenType.RParen);
-                return new CallNode(t.Text, args);
-            }
-
-            return new VarNode(t.Text);
+            var index = Expression();
+            Expect("]");
+            return At(new IndexNode(name, index), line);
         }
-
-        throw new Exception("Bad expression");
-    }
-
-    private void Expect(TokenType type)
-    {
-        if (Peek().Type != type)
-            throw new Exception("Expected " + type);
-        Next();
+        if (!Accept("(")) return At(new VarNode(name), line);
+        var args = new List<AstNode>();
+        if (!Is(")"))
+            do args.Add(Expression()); while (Accept(","));
+        Expect(")");
+        return At(new CallNode(name, args), line);
     }
 }
+

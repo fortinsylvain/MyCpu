@@ -6,7 +6,8 @@
                 ;                 assembler instructions of MyCPU.
                 ; Memory map of the computer
                 ; 0x0000 - 0x7FFF Total RAM space
-                ; 0x00A0 - 0x00FF Stack
+                ; 0x0100 - 0x01FF Stack
+                ; 0x0200 - 0x02FF CPU registers
                 ; 0x7800 - 0x7BFF LED_PORT 
                 ; 0x7C00 - 0x7FFF LCD
                 ; 0x8000 - 0xFFFF EEPROM for application program
@@ -51,26 +52,26 @@
                 ?l0      EQU 0x000C  ; ?b3,?b2,?b1,?b0
 
                 ; RAM Reserved location
-                TEMP0    EQU 0x1FEC  ; TEMP0
-                TEMP1    EQU 0x1FED  ; TEMP1
-                TEMP2    EQU 0x1FEE  ; TEMP2
-                TEMP3    EQU 0x1FEF  ; TEMP3
-                SP       EQU 0x1FF0  ; SP      Stack Pointer 8 bit
-                JSH      EQU 0x1FF1  ; JSH     Temporary storage for JSR MSB address
-                JSL      EQU 0x1FF2  ; JSL          "       "     "   "  LSB    "
-                XH       EQU 0x1FF3  ; X MSB   X Register MSB
-                XL       EQU 0x1FF4  ; X LSB   X Register LSB
-                EQUAL    EQU 0x1FFA  ; E       bit<0> Equal Status bit
-                CARRY    EQU 0x1FFB  ; C       bit<0> Carry Status bit
-                REG_A    EQU 0x1FFC  ; A       A Register
-                IPH      EQU 0x1FFE  ; IPH	    Instruction Pointer MSB
-                IPL      EQU 0x1FFF  ; IPL          "         "    LSB
+                TEMP0    EQU 0x02EC  ; TEMP0
+                TEMP1    EQU 0x02ED  ; TEMP1
+                TEMP2    EQU 0x02EE  ; TEMP2
+                TEMP3    EQU 0x02EF  ; TEMP3
+                SP       EQU 0x02F0  ; SP      Stack Pointer 8 bit
+                JSH      EQU 0x02F1  ; JSH     Temporary storage for JSR MSB address
+                JSL      EQU 0x02F2  ; JSL          "       "     "   "  LSB    "
+                XH       EQU 0x02F3  ; X MSB   X Register MSB
+                XL       EQU 0x02F4  ; X LSB   X Register LSB
+                EQUAL    EQU 0x02FA  ; E       bit<0> Equal Status bit
+                CARRY    EQU 0x02FB  ; C       bit<0> Carry Status bit
+                REG_A    EQU 0x02FC  ; A       A Register
+                IPH      EQU 0x02FE  ; IPH	    Instruction Pointer MSB
+                IPL      EQU 0x02FF  ; IPL          "         "    LSB
 
                 ; Diagnostic program variable
-                DIAGLOOPCOUNTER_MSB EQU 0x01E0  ; MSB of loop counter for diagnostics
-                DIAGLOOPCOUNTER_LSB EQU 0x01E1  ; LSB
-                DIAGTST_MSB         EQU 0x01E2  ; MSB of test variable
-                DIAGTST_LSB         EQU 0x01E3  ; LSB 
+                DIAGLOOPCOUNTER_MSB EQU 0x03E0  ; MSB of loop counter for diagnostics
+                DIAGLOOPCOUNTER_LSB EQU 0x03E1  ; LSB
+                DIAGTST_MSB         EQU 0x03E2  ; MSB of test variable
+                DIAGTST_LSB         EQU 0x03E3  ; LSB 
                 DIAGTST2_MSB        EQU 0x1EFF  ; MSB of test variable2
                 DIAGTST2_LSB        EQU 0x1F00  ; LSB 
 
@@ -88,8 +89,8 @@
                 ; Diagnostic program start
                          ORG/0x8000  ; EEPROM Start of the diagnostic program
 8000 26         START    CLRA        ; Initialize diagnostic loop counter
-8001 31 01 E0            STA DIAGLOOPCOUNTER_MSB
-8004 31 01 E1            STA DIAGLOOPCOUNTER_LSB
+8001 31 03 E0            STA DIAGLOOPCOUNTER_MSB
+8004 31 03 E1            STA DIAGLOOPCOUNTER_LSB
 8007 26         LOOPDIAG CLRA        ; Clear LED
 8008 19                  NOTA
 8009 31 78 00            STA LEDPORT ; Output to LED port         
@@ -100,18 +101,18 @@
 800E 19                  NOTA
 800F 31 78 00            STA LEDPORT ; Output to LED port
 8012 26                  CLRA 
-8013 31 1F FB            STA CARRY   ; Write 0 to carry bit <0>
-8016 2A 1F FB            LDA CARRY   ; Read Carry Status
+8013 31 02 FB            STA CARRY   ; Write 0 to carry bit <0>
+8016 2A 02 FB            LDA CARRY   ; Read Carry Status
 8019 21 00               TEQA #0x00
 801B 2B FF B0            JNE FAIL
 801E 30 01               LDA #0x01
-8020 31 1F FB            STA CARRY   ; Write 1 to carry bit <0>
-8023 2A 1F FB            LDA CARRY   ; Read Carry Status
+8020 31 02 FB            STA CARRY   ; Write 1 to carry bit <0>
+8023 2A 02 FB            LDA CARRY   ; Read Carry Status
 8026 21 01               TEQA #0x01
 8028 2B FF B0            JNE FAIL
 802B 26                  CLRA
-802C 31 1F FB            STA CARRY   ; Write 0 to carry bit <0>
-802F 2A 1F FB            LDA CARRY   ; Read Carry Status
+802C 31 02 FB            STA CARRY   ; Write 0 to carry bit <0>
+802F 2A 02 FB            LDA CARRY   ; Read Carry Status
 8032 21 00               TEQA #0x00
 8034 2B FF B0            JNE FAIL
                          ; --------------------------------------------------------------------
@@ -121,18 +122,18 @@
 8039 19                  NOTA
 803A 31 78 00            STA LEDPORT ; Output to LED port
 803D 26                  CLRA
-803E 31 1F FA            STA EQUAL   ; Write 0 to Equal Status bit <0>
-8041 2A 1F FA            LDA EQUAL   ; Read Equal Status
+803E 31 02 FA            STA EQUAL   ; Write 0 to Equal Status bit <0>
+8041 2A 02 FA            LDA EQUAL   ; Read Equal Status
 8044 21 00               TEQA #0x00
 8046 2B FF B0            JNE FAIL
 8049 30 01               LDA #0x01
-804B 31 1F FA            STA EQUAL   ; Write 1 to Equal Status bit <0>
-804E 2A 1F FA            LDA EQUAL   ; Read Equal Status
+804B 31 02 FA            STA EQUAL   ; Write 1 to Equal Status bit <0>
+804E 2A 02 FA            LDA EQUAL   ; Read Equal Status
 8051 21 01               TEQA #0x01
 8053 2B FF B0            JNE FAIL
 8056 26                  CLRA
-8057 31 1F FA            STA EQUAL   ; Write 0 to Equal Status bit <0>
-805A 2A 1F FA            LDA EQUAL   ; Read Equal Status
+8057 31 02 FA            STA EQUAL   ; Write 0 to Equal Status bit <0>
+805A 2A 02 FA            LDA EQUAL   ; Read Equal Status
 805D 21 00               TEQA #0x00
 805F 2B FF B0            JNE FAIL
 
@@ -194,32 +195,32 @@
 80B2 21 0D               TEQA #0x0D
 80B4 2B FF B0            JNE FAIL
 80B7 26                  CLRA   ; Test Carry unchanged
-80B8 31 1F FB            STA CARRY   ; Clear Carry 
+80B8 31 02 FB            STA CARRY   ; Clear Carry 
 80BB 30 FF               LDA #0xFF
 80BD 03                  INCA
-80BE 2A 1F FB            LDA CARRY   ; Read Carry bit <0>
+80BE 2A 02 FB            LDA CARRY   ; Read Carry bit <0>
 80C1 21 00               TEQA #0x00  ; Expecting C=0 and <7:1> = 0
 80C3 2B FF B0            JNE FAIL
 80C6 30 01               LDA #0x01   ; Set Carry 
-80C8 31 1F FB            STA CARRY   
+80C8 31 02 FB            STA CARRY   
 80CB 30 EB               LDA #0xEB
 80CD 03                  INCA
-80CE 2A 1F FB            LDA CARRY   ; Read Carry bit <0>
+80CE 2A 02 FB            LDA CARRY   ; Read Carry bit <0>
 80D1 21 01               TEQA #0x01  ; Expecting C=1 and <7:1> = 0
 80D3 2B FF B0            JNE FAIL
 80D6 30 FE               LDA #0xFE   ; Test Equal (Set when result is 0)
 80D8 03                  INCA
-80D9 2A 1F FA            LDA EQUAL   ; Read Equal status
+80D9 2A 02 FA            LDA EQUAL   ; Read Equal status
 80DC 21 00               TEQA #0x00  ; Expecting E=0 and <7:1> = 0
 80DE 2B FF B0            JNE FAIL
 80E1 30 FF               LDA #0xFF
 80E3 03                  INCA
-80E4 2A 1F FA            LDA EQUAL   ; Read Equal status
+80E4 2A 02 FA            LDA EQUAL   ; Read Equal status
 80E7 21 01               TEQA #0x01  ; Expecting E=1 and <7:1> = 0
 80E9 2B FF B0            JNE FAIL
 80EC 26                  CLRA
 80ED 03                  INCA
-80EE 2A 1F FA            LDA EQUAL
+80EE 2A 02 FA            LDA EQUAL
 80F1 21 00               TEQA #0x00  ; Expecting E=0 and <7:1> = 0
 80F3 2B FF B0            JNE FAIL
                          ; --------------------------------------------------------------------
@@ -229,32 +230,32 @@
 80F8 19                  NOTA
 80F9 31 78 00            STA LEDPORT ; Output to LED port
 80FC 04 12 34            LDX #0x1234
-80FF 2A 1F F3            LDA XH      ; Read Reg X MSB into A
+80FF 2A 02 F3            LDA XH      ; Read Reg X MSB into A
 8102 21 12               TEQA #0x12
 8104 2B FF B0            JNE FAIL
-8107 2A 1F F4            LDA XL      ; Read Reg X LSB into A
+8107 2A 02 F4            LDA XL      ; Read Reg X LSB into A
 810A 21 34               TEQA #0x34
 810C 2B FF B0            JNE FAIL
 810F 04 AB CD            LDX #0xABCD
-8112 2A 1F F3            LDA XH      ; Read Reg X MSB into A
+8112 2A 02 F3            LDA XH      ; Read Reg X MSB into A
 8115 21 AB               TEQA #0xAB
 8117 2B FF B0            JNE FAIL
-811A 2A 1F F4            LDA XL      ; Read Reg X LSB into A
+811A 2A 02 F4            LDA XL      ; Read Reg X LSB into A
 811D 21 CD               TEQA #0xCD
 811F 2B FF B0            JNE FAIL
                          ; Test using symbolic
 8122 04 00 0F            LDX #?b0    ; ?b0      EQU 0x000F
-8125 2A 1F F3            LDA XH      ; Read Reg X MSB into A
+8125 2A 02 F3            LDA XH      ; Read Reg X MSB into A
 8128 21 00               TEQA #0x00
 812A 2B FF B0            JNE FAIL
-812D 2A 1F F4            LDA XL      ; Read Reg X LSB into A
+812D 2A 02 F4            LDA XL      ; Read Reg X LSB into A
 8130 21 0F               TEQA #0x0F
 8132 2B FF B0            JNE FAIL
-8135 04 1F F0            LDX #SP     ; SP       EQU 0x1FF0
-8138 2A 1F F3            LDA XH      ; Read Reg X MSB into A
-813B 21 1F               TEQA #0x1F
+8135 04 02 F0            LDX #SP     ; SP       EQU 0x02F0
+8138 2A 02 F3            LDA XH      ; Read Reg X MSB into A
+813B 21 02               TEQA #0x02
 813D 2B FF B0            JNE FAIL
-8140 2A 1F F4            LDA XL      ; Read Reg X LSB into A
+8140 2A 02 F4            LDA XL      ; Read Reg X LSB into A
 8143 21 F0               TEQA #0xF0
 8145 2B FF B0            JNE FAIL
                          ; --------------------------------------------------------------------
@@ -265,51 +266,51 @@
 814B 31 78 00            STA LEDPORT ; Output to LED port
 814E 04 00 00            LDX #0x0000 ; Clear X register
 8151 05                  INCX        ; Increment X
-8152 2A 1F F4            LDA XL      ; Read Reg X LSB into A
+8152 2A 02 F4            LDA XL      ; Read Reg X LSB into A
 8155 21 01               TEQA #0x01
 8157 2B FF B0            JNE FAIL
-815A 2A 1F F3            LDA XH      ; Read Reg X MSB into A
+815A 2A 02 F3            LDA XH      ; Read Reg X MSB into A
 815D 21 00               TEQA #0x00
 815F 2B FF B0            JNE FAIL
 8162 05                  INCX
-8163 2A 1F F4            LDA XL      ; Read Reg X LSB into A
+8163 2A 02 F4            LDA XL      ; Read Reg X LSB into A
 8166 21 02               TEQA #0x02
 8168 2B FF B0            JNE FAIL
-816B 2A 1F F3            LDA XH      ; Read Reg X MSB into A
+816B 2A 02 F3            LDA XH      ; Read Reg X MSB into A
 816E 21 00               TEQA #0x00
 8170 2B FF B0            JNE FAIL
 
 8173 04 00 FF            LDX #0x00FF ; Test a carry set
 8176 05                  INCX        ; Increment X
-8177 2A 1F F4            LDA XL      ; Read Reg X LSB into A
+8177 2A 02 F4            LDA XL      ; Read Reg X LSB into A
 817A 21 00               TEQA #0x00
 817C 2B FF B0            JNE FAIL
-817F 2A 1F F3            LDA XH      ; Read Reg X MSB into A
+817F 2A 02 F3            LDA XH      ; Read Reg X MSB into A
 8182 21 01               TEQA #0x01
 8184 2B FF B0            JNE FAIL
 8187 05                  INCX        ; Increment X
-8188 2A 1F F4            LDA XL      ; Read Reg X LSB into A
+8188 2A 02 F4            LDA XL      ; Read Reg X LSB into A
 818B 21 01               TEQA #0x01
 818D 2B FF B0            JNE FAIL
-8190 2A 1F F3            LDA XH      ; Read Reg X MSB into A
+8190 2A 02 F3            LDA XH      ; Read Reg X MSB into A
 8193 21 01               TEQA #0x01
 8195 2B FF B0            JNE FAIL
 
 8198 04 1E FF            LDX #0x1EFF
 819B 05                  INCX        ; Increment X
-819C 2A 1F F4            LDA XL      ; Read Reg X LSB into A
+819C 2A 02 F4            LDA XL      ; Read Reg X LSB into A
 819F 21 00               TEQA #0x00
 81A1 2B FF B0            JNE FAIL
-81A4 2A 1F F3            LDA XH      ; Read Reg X MSB into A
+81A4 2A 02 F3            LDA XH      ; Read Reg X MSB into A
 81A7 21 1F               TEQA #0x1F
 81A9 2B FF B0            JNE FAIL
 
 81AC 04 FF FF            LDX #0xFFFF
 81AF 05                  INCX        ; Increment X
-81B0 2A 1F F4            LDA XL      ; Read Reg X LSB into A
+81B0 2A 02 F4            LDA XL      ; Read Reg X LSB into A
 81B3 21 00               TEQA #0x00
 81B5 2B FF B0            JNE FAIL
-81B8 2A 1F F3            LDA XH      ; Read Reg X MSB into A
+81B8 2A 02 F3            LDA XH      ; Read Reg X MSB into A
 81BB 21 00               TEQA #0x00
 81BD 2B FF B0            JNE FAIL
 
@@ -363,26 +364,26 @@
 81EF 19                  NOTA
 81F0 31 78 00            STA LEDPORT ; Output to LED port
 81F3 30 55               LDA #0x55   ; Store some value in RAM
-81F5 31 01 00            STA 0x0100
+81F5 31 03 00            STA 0x0300
 81F8 30 AA               LDA #0xAA
-81FA 31 01 01            STA 0x0101
+81FA 31 03 01            STA 0x0301
 81FD 30 DE               LDA #0xDE
-81FF 31 01 F0            STA 0x01F0
+81FF 31 03 F0            STA 0x03F0
 8202 30 CA               LDA #0xCA
-8204 31 01 FF            STA 0x01FF
-8207 04 01 00            LDX #0x0100 ; Verify each locations
+8204 31 03 FF            STA 0x03FF
+8207 04 03 00            LDX #0x0300 ; Verify each locations
 820A 0A                  LDA (X)
 820B 21 55               TEQA #0x55
 820D 2B FF B0            JNE FAIL    ; Jump if result not good
-8210 04 01 01            LDX #0x0101
+8210 04 03 01            LDX #0x0301
 8213 0A                  LDA (X)
 8214 21 AA               TEQA #0xAA
 8216 2B FF B0            JNE FAIL
-8219 04 01 F0            LDX #0x01F0
+8219 04 03 F0            LDX #0x03F0
 821C 0A                  LDA (X)
 821D 21 DE               TEQA #0xDE
 821F 2B FF B0            JNE FAIL
-8222 04 01 FF            LDX #0x01FF
+8222 04 03 FF            LDX #0x03FF
 8225 0A                  LDA (X)
 8226 21 CA               TEQA #0xCA
 8228 2B FF B0            JNE FAIL
@@ -695,7 +696,7 @@
 8370 0D                  SRLA
 8371 21 52               TEQA #0x52
 8373 2B FF B0            JNE FAIL    ; Jump if result not good
-8376 2A 1F FB            LDA CARRY   ; Read the Carry Status
+8376 2A 02 FB            LDA CARRY   ; Read the Carry Status
 8379 21 01               TEQA #0x01  ; The Carry Status bit is expected to be '1' with <7:1> set to '0'
 837B 2B FF B0            JNE FAIL    ; Error if different
 837E 30 A5               LDA #0xA5
@@ -703,7 +704,7 @@
 8381 0D                  SRLA
 8382 21 29               TEQA #0x29
 8384 2B FF B0            JNE FAIL    ; Jump if result not good
-8387 2A 1F FB            LDA CARRY   ; Read the Carry Status
+8387 2A 02 FB            LDA CARRY   ; Read the Carry Status
 838A 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 838C 2B FF B0            JNE FAIL    ; Error if different
 838F 30 A5               LDA #0xA5
@@ -712,7 +713,7 @@
 8393 0D                  SRLA
 8394 21 14               TEQA #0x14
 8396 2B FF B0            JNE FAIL    ; Jump if result not good
-8399 2A 1F FB            LDA CARRY   ; Read the Carry Status
+8399 2A 02 FB            LDA CARRY   ; Read the Carry Status
 839C 21 01               TEQA #0x01  ; The Carry Status bit is expected to be '1' with <7:1> set to '0'
 839E 2B FF B0            JNE FAIL    ; Error if different
 83A1 30 A5               LDA #0xA5
@@ -722,7 +723,7 @@
 83A6 0D                  SRLA
 83A7 21 0A               TEQA #0x0A
 83A9 2B FF B0            JNE FAIL    ; Jump if result not good
-83AC 2A 1F FB            LDA CARRY   ; Read the Carry Status
+83AC 2A 02 FB            LDA CARRY   ; Read the Carry Status
 83AF 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 83B1 2B FF B0            JNE FAIL    ; Error if different
 83B4 30 A5               LDA #0xA5
@@ -733,7 +734,7 @@
 83BA 0D                  SRLA
 83BB 21 05               TEQA #0x05
 83BD 2B FF B0            JNE FAIL    ; Jump if result not good
-83C0 2A 1F FB            LDA CARRY   ; Read the Carry Status
+83C0 2A 02 FB            LDA CARRY   ; Read the Carry Status
 83C3 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 83C5 2B FF B0            JNE FAIL    ; Error if different
 83C8 30 A5               LDA #0xA5
@@ -745,7 +746,7 @@
 83CF 0D                  SRLA
 83D0 21 02               TEQA #0x02
 83D2 2B FF B0            JNE FAIL    ; Jump if result not good
-83D5 2A 1F FB            LDA CARRY   ; Read the Carry Status
+83D5 2A 02 FB            LDA CARRY   ; Read the Carry Status
 83D8 21 01               TEQA #0x01  ; The Carry Status bit is expected to be '1' with <7:1> set to '0'
 83DA 2B FF B0            JNE FAIL    ; Error if different
 83DD 30 A5               LDA #0xA5
@@ -758,7 +759,7 @@
 83E5 0D                  SRLA
 83E6 21 01               TEQA #0x01
 83E8 2B FF B0            JNE FAIL    ; Jump if result not good
-83EB 2A 1F FB            LDA CARRY   ; Read the Carry Status
+83EB 2A 02 FB            LDA CARRY   ; Read the Carry Status
 83EE 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 83F0 2B FF B0            JNE FAIL    ; Error if different
 83F3 30 A5               LDA #0xA5
@@ -772,7 +773,7 @@
 83FC 0D                  SRLA
 83FD 21 00               TEQA #0x00
 83FF 2B FF B0            JNE FAIL    ; Jump if result not good
-8402 2A 1F FB            LDA CARRY   ; Read the Carry Status
+8402 2A 02 FB            LDA CARRY   ; Read the Carry Status
 8405 21 01               TEQA #0x01  ; The Carry Status bit is expected to be '1' with <7:1> set to '0'
 8407 2B FF B0            JNE FAIL    ; Error if different
 840A 30 A5               LDA #0xA5
@@ -787,7 +788,7 @@
 8414 0D                  SRLA
 8415 21 00               TEQA #0x00
 8417 2B FF B0            JNE FAIL    ; Jump if result not good
-841A 2A 1F FB            LDA CARRY   ; Read the Carry Status
+841A 2A 02 FB            LDA CARRY   ; Read the Carry Status
 841D 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 841F 2B FF B0            JNE FAIL    ; Error if different
                          ; --------------------------------------------------------------------
@@ -802,7 +803,7 @@
 842A 0E                  SLLA
 842B 21 4A               TEQA #0x4A
 842D 2B FF B0            JNE FAIL    ; Jump if result not good
-8430 2A 1F FB            LDA CARRY   ; Read the Carry Status
+8430 2A 02 FB            LDA CARRY   ; Read the Carry Status
 8433 21 01               TEQA #0x01  ; The Carry Status bit is expected to be '1' with <7:1> set to '0'
 8435 2B FF B0            JNE FAIL    ; Error if different
 8438 30 A5               LDA #0xA5
@@ -810,7 +811,7 @@
 843B 0E                  SLLA
 843C 21 94               TEQA #0x94
 843E 2B FF B0            JNE FAIL    ; Jump if result not good
-8441 2A 1F FB            LDA CARRY   ; Read the Carry Status
+8441 2A 02 FB            LDA CARRY   ; Read the Carry Status
 8444 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 8446 2B FF B0            JNE FAIL    ; Error if different
 8449 30 A5               LDA #0xA5
@@ -819,7 +820,7 @@
 844D 0E                  SLLA
 844E 21 28               TEQA #0x28
 8450 2B FF B0            JNE FAIL    ; Jump if result not good
-8453 2A 1F FB            LDA CARRY   ; Read the Carry Status
+8453 2A 02 FB            LDA CARRY   ; Read the Carry Status
 8456 21 01               TEQA #0x01  ; The Carry Status bit is expected to be '1' with <7:1> set to '0'
 8458 2B FF B0            JNE FAIL    ; Error if different
 845B 30 A5               LDA #0xA5
@@ -829,7 +830,7 @@
 8460 0E                  SLLA
 8461 21 50               TEQA #0x50
 8463 2B FF B0            JNE FAIL    ; Jump if result not good
-8466 2A 1F FB            LDA CARRY   ; Read the Carry Status
+8466 2A 02 FB            LDA CARRY   ; Read the Carry Status
 8469 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 846B 2B FF B0            JNE FAIL    ; Error if different
 846E 30 A5               LDA #0xA5
@@ -840,7 +841,7 @@
 8474 0E                  SLLA
 8475 21 A0               TEQA #0xA0
 8477 2B FF B0            JNE FAIL    ; Jump if result not good
-847A 2A 1F FB            LDA CARRY   ; Read the Carry Status
+847A 2A 02 FB            LDA CARRY   ; Read the Carry Status
 847D 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 847F 2B FF B0            JNE FAIL    ; Error if different
 8482 30 A5               LDA #0xA5
@@ -852,7 +853,7 @@
 8489 0E                  SLAA
 848A 21 40               TEQA #0x40
 848C 2B FF B0            JNE FAIL    ; Jump if result not good
-848F 2A 1F FB            LDA CARRY   ; Read the Carry Status
+848F 2A 02 FB            LDA CARRY   ; Read the Carry Status
 8492 21 01               TEQA #0x01  ; The Carry Status bit is expected to be '1' with <7:1> set to '0'
 8494 2B FF B0            JNE FAIL    ; Error if different
 8497 30 A5               LDA #0xA5
@@ -865,7 +866,7 @@
 849F 0E                  SLAA
 84A0 21 80               TEQA #0x80
 84A2 2B FF B0            JNE FAIL    ; Jump if result not good
-84A5 2A 1F FB            LDA CARRY   ; Read the Carry Status
+84A5 2A 02 FB            LDA CARRY   ; Read the Carry Status
 84A8 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 84AA 2B FF B0            JNE FAIL    ; Error if different
 84AD 30 A5               LDA #0xA5
@@ -879,7 +880,7 @@
 84B6 0E                  SLAA
 84B7 21 00               TEQA #0x00
 84B9 2B FF B0            JNE FAIL    ; Jump if result not good
-84BC 2A 1F FB            LDA CARRY   ; Read the Carry Status
+84BC 2A 02 FB            LDA CARRY   ; Read the Carry Status
 84BF 21 01               TEQA #0x01  ; The Carry Status bit is expected to be '1' with <7:1> set to '0'
 84C1 2B FF B0            JNE FAIL    ; Error if different
 84C4 30 A5               LDA #0xA5
@@ -894,7 +895,7 @@
 84CE 0E                  SLAA
 84CF 21 00               TEQA #0x00
 84D1 2B FF B0            JNE FAIL    ; Jump if result not good
-84D4 2A 1F FB            LDA CARRY   ; Read the Carry Status
+84D4 2A 02 FB            LDA CARRY   ; Read the Carry Status
 84D7 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 84D9 2B FF B0            JNE FAIL    ; Error if different
                          ; --------------------------------------------------------------------
@@ -905,11 +906,11 @@
 84DE 19                  NOTA
 84DF 31 78 00            STA LEDPORT ; Output to LED port
 84E2 26                  CLRA   ; Clear carry
-84E3 31 1F FB            STA CARRY
+84E3 31 02 FB            STA CARRY
 84E6 0F 03               JRNC TST0F_0
 84E8 32 FF B0            JMP FAIL
 84EB 30 01      TST0F_0  LDA #0x01   ; Set carry
-84ED 31 1F FB            STA CARRY
+84ED 31 02 FB            STA CARRY
 84F0 0F 03               JRNC TST0F_1
 84F2 32 84 F8            JMP TST0F_2
 84F5 32 FF B0   TST0F_1  JMP FAIL
@@ -922,14 +923,14 @@
 84FB 19                  NOTA
 84FC 31 78 00            STA LEDPORT ; Output to LED port
 84FF 26                  CLRA        ; Clear Carry
-8500 31 1F FB            STA CARRY
+8500 31 02 FB            STA CARRY
 8503 10                  RRCA
 8504 21 00               TEQA #0x00
 8506 2B FF B0            JNE FAIL
 8509 26                  CLRA        ; Clear Carry
-850A 31 1F FB            STA CARRY
+850A 31 02 FB            STA CARRY
 850D 10                  RRCA
-850E 2A 1F FB            LDA CARRY
+850E 2A 02 FB            LDA CARRY
 8511 21 00               TEQA #0x00
 8513 2B FF B0            JNE FAIL
 8516 30 AA               LDA #0xAA   ; Test shifting
@@ -938,17 +939,17 @@
 851B 2B FF B0            JNE FAIL
 851E 30 01               LDA #0x01   ; Test transfer of bit <0> to carry
 8520 10                  RRCA
-8521 2A 1F FB            LDA CARRY
+8521 2A 02 FB            LDA CARRY
 8524 21 01               TEQA #0x01
 8526 2B FF B0            JNE FAIL
 8529 26                  CLRA        ; Test A become 0 after shifting when carry is 0
-852A 31 1F FB            STA CARRY   ; insure carry is clear
+852A 31 02 FB            STA CARRY   ; insure carry is clear
 852D 30 01               LDA #0x01   ; set bit <0> to '1'
 852F 10                  RRCA
 8530 21 00               TEQA #0x00
 8532 2B FF B0            JNE FAIL
 8535 26                  CLRA        ; Test bit <0> goes to bit <7> after 2 RRCA
-8536 31 1F FB            STA CARRY   ; insure carry is clear
+8536 31 02 FB            STA CARRY   ; insure carry is clear
 8539 30 01               LDA #0x01
 853B 10                  RRCA
 853C 10                  RRCA
@@ -988,13 +989,13 @@
 857A 19                  NOTA
 857B 31 78 00            STA LEDPORT ; Output to LED port
 857E 30 01               LDA #0x01   ; Set carry flag to 1
-8580 31 1F FB            STA CARRY
+8580 31 02 FB            STA CARRY
 8583 11                  RCF         ; Reset Carry Flag 
-8584 2A 1F FB            LDA CARRY   ; Check carry is now cleared
+8584 2A 02 FB            LDA CARRY   ; Check carry is now cleared
 8587 21 00               TEQA #0x00
 8589 2B FF B0            JNE FAIL
 858C 11                  RCF         ; Do again a Reset Carry Flag 
-858D 2A 1F FB            LDA CARRY   ; Check carry is still cleared
+858D 2A 02 FB            LDA CARRY   ; Check carry is still cleared
 8590 21 00               TEQA #0x00
 8592 2B FF B0            JNE FAIL
 8595 30 A5               LDA #0xA5   ; Check register A is not affected by a Reset Carry Flag
@@ -1008,13 +1009,13 @@
 859F 19                  NOTA
 85A0 31 78 00            STA LEDPORT ; Output to LED port
 85A3 26                  CLRA        ; Clear carry flag
-85A4 31 1F FB            STA CARRY
+85A4 31 02 FB            STA CARRY
 85A7 12                  SCF         ; Set Carry Flag 
-85A8 2A 1F FB            LDA CARRY   ; Check carry is set
+85A8 2A 02 FB            LDA CARRY   ; Check carry is set
 85AB 21 01               TEQA #0x01
 85AD 2B FF B0            JNE FAIL
 85B0 12                  SCF         ; Set Carry Flag again
-85B1 2A 1F FB            LDA CARRY   ; Check carry is still set
+85B1 2A 02 FB            LDA CARRY   ; Check carry is still set
 85B4 21 01               TEQA #0x01
 85B6 2B FF B0            JNE FAIL
 85B9 30 BE               LDA #0xBE   ; Check register A is not affected by a Set Carry Flag
@@ -1029,61 +1030,61 @@
 85C4 31 78 00            STA LEDPORT ; Output to LED port
 85C7 04 FF FF            LDX #0xFFFF
 85CA 13                  DECXL
-85CB 2A 1F F3            LDA XH
+85CB 2A 02 F3            LDA XH
 85CE 21 FF               TEQA #0xFF
 85D0 2B FF B0            JNE FAIL
-85D3 2A 1F F4            LDA XL
+85D3 2A 02 F4            LDA XL
 85D6 21 FE               TEQA #0xFE
 85D8 2B FF B0            JNE FAIL
 85DB 13                  DECXL
-85DC 2A 1F F3            LDA XH
+85DC 2A 02 F3            LDA XH
 85DF 21 FF               TEQA #0xFF
 85E1 2B FF B0            JNE FAIL
-85E4 2A 1F F4            LDA XL
+85E4 2A 02 F4            LDA XL
 85E7 21 FD               TEQA #0xFD
 85E9 2B FF B0            JNE FAIL
 85EC 04 A5 02            LDX #0xA502
 85EF 13                  DECXL
-85F0 2A 1F F3            LDA XH
+85F0 2A 02 F3            LDA XH
 85F3 21 A5               TEQA #0xA5
 85F5 2B FF B0            JNE FAIL
-85F8 2A 1F F4            LDA XL
+85F8 2A 02 F4            LDA XL
 85FB 21 01               TEQA #0x01
 85FD 2B FF B0            JNE FAIL
 8600 13                  DECXL
-8601 2A 1F F3            LDA XH
+8601 2A 02 F3            LDA XH
 8604 21 A5               TEQA #0xA5
 8606 2B FF B0            JNE FAIL
-8609 2A 1F F4            LDA XL
+8609 2A 02 F4            LDA XL
 860C 21 00               TEQA #0x00
 860E 2B FF B0            JNE FAIL
 8611 13                  DECXL
-8612 2A 1F F3            LDA XH
+8612 2A 02 F3            LDA XH
 8615 21 A5               TEQA #0xA5
 8617 2B FF B0            JNE FAIL
-861A 2A 1F F4            LDA XL
+861A 2A 02 F4            LDA XL
 861D 21 FF               TEQA #0xFF
 861F 2B FF B0            JNE FAIL
 8622 13                  DECXL 
-8623 2A 1F F3            LDA XH
+8623 2A 02 F3            LDA XH
 8626 21 A5               TEQA #0xA5
 8628 2B FF B0            JNE FAIL
-862B 2A 1F F4            LDA XL
+862B 2A 02 F4            LDA XL
 862E 21 FE               TEQA #0xFE
 8630 2B FF B0            JNE FAIL
 8633 04 00 02            LDX #0x0002 ; Check E status
 8636 13                  DECXL
-8637 2A 1F FA            LDA EQUAL
+8637 2A 02 FA            LDA EQUAL
 863A 21 00               TEQA #0x00
 863C 2B FF B0            JNE FAIL
 863F 04 00 01            LDX #0x0001
 8642 13                  DECXL
-8643 2A 1F FA            LDA EQUAL
+8643 2A 02 FA            LDA EQUAL
 8646 21 01               TEQA #0x01
 8648 2B FF B0            JNE FAIL
 864B 04 FF FF            LDX #0xFFFF
 864E 13                  DECXL
-864F 2A 1F FA            LDA EQUAL
+864F 2A 02 FA            LDA EQUAL
 8652 21 00               TEQA #0x00
 8654 2B FF B0            JNE FAIL
                          ; --------------------------------------------------------------------
@@ -1094,17 +1095,17 @@
 8659 19                  NOTA
 865A 31 78 00            STA LEDPORT ; Output to LED port
 865D 26                  CLRA        ; Clear Carry
-865E 31 1F FB            STA CARRY
+865E 31 02 FB            STA CARRY
 8661 31 00 0F            STA ?b0
 8664 14 00 0F            RRC ?b0
 8667 2A 00 0F            LDA ?b0
 866A 21 00               TEQA #0x00
 866C 2B FF B0            JNE FAIL
 866F 26                  CLRA        ; Clear Carry
-8670 31 1F FB            STA CARRY
+8670 31 02 FB            STA CARRY
 8673 31 00 0F            STA ?b0
 8676 14 00 0F            RRC ?b0
-8679 2A 1F FB            LDA CARRY
+8679 2A 02 FB            LDA CARRY
 867C 21 00               TEQA #0x00
 867E 2B FF B0            JNE FAIL
 8681 30 AA               LDA #0xAA   ; Test shifting
@@ -1116,11 +1117,11 @@
 8691 30 01               LDA #0x01   ; Test transfer of bit <0> to carry
 8693 31 00 0F            STA ?b0
 8696 14 00 0F            RRC ?b0
-8699 2A 1F FB            LDA CARRY
+8699 2A 02 FB            LDA CARRY
 869C 21 01               TEQA #0x01
 869E 2B FF B0            JNE FAIL
 86A1 26                  CLRA        ; Test A become 0 after shifting when carry is 0
-86A2 31 1F FB            STA CARRY   ; insure carry is clear
+86A2 31 02 FB            STA CARRY   ; insure carry is clear
 86A5 30 01               LDA #0x01   ; set bit <0> to '1'
 86A7 31 00 0F            STA ?b0
 86AA 14 00 0F            RRC ?b0
@@ -1128,7 +1129,7 @@
 86B0 21 00               TEQA #0x00
 86B2 2B FF B0            JNE FAIL
 86B5 26                  CLRA   ; Test bit <0> goes to bit <7> after 2 RRCA
-86B6 31 1F FB            STA CARRY   ; insure carry is clear
+86B6 31 02 FB            STA CARRY   ; insure carry is clear
 86B9 30 01               LDA #0x01
 86BB 31 00 0F            STA ?b0
 86BE 14 00 0F            RRC ?b0
@@ -1185,7 +1186,7 @@
 873D 2A 00 0F            LDA ?b0
 8740 21 52               TEQA #0x52
 8742 2B FF B0            JNE FAIL    ; Jump if result not good
-8745 2A 1F FB            LDA CARRY   ; Read the Carry Status
+8745 2A 02 FB            LDA CARRY   ; Read the Carry Status
 8748 21 01               TEQA #0x01  ; The Carry Status bit is expected to be '1' with <7:1> set to '0'
 874A 2B FF B0            JNE FAIL    ; Error if different
 874D 30 A5               LDA #0xA5
@@ -1195,7 +1196,7 @@
 8758 2A 00 0F            LDA ?b0
 875B 21 29               TEQA #0x29
 875D 2B FF B0            JNE FAIL    ; Jump if result not good
-8760 2A 1F FB            LDA CARRY   ; Read the Carry Status
+8760 2A 02 FB            LDA CARRY   ; Read the Carry Status
 8763 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 8765 2B FF B0            JNE FAIL    ; Error if different
 8768 30 A5               LDA #0xA5
@@ -1206,7 +1207,7 @@
 8776 2A 00 0F            LDA ?b0
 8779 21 14               TEQA #0x14
 877B 2B FF B0            JNE FAIL    ; Jump if result not good
-877E 2A 1F FB            LDA CARRY   ; Read the Carry Status
+877E 2A 02 FB            LDA CARRY   ; Read the Carry Status
 8781 21 01               TEQA #0x01  ; The Carry Status bit is expected to be '1' with <7:1> set to '0'
 8783 2B FF B0            JNE FAIL    ; Error if different
 8786 30 A5               LDA #0xA5
@@ -1218,7 +1219,7 @@
 8797 2A 00 0F            LDA ?b0
 879A 21 0A               TEQA #0x0A
 879C 2B FF B0            JNE FAIL    ; Jump if result not good
-879F 2A 1F FB            LDA CARRY   ; Read the Carry Status
+879F 2A 02 FB            LDA CARRY   ; Read the Carry Status
 87A2 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 87A4 2B FF B0            JNE FAIL    ; Error if different
 87A7 30 A5               LDA #0xA5
@@ -1231,7 +1232,7 @@
 87BB 2A 00 0F            LDA ?b0
 87BE 21 05               TEQA #0x05
 87C0 2B FF B0            JNE FAIL    ; Jump if result not good
-87C3 2A 1F FB            LDA CARRY   ; Read the Carry Status
+87C3 2A 02 FB            LDA CARRY   ; Read the Carry Status
 87C6 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 87C8 2B FF B0            JNE FAIL    ; Error if different
 87CB 30 A5               LDA #0xA5
@@ -1245,7 +1246,7 @@
 87E2 2A 00 0F            LDA ?b0
 87E5 21 02               TEQA #0x02
 87E7 2B FF B0            JNE FAIL    ; Jump if result not good
-87EA 2A 1F FB            LDA CARRY   ; Read the Carry Status
+87EA 2A 02 FB            LDA CARRY   ; Read the Carry Status
 87ED 21 01               TEQA #0x01  ; The Carry Status bit is expected to be '1' with <7:1> set to '0'
 87EF 2B FF B0            JNE FAIL    ; Error if different
 87F2 30 A5               LDA #0xA5
@@ -1260,7 +1261,7 @@
 880C 2A 00 0F            LDA ?b0
 880F 21 01               TEQA #0x01
 8811 2B FF B0            JNE FAIL    ; Jump if result not good
-8814 2A 1F FB            LDA CARRY   ; Read the Carry Status
+8814 2A 02 FB            LDA CARRY   ; Read the Carry Status
 8817 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 8819 2B FF B0            JNE FAIL    ; Error if different
 881C 30 A5               LDA #0xA5
@@ -1276,7 +1277,7 @@
 8839 2A 00 0F            LDA ?b0
 883C 21 00               TEQA #0x00
 883E 2B FF B0            JNE FAIL    ; Jump if result not good
-8841 2A 1F FB            LDA CARRY   ; Read the Carry Status
+8841 2A 02 FB            LDA CARRY   ; Read the Carry Status
 8844 21 01               TEQA #0x01  ; The Carry Status bit is expected to be '1' with <7:1> set to '0'
 8846 2B FF B0            JNE FAIL    ; Error if different
 8849 30 A5               LDA #0xA5
@@ -1293,7 +1294,7 @@
 8869 2A 00 0F            LDA ?b0
 886C 21 00               TEQA #0x00
 886E 2B FF B0            JNE FAIL    ; Jump if result not good
-8871 2A 1F FB            LDA CARRY   ; Read the Carry Status
+8871 2A 02 FB            LDA CARRY   ; Read the Carry Status
 8874 21 00               TEQA #0x00  ; The Carry Status bit is expected to be '0' with <7:1> set to '0'
 8876 2B FF B0            JNE FAIL    ; Error if different
                          ; --------------------------------------------------------------------
@@ -1477,10 +1478,10 @@
 8A00 31 00 00            STA 0x0000
 8A03 31 00 01            STA 0x0001
 8A06 1B 00               LDX s.0x00     ; Load index pointer from this 8 bit address
-8A08 2A 1F F3            LDA 0x1FF3     ; read X MSB
+8A08 2A 02 F3            LDA 0x02F3     ; read X MSB
 8A0B 2D 00               CMPA #0x00
 8A0D 2B FF B0            JNE FAIL
-8A10 2A 1F F4            LDA 0x1FF4     ; read X LSB
+8A10 2A 02 F4            LDA 0x02F4     ; read X LSB
 8A13 2D 00               CMPA #0x00
 8A15 2B FF B0            JNE FAIL       ;
 8A18 30 AB               LDA #0xAB
@@ -1488,10 +1489,10 @@
 8A1D 30 CD               LDA #0xCD
 8A1F 31 00 03            STA 0x0003
 8A22 1B 02               LDX s.0x02     ; Load index pointer from this 8 bit address
-8A24 2A 1F F3            LDA 0x1FF3     ; read X MSB
+8A24 2A 02 F3            LDA 0x02F3     ; read X MSB
 8A27 2D AB               CMPA #0xAB
 8A29 2B FF B0            JNE FAIL
-8A2C 2A 1F F4            LDA 0x1FF4     ; read X LSB
+8A2C 2A 02 F4            LDA 0x02F4     ; read X LSB
 8A2F 2D CD               CMPA #0xCD
 8A31 2B FF B0            JNE FAIL       ;      
 8A34 30 CA               LDA #0xCA
@@ -1499,10 +1500,10 @@
 8A39 30 FE               LDA #0xFE
 8A3B 31 00 49            STA 0x0049
 8A3E 1B 48               LDX s.0x48     ; Load index pointer from this 8 bit address
-8A40 2A 1F F3            LDA 0x1FF3     ; read X MSB
+8A40 2A 02 F3            LDA 0x02F3     ; read X MSB
 8A43 2D CA               CMPA #0xCA
 8A45 2B FF B0            JNE FAIL
-8A48 2A 1F F4            LDA 0x1FF4     ; read X LSB
+8A48 2A 02 F4            LDA 0x02F4     ; read X LSB
 8A4B 2D FE               CMPA #0xFE
 8A4D 2B FF B0            JNE FAIL
 8A50 30 12               LDA #0x12      ; Test using symbolic adress
@@ -1510,10 +1511,10 @@
 8A55 30 34               LDA #0x34
 8A57 31 00 0F            STA 0x000F     ; ?b0
 8A5A 1B 0E               LDX s.?b1      ; Load index pointer using symbolic LSB 8 bit address
-8A5C 2A 1F F3            LDA 0x1FF3     ; read X MSB
+8A5C 2A 02 F3            LDA 0x02F3     ; read X MSB
 8A5F 2D 12               CMPA #0x12
 8A61 2B FF B0            JNE FAIL
-8A64 2A 1F F4            LDA 0x1FF4     ; read X LSB
+8A64 2A 02 F4            LDA 0x02F4     ; read X LSB
 8A67 2D 34               CMPA #0x34
 8A69 2B FF B0            JNE FAIL
 8A6C 30 56               LDA #0x56      ; Test using symbolic adress
@@ -1521,10 +1522,10 @@
 8A71 30 78               LDA #0x78
 8A73 31 00 0A            STA 0x000A     ; ?b7
 8A76 1B 09               LDX s.?b6      ; Load index pointer using symbolic LSB 8 bit address
-8A78 2A 1F F3            LDA 0x1FF3     ; read X MSB
+8A78 2A 02 F3            LDA 0x02F3     ; read X MSB
 8A7B 2D 56               CMPA #0x56
 8A7D 2B FF B0            JNE FAIL
-8A80 2A 1F F4            LDA 0x1FF4     ; read X LSB
+8A80 2A 02 F4            LDA 0x02F4     ; read X LSB
 8A83 2D 78               CMPA #0x78
 8A85 2B FF B0            JNE FAIL
                          ; Test symbolic +- offset
@@ -1918,29 +1919,29 @@
 8DCD 19                  NOTA
 8DCE 31 78 00            STA LEDPORT ; Output to LED port
 8DD1 26                  CLRA        ; Clear E equal flag
-8DD2 31 1F FA            STA 0x1FFA
+8DD2 31 02 FA            STA 0x02FA
 8DD5 04 FF FF            LDX #0xFFFF ; Load X with non zero value
 8DD8 1E                  CLRX
-8DD9 2A 1F F3            LDA 0x1FF3  ; Read X MSB
+8DD9 2A 02 F3            LDA 0x02F3  ; Read X MSB
 8DDC 2D 00               CMPA #0x00
 8DDE 2B FF B0            JNE FAIL
-8DE1 2A 1F F4            LDA 0x1FF4  ; Read X LSB
+8DE1 2A 02 F4            LDA 0x02F4  ; Read X LSB
 8DE4 2D 00               CMPA #0x00
 8DE6 2B FF B0            JNE FAIL
-8DE9 2A 1F FA            LDA 0x1FFA  ; Read E flag and check it is set
+8DE9 2A 02 FA            LDA 0x02FA  ; Read E flag and check it is set
 8DEC 2D 01               CMPA #0x01
 8DEE 2B FF B0            JNE FAIL
 8DF1 30 01               LDA #0x01   ; Set E equal flag
-8DF3 31 1F FA            STA 0x1FFA
+8DF3 31 02 FA            STA 0x02FA
 8DF6 04 12 34            LDX #0x1234 ; Load X with non zero value
 8DF9 1E                  CLRX
-8DFA 2A 1F F3            LDA 0x1FF3  ; Read X MSB
+8DFA 2A 02 F3            LDA 0x02F3  ; Read X MSB
 8DFD 2D 00               CMPA #0x00
 8DFF 2B FF B0            JNE FAIL
-8E02 2A 1F F4            LDA 0x1FF4  ; Read X LSB
+8E02 2A 02 F4            LDA 0x02F4  ; Read X LSB
 8E05 2D 00               CMPA #0x00
 8E07 2B FF B0            JNE FAIL
-8E0A 2A 1F FA            LDA 0x1FFA  ; Read E flag and check it is set
+8E0A 2A 02 FA            LDA 0x02FA  ; Read E flag and check it is set
 8E0D 2D 01               CMPA #0x01  
 8E0F 2B FF B0            JNE FAIL
                          ; -----------------------------------------------------
@@ -1952,32 +1953,32 @@
 8E14 19                  NOTA
 8E15 31 78 00            STA LEDPORT ; Output to LED port
 8E18 30 5A               LDA #0x5A   ; Store a value in RAM
-8E1A 31 02 00            STA 0x0200   
+8E1A 31 04 00            STA 0x0400   
 8E1D 30 5A               LDA #0x5A   ; -- Compare with same value --
-8E1F 1F 02 00            CMPA 0x0200 
+8E1F 1F 04 00            CMPA 0x0400 
 8E22 2B FF B0            JNE FAIL    ; Jump if result say not equal
-8E25 2A 1F FA            LDA EQUAL   ; Read E flag and check it is set
+8E25 2A 02 FA            LDA EQUAL   ; Read E flag and check it is set
 8E28 21 01               TEQA #0x01
 8E2A 2B FF B0            JNE FAIL
-8E2D 2A 1F FB            LDA CARRY   ; Read Carry flag and check it is set
+8E2D 2A 02 FB            LDA CARRY   ; Read Carry flag and check it is set
 8E30 21 01               TEQA #0x01
 8E32 2B FF B0            JNE FAIL
 8E35 30 3C               LDA #0x3C   ; -- Compare with A < Memory --
-8E37 1F 02 00            CMPA 0x0200 
+8E37 1F 04 00            CMPA 0x0400 
 8E3A 2C FF B0            JEQ FAIL    ; Jump if result indicates equality
-8E3D 2A 1F FA            LDA EQUAL   ; Read E flag and check it is cleared
+8E3D 2A 02 FA            LDA EQUAL   ; Read E flag and check it is cleared
 8E40 21 00               TEQA #0x00
 8E42 2B FF B0            JNE FAIL
-8E45 2A 1F FB            LDA CARRY   ; Read Carry flag and check it is cleared
+8E45 2A 02 FB            LDA CARRY   ; Read Carry flag and check it is cleared
 8E48 21 00               TEQA #0x00
 8E4A 2B FF B0            JNE FAIL
 8E4D 30 7E               LDA #0x7E   ; -- Compare with A > Memory --
-8E4F 1F 02 00            CMPA 0x0200 
+8E4F 1F 04 00            CMPA 0x0400 
 8E52 2C FF B0            JEQ FAIL    ; Jump if result indicates equality
-8E55 2A 1F FA            LDA EQUAL   ; Read E flag and check it is cleared
+8E55 2A 02 FA            LDA EQUAL   ; Read E flag and check it is cleared
 8E58 2D 00               CMPA #0x00  
 8E5A 2B FF B0            JNE FAIL
-8E5D 2A 1F FB            LDA CARRY   ; Read Carry flag and check it is set
+8E5D 2A 02 FB            LDA CARRY   ; Read Carry flag and check it is set
 8E60 21 01               TEQA #0x01
 8E62 2B FF B0            JNE FAIL
                          ; Test all bits for CMPA operation
@@ -1988,60 +1989,60 @@
 8E6E 26                  CLRA
 8E6F 1F 15 67            CMPA 0x1567
 8E72 2B FF B0            JNE FAIL
-8E75 2A 1F FA            LDA EQUAL
+8E75 2A 02 FA            LDA EQUAL
 8E78 21 01               TEQA #0x01
 8E7A 2B FF B0            JNE FAIL
 8E7D 30 FF               LDA #0xFF
 8E7F 1F 17 89            CMPA 0x1789
 8E82 2B FF B0            JNE FAIL
-8E85 2A 1F FA            LDA EQUAL
+8E85 2A 02 FA            LDA EQUAL
 8E88 21 01               TEQA #0x01
 8E8A 2B FF B0            JNE FAIL 
 8E8D 30 AA               LDA #0xAA
 8E8F 1F 15 67            CMPA 0x1567
 8E92 2C FF B0            JEQ FAIL
-8E95 2A 1F FA            LDA EQUAL
+8E95 2A 02 FA            LDA EQUAL
 8E98 21 00               TEQA #0x00
 8E9A 2B FF B0            JNE FAIL
 8E9D 30 55               LDA #0x55
 8E9F 1F 17 89            CMPA 0x1789
 8EA2 2C FF B0            JEQ FAIL
-8EA5 2A 1F FA            LDA EQUAL
+8EA5 2A 02 FA            LDA EQUAL
 8EA8 21 00               TEQA #0x00
 8EAA 2B FF B0            JNE FAIL
                          ; Test with symbolic address
 8EAD 30 41               LDA #0x41      ; 'A'
-8EAF 1F 9E 8F            CMPA MSGTXT1   ; '1' 
+8EAF 1F 9E C9            CMPA MSGTXT1   ; '1' 
 8EB2 2C FF B0            JEQ FAIL
 8EB5 30 31               LDA #0x31      ; '1'
-8EB7 1F 9E 8F            CMPA MSGTXT1   ; '1'
+8EB7 1F 9E C9            CMPA MSGTXT1   ; '1'
 8EBA 2B FF B0            JNE FAIL
 8EBD 30 57               LDA #0x57      ; 'W'
-8EBF 1F 9E 9C            CMPA MSGTXT2+6 ; 'W'
+8EBF 1F 9E D6            CMPA MSGTXT2+6 ; 'W'
 8EC2 2B FF B0            JNE FAIL
 8EC5 30 54               LDA #0x54
-8EC7 1F 9E A2            CMPA MSGTXT3   ; 'T'
+8EC7 1F 9E DC            CMPA MSGTXT3   ; 'T'
 8ECA 2B FF B0            JNE FAIL
 8ECD 30 68               LDA #0x68
-8ECF 1F 9E A3            CMPA MSGTXT3+1 ; 'h'
+8ECF 1F 9E DD            CMPA MSGTXT3+1 ; 'h'
 8ED2 2B FF B0            JNE FAIL
 8ED5 30 69               LDA #0x69
-8ED7 1F 9E A4            CMPA MSGTXT3+2 ; 'i'
+8ED7 1F 9E DE            CMPA MSGTXT3+2 ; 'i'
 8EDA 2B FF B0            JNE FAIL
 8EDD 30 73               LDA #0x73
-8EDF 1F 9E A5            CMPA MSGTXT3+3 ; 's'
+8EDF 1F 9E DF            CMPA MSGTXT3+3 ; 's'
 8EE2 2B FF B0            JNE FAIL
 8EE5 30 20               LDA #0x20
-8EE7 1F 9E A6            CMPA MSGTXT3+4 ; ' '
+8EE7 1F 9E E0            CMPA MSGTXT3+4 ; ' '
 8EEA 2B FF B0            JNE FAIL
 8EED 30 69               LDA #0x69
-8EEF 1F 9E A7            CMPA MSGTXT3+5 ; 'i'
+8EEF 1F 9E E1            CMPA MSGTXT3+5 ; 'i'
 8EF2 2B FF B0            JNE FAIL
 8EF5 30 73               LDA #0x73
-8EF7 1F 9E A8            CMPA MSGTXT3+6 ; 's'
+8EF7 1F 9E E2            CMPA MSGTXT3+6 ; 's'
 8EFA 2B FF B0            JNE FAIL
 8EFD 30 72               LDA #0x72      ; 'r'
-8EFF 1F 9E DD            CMPA MSGTXT3+59
+8EFF 1F 9F 17            CMPA MSGTXT3+59
 8F02 2B FF B0            JNE FAIL
                          ; --------------------------------------------------------------------
                          ; OP.20 DECA  
@@ -2066,56 +2067,56 @@
 8F24 2B FF B0            JNE FAIL
                          ; Test E flag
 8F27 26                  CLRA        ; Clear E equal flag
-8F28 31 1F FA            STA 0x1FFA 
+8F28 31 02 FA            STA 0x02FA 
 8F2B 30 01               LDA #0x01
 8F2D 20                  DECA
-8F2E 2A 1F FA            LDA 0x1FFA
+8F2E 2A 02 FA            LDA 0x02FA
 8F31 2D 01               CMPA #0x01 ; Check E flag is set
 8F33 2B FF B0            JNE FAIL
 8F36 26                  CLRA
 8F37 20                  DECA
-8F38 2A 1F FA            LDA 0x1FFA
+8F38 2A 02 FA            LDA 0x02FA
 8F3B 2D 00               CMPA #0x00 ; Check E flag is cleared
 8F3D 2B FF B0            JNE FAIL
                          ; Check all bits for the E flag
 8F40 30 81               LDA #0x81
 8F42 20                  DECA
-8F43 2A 1F FA            LDA 0x1FFA
+8F43 2A 02 FA            LDA 0x02FA
 8F46 2D 00               CMPA #0x00 ; Check E flag is cleared
 8F48 2B FF B0            JNE FAIL
 8F4B 30 41               LDA #0x41
 8F4D 20                  DECA
-8F4E 2A 1F FA            LDA 0x1FFA
+8F4E 2A 02 FA            LDA 0x02FA
 8F51 2D 00               CMPA #0x00 ; Check E flag is cleared
 8F53 2B FF B0            JNE FAIL
 8F56 30 21               LDA #0x21
 8F58 20                  DECA
-8F59 2A 1F FA            LDA 0x1FFA
+8F59 2A 02 FA            LDA 0x02FA
 8F5C 2D 00               CMPA #0x00 ; Check E flag is cleared
 8F5E 2B FF B0            JNE FAIL
 8F61 30 11               LDA #0x11
 8F63 20                  DECA
-8F64 2A 1F FA            LDA 0x1FFA
+8F64 2A 02 FA            LDA 0x02FA
 8F67 2D 00               CMPA #0x00 ; Check E flag is cleared
 8F69 2B FF B0            JNE FAIL
 8F6C 30 09               LDA #0x09
 8F6E 20                  DECA
-8F6F 2A 1F FA            LDA 0x1FFA
+8F6F 2A 02 FA            LDA 0x02FA
 8F72 2D 00               CMPA #0x00 ; Check E flag is cleared
 8F74 2B FF B0            JNE FAIL
 8F77 30 05               LDA #0x05
 8F79 20                  DECA
-8F7A 2A 1F FA            LDA 0x1FFA
+8F7A 2A 02 FA            LDA 0x02FA
 8F7D 2D 00               CMPA #0x00 ; Check E flag is cleared
 8F7F 2B FF B0            JNE FAIL
 8F82 30 03               LDA #0x03
 8F84 20                  DECA
-8F85 2A 1F FA            LDA 0x1FFA
+8F85 2A 02 FA            LDA 0x02FA
 8F88 2D 00               CMPA #0x00 ; Check E flag is cleared
 8F8A 2B FF B0            JNE FAIL
 8F8D 30 02               LDA #0x02
 8F8F 20                  DECA
-8F90 2A 1F FA            LDA 0x1FFA
+8F90 2A 02 FA            LDA 0x02FA
 8F93 2D 00               CMPA #0x00 ; Check E flag is cleared
 8F95 2B FF B0            JNE FAIL
                          ; Test all bits for DECA operation
@@ -2159,75 +2160,75 @@
 8FDA 19                  NOTA
 8FDB 31 78 00            STA LEDPORT ; Output to LED port
 8FDE 26                  CLRA        ; Clear Carry flag first
-8FDF 31 1F FB            STA CARRY
+8FDF 31 02 FB            STA CARRY
 8FE2 30 5A               LDA #0x5A
 8FE4 21 5A               TEQA #0x5A
 8FE6 2B FF B0            JNE FAIL
-8FE9 2A 1F FA            LDA EQUAL
+8FE9 2A 02 FA            LDA EQUAL
 8FEC 21 01               TEQA #0x01
 8FEE 2B FF B0            JNE FAIL
-8FF1 2A 1F FB            LDA CARRY   ; Test Carry flag still cleared
+8FF1 2A 02 FB            LDA CARRY   ; Test Carry flag still cleared
 8FF4 21 00               TEQA #0x00
 8FF6 2B FF B0            JNE FAIL
                          ; Now do the same using a set carry flag
 8FF9 30 01               LDA #0x01
-8FFB 31 1F FB            STA CARRY
+8FFB 31 02 FB            STA CARRY
 8FFE 30 BD               LDA #0xBD
 9000 21 BD               TEQA #0xBD
 9002 2B FF B0            JNE FAIL
-9005 2A 1F FA            LDA EQUAL
+9005 2A 02 FA            LDA EQUAL
 9008 21 01               TEQA #0x01
 900A 2B FF B0            JNE FAIL
-900D 2A 1F FB            LDA CARRY   ; Test Carry flag still set
+900D 2A 02 FB            LDA CARRY   ; Test Carry flag still set
 9010 21 01               TEQA #0x01
 9012 2B FF B0            JNE FAIL
                          ; Now test for not equal
 9015 26                  CLRA        ; Clear Carry flag first
-9016 31 1F FB            STA CARRY
+9016 31 02 FB            STA CARRY
 9019 30 3C               LDA #0x3C
 901B 21 4D               TEQA #0x4D
 901D 2C FF B0            JEQ FAIL
-9020 2A 1F FA            LDA EQUAL
+9020 2A 02 FA            LDA EQUAL
 9023 21 00               TEQA #0x00
 9025 2B FF B0            JNE FAIL
-9028 2A 1F FB            LDA CARRY   ; Test Carry flag still cleared
+9028 2A 02 FB            LDA CARRY   ; Test Carry flag still cleared
 902B 21 00               TEQA #0x00
 902D 2B FF B0            JNE FAIL
                          ; Now do the same using a set carry flag
 9030 30 01               LDA #0x01
-9032 31 1F FB            STA CARRY
+9032 31 02 FB            STA CARRY
 9035 30 7E               LDA #0x7E      
 9037 21 6F               TEQA #0x6F
 9039 2C FF B0            JEQ FAIL
-903C 2A 1F FA            LDA EQUAL
+903C 2A 02 FA            LDA EQUAL
 903F 21 00               TEQA #0x00
 9041 2B FF B0            JNE FAIL
-9044 2A 1F FB            LDA CARRY   ; Test Carry flag still set
+9044 2A 02 FB            LDA CARRY   ; Test Carry flag still set
 9047 21 01               TEQA #0x01
 9049 2B FF B0            JNE FAIL
                          ; Test all bits for TEQA operation
 904C 30 FF               LDA #0xFF
 904E 21 FF               TEQA #0xFF
 9050 2B FF B0            JNE FAIL
-9053 2A 1F FA            LDA EQUAL
+9053 2A 02 FA            LDA EQUAL
 9056 21 01               TEQA #0x01
 9058 2B FF B0            JNE FAIL
 905B 26                  CLRA
 905C 21 00               TEQA #0x00
 905E 2B FF B0            JNE FAIL
-9061 2A 1F FA            LDA EQUAL
+9061 2A 02 FA            LDA EQUAL
 9064 21 01               TEQA #0x01
 9066 2B FF B0            JNE FAIL
 9069 30 AA               LDA #0xAA
 906B 21 AA               TEQA #0xAA
 906D 2B FF B0            JNE FAIL
-9070 2A 1F FA            LDA EQUAL
+9070 2A 02 FA            LDA EQUAL
 9073 21 01               TEQA #0x01
 9075 2B FF B0            JNE FAIL
 9078 30 55               LDA #0x55
 907A 21 55               TEQA #0x55
 907C 2B FF B0            JNE FAIL
-907F 2A 1F FA            LDA EQUAL
+907F 2A 02 FA            LDA EQUAL
 9082 21 01               TEQA #0x01
 9084 2B FF B0            JNE FAIL
                          ; --------------------------------------------------------------------
@@ -2238,57 +2239,57 @@
 9089 19                  NOTA
 908A 31 78 00            STA LEDPORT ; Output to LED port
 908D 26                  CLRA        ; Clear Carry flag first
-908E 31 1F FB            STA CARRY
+908E 31 02 FB            STA CARRY
 9091 30 5A               LDA #0x5A   ; Store a value in RAM
-9093 31 02 00            STA 0x0200   
+9093 31 04 00            STA 0x0400   
 9096 30 5A               LDA #0x5A   ; -- Compare with same value --
-9098 22 02 00            TEQA 0x0200
+9098 22 04 00            TEQA 0x0400
 909B 2B FF B0            JNE FAIL    ; Jump if result say not equal
-909E 2A 1F FA            LDA EQUAL   ; Read E flag and check it is set
+909E 2A 02 FA            LDA EQUAL   ; Read E flag and check it is set
 90A1 21 01               TEQA #0x01
 90A3 2B FF B0            JNE FAIL
-90A6 2A 1F FB            LDA CARRY   ; Read Carry flag and check it is still cleared
+90A6 2A 02 FB            LDA CARRY   ; Read Carry flag and check it is still cleared
 90A9 21 00               TEQA #0x00
 90AB 2B FF B0            JNE FAIL
                          ; Now do the same using a set carry flag
 90AE 30 01               LDA #0x01   ; set Carry flag
-90B0 31 1F FB            STA CARRY
+90B0 31 02 FB            STA CARRY
 90B3 30 BD               LDA #0xBD
 90B5 31 05 00            STA 0x0500
 90B8 22 05 00            TEQA 0x0500
 90BB 2B FF B0            JNE FAIL
-90BE 2A 1F FA            LDA EQUAL
+90BE 2A 02 FA            LDA EQUAL
 90C1 21 01               TEQA #0x01
 90C3 2B FF B0            JNE FAIL
-90C6 2A 1F FB            LDA CARRY   ; Test Carry flag still set
+90C6 2A 02 FB            LDA CARRY   ; Test Carry flag still set
 90C9 21 01               TEQA #0x01
 90CB 2B FF B0            JNE FAIL
                          ; Now test for not equal
 90CE 26                  CLRA        ; Clear Carry flag first
-90CF 31 1F FB            STA CARRY
+90CF 31 02 FB            STA CARRY
 90D2 30 3C               LDA #0x3C
 90D4 31 06 00            STA 0x0600
 90D7 30 4D               LDA #0x4D
 90D9 22 06 00            TEQA 0x0600
 90DC 2C FF B0            JEQ FAIL
-90DF 2A 1F FA            LDA EQUAL
+90DF 2A 02 FA            LDA EQUAL
 90E2 21 00               TEQA #0x00
 90E4 2B FF B0            JNE FAIL
-90E7 2A 1F FB            LDA CARRY   ; Test Carry flag still cleared
+90E7 2A 02 FB            LDA CARRY   ; Test Carry flag still cleared
 90EA 21 00               TEQA #0x00
 90EC 2B FF B0            JNE FAIL
                          ; Now do the same using a set carry flag
 90EF 30 01               LDA #0x01
-90F1 31 1F FB            STA CARRY
+90F1 31 02 FB            STA CARRY
 90F4 30 7E               LDA #0x7E      
 90F6 31 07 00            STA 0x0700
 90F9 30 6F               LDA #0x6F
 90FB 22 07 00            TEQA 0x0700
 90FE 2C FF B0            JEQ FAIL
-9101 2A 1F FA            LDA EQUAL
+9101 2A 02 FA            LDA EQUAL
 9104 21 00               TEQA #0x00
 9106 2B FF B0            JNE FAIL
-9109 2A 1F FB            LDA CARRY   ; Test Carry flag still set
+9109 2A 02 FB            LDA CARRY   ; Test Carry flag still set
 910C 21 01               TEQA #0x01
 910E 2B FF B0            JNE FAIL
                          ; Test all bits for TEQA operation
@@ -2296,42 +2297,42 @@
 9113 31 08 00            STA 0x0800
 9116 22 08 00            TEQA 0x0800
 9119 2B FF B0            JNE FAIL
-911C 2A 1F FA            LDA EQUAL
+911C 2A 02 FA            LDA EQUAL
 911F 21 01               TEQA #0x01
 9121 2B FF B0            JNE FAIL
 9124 26                  CLRA
 9125 31 09 00            STA 0x0900
 9128 22 09 00            TEQA 0x0900
 912B 2B FF B0            JNE FAIL
-912E 2A 1F FA            LDA EQUAL
+912E 2A 02 FA            LDA EQUAL
 9131 21 01               TEQA #0x01
 9133 2B FF B0            JNE FAIL
 9136 30 AA               LDA #0xAA
 9138 31 0A 00            STA 0x0A00
 913B 22 0A 00            TEQA 0x0A00
 913E 2B FF B0            JNE FAIL
-9141 2A 1F FA            LDA EQUAL
+9141 2A 02 FA            LDA EQUAL
 9144 21 01               TEQA #0x01
 9146 2B FF B0            JNE FAIL
 9149 30 55               LDA #0x55
 914B 31 0B 00            STA 0x0B00
 914E 22 0B 00            TEQA 0x0B00
 9151 2B FF B0            JNE FAIL
-9154 2A 1F FA            LDA EQUAL
+9154 2A 02 FA            LDA EQUAL
 9157 21 01               TEQA #0x01
 9159 2B FF B0            JNE FAIL
                          ; Test with symbolic address
 915C 30 31               LDA #0x31      ; '1'
-915E 22 9E 8F            TEQA MSGTXT1
+915E 22 9E C9            TEQA MSGTXT1
 9161 2B FF B0            JNE FAIL
 9164 30 32               LDA #0x32      ; '2'
-9166 22 9E 90            TEQA MSGTXT1+1
+9166 22 9E CA            TEQA MSGTXT1+1
 9169 2B FF B0            JNE FAIL
 916C 30 33               LDA #0x33      ; '3'
-916E 22 9E 91            TEQA MSGTXT1+2
+916E 22 9E CB            TEQA MSGTXT1+2
 9171 2B FF B0            JNE FAIL
 9174 30 41               LDA #0x41      ; 'A'
-9176 22 9E 92            TEQA MSGTXT1+3
+9176 22 9E CC            TEQA MSGTXT1+3
 9179 2B FF B0            JNE FAIL     
                          ; --------------------------------------------------------------------
                          ; OP.23 JRUGE Jump Relative Unsigned Greater or Equal (Condition C = 1)
@@ -2343,20 +2344,20 @@
 9184 2D C4               CMPA #0xC4
 9186 23 03               JRUGE TSTOP23A ; Jump if A >= 0xC4
 9188 32 FF B0            JMP FAIL       ; Error if jump not taken
-918B 2A 1F FB   TSTOP23A LDA CARRY
+918B 2A 02 FB   TSTOP23A LDA CARRY
 918E 21 01               TEQA #0x01     ; Check Carry Set
 9190 2B FF B0            JNE FAIL
 9193 30 3A               LDA #0x3A      ; -- Test when A < value (C=0)
 9195 2D 4B               CMPA #0x4B
 9197 23 5B               JRUGE TSTOP23X ; Error if jump taken
-9199 2A 1F FB            LDA CARRY
+9199 2A 02 FB            LDA CARRY
 919C 21 00               TEQA #0x00     ; Check Carry Cleared
 919E 2B FF B0            JNE FAIL
 91A1 30 EF               LDA #0xEF      ;-- test when A > value (C=1)
 91A3 2D BE               CMPA #0xBE
 91A5 23 03               JRUGE TSTOP23B ; Jump if A >= 0xBE
 91A7 32 FF B0            JMP FAIL       ; Error if jump not taken
-91AA 2A 1F FB   TSTOP23B LDA CARRY
+91AA 2A 02 FB   TSTOP23B LDA CARRY
 91AD 21 01               TEQA #0x01     ; Check Carry Set
 91AF 2B FF B0            JNE FAIL
                          ; Test all bits for JRUGE operation
@@ -2364,27 +2365,27 @@
 91B3 2D 00               CMPA #0x00
 91B5 23 03               JRUGE TSTOP23C
 91B7 32 FF B0            JMP FAIL
-91BA 2A 1F FB   TSTOP23C LDA CARRY
+91BA 2A 02 FB   TSTOP23C LDA CARRY
 91BD 21 01               TEQA #0x01
 91BF 2B FF B0            JNE FAIL
 91C2 30 7F               LDA #0x7F
 91C4 2D FF               CMPA #0xFF
 91C6 23 2C               JRUGE TSTOP23X
-91C8 2A 1F FB            LDA CARRY
+91C8 2A 02 FB            LDA CARRY
 91CB 21 00               TEQA #0x00
 91CD 2B FF B0            JNE FAIL
 91D0 30 80               LDA #0x80
 91D2 2D 7F               CMPA #0x7F
 91D4 23 03               JRUGE TSTOP23D
 91D6 32 FF B0            JMP FAIL
-91D9 2A 1F FB   TSTOP23D LDA CARRY
+91D9 2A 02 FB   TSTOP23D LDA CARRY
 91DC 21 01               TEQA #0x01
 91DE 2B FF B0            JNE FAIL
 91E1 30 FF               LDA #0xFF
 91E3 2D 00               CMPA #0x00
 91E5 23 03               JRUGE TSTOP23E
 91E7 32 FF B0            JMP FAIL
-91EA 2A 1F FB   TSTOP23E LDA CARRY
+91EA 2A 02 FB   TSTOP23E LDA CARRY
 91ED 21 01               TEQA #0x01
 91EF 2B FF B0            JNE FAIL
 91F2 0C 03               JRA TSTOP23Z
@@ -2513,10 +2514,10 @@
 92C3 21 00               TEQA #0x00
 92C5 2B FF B0            JNE FAIL
 92C8 26                  CLRA           ; Clear Equal flag
-92C9 31 1F FA            STA EQUAL
+92C9 31 02 FA            STA EQUAL
 92CC 30 FF               LDA #0xFF
 92CE 26                  CLRA
-92CF 2A 1F FA            LDA EQUAL
+92CF 2A 02 FA            LDA EQUAL
 92D2 21 01               TEQA #0x01
 92D4 2B FF B0            JNE FAIL
                          ; --------------------------------------------------------------------
@@ -2642,12 +2643,12 @@
 939C 19                  NOTA
 939D 31 78 00            STA LEDPORT ; Output to LED port
 93A0 30 5F               LDA #0x5F   ; Store a value in RAM
-93A2 31 01 23            STA 0x0123   
+93A2 31 03 23            STA 0x0323   
 93A5 30 63               LDA #0x63
-93A7 29 01 23            ADDA 0x0123 ; Add to A the byte at address location
+93A7 29 03 23            ADDA 0x0323 ; Add to A the byte at address location
 93AA 21 C2               TEQA #0xC2  ; Check the sum
 93AC 2B FF B0            JNE FAIL    ; Jump if result not good
-93AF 2A 1F FB            LDA CARRY   ; Read the Carry Status
+93AF 2A 02 FB            LDA CARRY   ; Read the Carry Status
 93B2 21 00               TEQA #0x00  ; No carry expected then C should be '0'
 93B4 2B FF B0            JNE FAIL    ; Error if carry is set
 
@@ -2657,7 +2658,7 @@
 93BE 29 10 56            ADDA 0x1056 ; Add to A the byte at address location
 93C1 21 85               TEQA #0x85  ; Check the sum LSB
 93C3 2B FF B0            JNE FAIL    ; Jump if result not as expected
-93C6 2A 1F FB            LDA CARRY   ; Read the Carry Status
+93C6 2A 02 FB            LDA CARRY   ; Read the Carry Status
 93C9 21 01               TEQA #0x01  ; The Carry Status bit is expected to be '1' with <7:1> set to '0'
 93CB 2B FF B0            JNE FAIL    ; Error if different
                          ; --------------------------------------------------------------------
@@ -2701,50 +2702,50 @@
 941C 2D FF               CMPA #0xFF
 941E 2B FF B0            JNE FAIL
                          ; Now test symbolic with positive offset
-9421 2A 9E 8F            LDA MSGTXT1
+9421 2A 9E C9            LDA MSGTXT1
 9424 2D 31               CMPA #0x31     ; '1'
 9426 2B FF B0            JNE FAIL
-9429 2A 9E 90            LDA MSGTXT1+1
+9429 2A 9E CA            LDA MSGTXT1+1
 942C 2D 32               CMPA #0x32     ; '2'
 942E 2B FF B0            JNE FAIL
-9431 2A 9E 91            LDA MSGTXT1+2
+9431 2A 9E CB            LDA MSGTXT1+2
 9434 2D 33               CMPA #0x33     ; '3'
 9436 2B FF B0            JNE FAIL
-9439 2A 9E 92            LDA MSGTXT1+3
+9439 2A 9E CC            LDA MSGTXT1+3
 943C 2D 41               CMPA #0x41     ; 'A'
 943E 2B FF B0            JNE FAIL
-9441 2A 9E 93            LDA MSGTXT1+4
+9441 2A 9E CD            LDA MSGTXT1+4
 9444 2D 42               CMPA #0x42     ; 'B'
 9446 2B FF B0            JNE FAIL
-9449 2A 9E 94            LDA MSGTXT1+5
+9449 2A 9E CE            LDA MSGTXT1+5
 944C 2D 43               CMPA #0x43     ; 'C'
 944E 2B FF B0            JNE FAIL
-9451 2A 9E 95            LDA MSGTXT1+6
+9451 2A 9E CF            LDA MSGTXT1+6
 9454 2D 00               CMPA #0x00     ; null terminator
 9456 2B FF B0            JNE FAIL
-9459 2A 9E 99            LDA MSGTXT1+10
+9459 2A 9E D3            LDA MSGTXT1+10
 945C 2D 6C               CMPA #0x6C
 945E 2B FF B0            JNE FAIL
-9461 2A 9E 9A            LDA MSGTXT1+11
+9461 2A 9E D4            LDA MSGTXT1+11
 9464 2D 6F               CMPA #0x6F
 9466 2B FF B0            JNE FAIL
                          ; Now test symbolic with negative offset
-9469 2A 9E A2            LDA MSGTXT3
+9469 2A 9E DC            LDA MSGTXT3
 946C 2D 54               CMPA #0x54     ; 'T'
 946E 2B FF B0            JNE FAIL
-9471 2A 9E A1            LDA MSGTXT3-1
+9471 2A 9E DB            LDA MSGTXT3-1
 9474 2D 00               CMPA #0x00     ; null terminator
 9476 2B FF B0            JNE FAIL
-9479 2A 9E A0            LDA MSGTXT3-2
+9479 2A 9E DA            LDA MSGTXT3-2
 947C 2D 64               CMPA #0x64     ; 'd'
 947E 2B FF B0            JNE FAIL
-9481 2A 9E 9F            LDA MSGTXT3-3
+9481 2A 9E D9            LDA MSGTXT3-3
 9484 2D 6C               CMPA #0x6C     ; 'l'
 9486 2B FF B0            JNE FAIL
-9489 2A 9E 98            LDA MSGTXT3-10
+9489 2A 9E D2            LDA MSGTXT3-10
 948C 2D 6C               CMPA #0x6C
 948E 2B FF B0            JNE FAIL
-9491 2A 9E 97            LDA MSGTXT3-11
+9491 2A 9E D1            LDA MSGTXT3-11
 9494 2D 65               CMPA #0x65
 9496 2B FF B0            JNE FAIL
                          ; --------------------------------------------------------------------
@@ -2834,30 +2835,30 @@
 953B 2D CA               CMPA #0xCA
                          ;TEQA #0xCA  ; Verify A is unchanged  CAN'T DO THIS IT WILL OVERWRITE E
                          ;JNE FAIL
-953D 2A 1F FA            LDA EQUAL   ; Inspect EQUAL STATUS 
+953D 2A 02 FA            LDA EQUAL   ; Inspect EQUAL STATUS 
 9540 21 01               TEQA #0x01  ; Verify bit<0> E = '1' and all others bits <7:1> are '0'
 9542 2B FF B0            JNE FAIL
-9545 2A 1F FB            LDA CARRY   ; Inspect CARRY STATUS
+9545 2A 02 FB            LDA CARRY   ; Inspect CARRY STATUS
 9548 21 01               TEQA #0x01  ; Verify bit<0> C = '1' and all others bits <7:1> are '0'
 954A 2B FF B0            JNE FAIL
 954D 30 B5               LDA #0xB5   ;  -- Compare with different value (A > Imm) --
 954F 2D 4D               CMPA #0x4D
                          ;TEQA #0xB5  ; Verify A is unchanged  CAN'T DO THIS IT WILL OVERWRITE E
                          ;JNE FAIL
-9551 2A 1F FA            LDA EQUAL   ; Inspect EQUAL STATUS
+9551 2A 02 FA            LDA EQUAL   ; Inspect EQUAL STATUS
 9554 21 00               TEQA #0x00  ; Verify bit<0> E = '0'
 9556 2B FF B0            JNE FAIL
-9559 2A 1F FB            LDA CARRY   ; Inspect CARRY STATUS
+9559 2A 02 FB            LDA CARRY   ; Inspect CARRY STATUS
 955C 21 01               TEQA #0x01  ; Verify bit<0> C = '1'
 955E 2B FF B0            JNE FAIL
 9561 30 5B               LDA #0x5B   ;  -- Compare with different value (A < Imm) --
 9563 2D EE               CMPA #0xEE
                          ;TEQA #0x5B  ; Verify A is unchanged  CAN'T DO THIS IT WILL OVERWRITE E
                          ;JNE FAIL
-9565 2A 1F FA            LDA EQUAL   ; Inspect EQUAL STATUS
+9565 2A 02 FA            LDA EQUAL   ; Inspect EQUAL STATUS
 9568 21 00               TEQA #0x00  ; Verify bit<0> E = '0'
 956A 2B FF B0            JNE FAIL
-956D 2A 1F FB            LDA CARRY   ; Inspect CARRY STATUS
+956D 2A 02 FB            LDA CARRY   ; Inspect CARRY STATUS
 9570 21 00               TEQA #0x00  ; Verify bit<0> C = '0'
 9572 2B FF B0            JNE FAIL
                          ; --------------------------------------------------------------------
@@ -2869,42 +2870,42 @@
 9577 19                  NOTA
 9578 31 78 00            STA LEDPORT ; Output to LED port
 957B 26                  CLRA        ; Clear CARRY (C)
-957C 31 1F FB            STA CARRY      
+957C 31 02 FB            STA CARRY      
 957F 30 45               LDA #0x45
 9581 2E 5B               ADCA #0x5B
 9583 21 A0               TEQA #0xA0  ; Verify summ
 9585 2B FF B0            JNE FAIL
-9588 2A 1F FB            LDA CARRY   ; Check carry
+9588 2A 02 FB            LDA CARRY   ; Check carry
 958B 21 00               TEQA #0x00  ; Should be clear
 958D 2B FF B0            JNE FAIL
 
 9590 30 01               LDA #0x01   ; Set CARRY (C)
-9592 31 1F FB            STA CARRY
+9592 31 02 FB            STA CARRY
 9595 30 56               LDA #0x56
 9597 2E 6D               ADCA #0x6D
 9599 21 C4               TEQA #0xC4   ; Verify summ
 959B 2B FF B0            JNE FAIL
-959E 2A 1F FB            LDA CARRY   ; Check carry
+959E 2A 02 FB            LDA CARRY   ; Check carry
 95A1 21 00               TEQA #0x00  ; Should be clear
 95A3 2B FF B0            JNE FAIL
 
 95A6 26                  CLRA        ; Clear CARRY (C)
-95A7 31 1F FB            STA CARRY
+95A7 31 02 FB            STA CARRY
 95AA 30 7F               LDA #0x7F
 95AC 2E DE               ADCA #0xDE
 95AE 21 5D               TEQA #0x5D  ; Verify summ
 95B0 2B FF B0            JNE FAIL
-95B3 2A 1F FB            LDA CARRY   ; Check carry
+95B3 2A 02 FB            LDA CARRY   ; Check carry
 95B6 21 01               TEQA #0x01  ; Should be set
 95B8 2B FF B0            JNE FAIL
 
 95BB 30 01               LDA #0x01   ; Set CARRY (C)
-95BD 31 1F FB            STA CARRY
+95BD 31 02 FB            STA CARRY
 95C0 30 FF               LDA #0xFF
 95C2 2E FF               ADCA #0xFF
 95C4 21 FF               TEQA #0xFF  ; Verify summ
 95C6 2B FF B0            JNE FAIL
-95C9 2A 1F FB            LDA CARRY   ; Check carry
+95C9 2A 02 FB            LDA CARRY   ; Check carry
 95CC 21 01               TEQA #0x01  ; Should be set
 95CE 2B FF B0            JNE FAIL
                          ; --------------------------------------------------------------------
@@ -2918,28 +2919,28 @@
 95D9 2F 45               ADDA #0x45
 95DB 21 68               TEQA #0x68
 95DD 2B FF B0            JNE FAIL
-95E0 2A 1F FB            LDA CARRY   ; Read Carry bit <0>
+95E0 2A 02 FB            LDA CARRY   ; Read Carry bit <0>
 95E3 21 00               TEQA #0x00  ; Expecting C=0
 95E5 2B FF B0            JNE FAIL
 95E8 30 8A               LDA #0x8A
 95EA 2F BD               ADDA #0xBD
 95EC 21 47               TEQA #0x47   
 95EE 2B FF B0            JNE FAIL
-95F1 2A 1F FB            LDA CARRY   ; Read Carry bit <0>
+95F1 2A 02 FB            LDA CARRY   ; Read Carry bit <0>
 95F4 21 01               TEQA #0x01  ; Expecting C=1
 95F6 2B FF B0            JNE FAIL
 95F9 30 01               LDA #0x01
 95FB 2F 02               ADDA #0x02
 95FD 21 03               TEQA #0x03
 95FF 2B FF B0            JNE FAIL
-9602 2A 1F FB            LDA CARRY   ; Read Carry bit <0>
+9602 2A 02 FB            LDA CARRY   ; Read Carry bit <0>
 9605 21 00               TEQA #0x00  ; Expecting C=0
 9607 2B FF B0            JNE FAIL
 960A 30 FF               LDA #0xFF
 960C 2F FF               ADDA #0xFF
 960E 21 FE               TEQA #0xFE
 9610 2B FF B0            JNE FAIL
-9613 2A 1F FB            LDA CARRY   ; Read Carry bit <0>
+9613 2A 02 FB            LDA CARRY   ; Read Carry bit <0>
 9616 21 01               TEQA #0x01   ; Expecting C=1
 9618 2B FF B0            JNE FAIL
                          ; --------------------------------------------------------------------
@@ -3117,10 +3118,10 @@
 977F 31 00 00            STA 0x0000
 9782 31 00 01            STA 0x0001
 9785 34 00 00            LDX 0x0000     ; Load index pointer from this 16 bit address
-9788 2A 1F F3            LDA 0x1FF3     ; read X MSB
+9788 2A 02 F3            LDA 0x02F3     ; read X MSB
 978B 2D 00               CMPA #0x00
 978D 2B FF B0            JNE FAIL
-9790 2A 1F F4            LDA 0x1FF4     ; read X LSB
+9790 2A 02 F4            LDA 0x02F4     ; read X LSB
 9793 2D 00               CMPA #0x00
 9795 2B FF B0            JNE FAIL
 9798 30 AB               LDA #0xAB
@@ -3128,10 +3129,10 @@
 979D 30 CD               LDA #0xCD
 979F 31 00 03            STA 0x0003
 97A2 34 00 02            LDX 0x0002     ; Load index pointer from this 16 bit address
-97A5 2A 1F F3            LDA 0x1FF3     ; read X MSB
+97A5 2A 02 F3            LDA 0x02F3     ; read X MSB
 97A8 2D AB               CMPA #0xAB
 97AA 2B FF B0            JNE FAIL
-97AD 2A 1F F4            LDA 0x1FF4     ; read X LSB
+97AD 2A 02 F4            LDA 0x02F4     ; read X LSB
 97B0 2D CD               CMPA #0xCD
 97B2 2B FF B0            JNE FAIL
 97B5 30 CA               LDA #0xCA
@@ -3139,10 +3140,10 @@
 97BA 30 FE               LDA #0xFE
 97BC 31 16 49            STA 0x1649
 97BF 34 16 48            LDX 0x1648     ; Load index pointer from this 16 bit address
-97C2 2A 1F F3            LDA 0x1FF3     ; read X MSB
+97C2 2A 02 F3            LDA 0x02F3     ; read X MSB
 97C5 2D CA               CMPA #0xCA
 97C7 2B FF B0            JNE FAIL
-97CA 2A 1F F4            LDA 0x1FF4     ; read X LSB
+97CA 2A 02 F4            LDA 0x02F4     ; read X LSB
 97CD 2D FE               CMPA #0xFE
 97CF 2B FF B0            JNE FAIL
 97D2 30 12               LDA #0x12      ; Test using symbolic adress
@@ -3150,10 +3151,10 @@
 97D7 30 34               LDA #0x34
 97D9 31 00 0F            STA 0x000F     ; ?b0
 97DC 34 00 0E            LDX ?b1        ; Load index pointer using symbolic 16 bit address
-97DF 2A 1F F3            LDA 0x1FF3     ; read X MSB
+97DF 2A 02 F3            LDA 0x02F3     ; read X MSB
 97E2 2D 12               CMPA #0x12
 97E4 2B FF B0            JNE FAIL
-97E7 2A 1F F4            LDA 0x1FF4     ; read X LSB
+97E7 2A 02 F4            LDA 0x02F4     ; read X LSB
 97EA 2D 34               CMPA #0x34
 97EC 2B FF B0            JNE FAIL
 97EF 30 56               LDA #0x56      ; Test using symbolic adress
@@ -3161,21 +3162,21 @@
 97F4 30 78               LDA #0x78
 97F6 31 00 0A            STA 0x000A     ; ?b7
 97F9 34 00 09            LDX ?b6        ; Load index pointer using symbolic 16 bit address
-97FC 2A 1F F3            LDA 0x1FF3     ; read X MSB
+97FC 2A 02 F3            LDA 0x02F3     ; read X MSB
 97FF 2D 56               CMPA #0x56
 9801 2B FF B0            JNE FAIL
-9804 2A 1F F4            LDA 0x1FF4     ; read X LSB
+9804 2A 02 F4            LDA 0x02F4     ; read X LSB
 9807 2D 78               CMPA #0x78
 9809 2B FF B0            JNE FAIL
 980C 30 9A               LDA #0x9A      ; Test using symbolic adress
-980E 31 01 E2            STA DIAGTST_MSB
+980E 31 03 E2            STA DIAGTST_MSB
 9811 30 BC               LDA #0xBC
-9813 31 01 E3            STA DIAGTST_LSB
-9816 34 01 E2            LDX DIAGTST_MSB ; Load index pointer using symbolic 16 bit address
-9819 2A 1F F3            LDA 0x1FF3     ; read X MSB
+9813 31 03 E3            STA DIAGTST_LSB
+9816 34 03 E2            LDX DIAGTST_MSB ; Load index pointer using symbolic 16 bit address
+9819 2A 02 F3            LDA 0x02F3     ; read X MSB
 981C 2D 9A               CMPA #0x9A
 981E 2B FF B0            JNE FAIL
-9821 2A 1F F4            LDA 0x1FF4     ; read X LSB
+9821 2A 02 F4            LDA 0x02F4     ; read X LSB
 9824 2D BC               CMPA #0xBC
 9826 2B FF B0            JNE FAIL
 9829 30 DE               LDA #0xDE      ; Test using symbolic adress
@@ -3183,10 +3184,10 @@
 982E 30 F0               LDA #0xF0
 9830 31 1F 00            STA DIAGTST2_LSB
 9833 34 1E FF            LDX DIAGTST2_MSB ; Load index pointer using symbolic 16 bit address
-9836 2A 1F F3            LDA 0x1FF3     ; read X MSB
+9836 2A 02 F3            LDA 0x02F3     ; read X MSB
 9839 2D DE               CMPA #0xDE
 983B 2B FF B0            JNE FAIL
-983E 2A 1F F4            LDA 0x1FF4     ; read X LSB
+983E 2A 02 F4            LDA 0x02F4     ; read X LSB
 9841 2D F0               CMPA #0xF0
 9843 2B FF B0            JNE FAIL
                          ; --------------------------------------------------------------------
@@ -3211,201 +3212,229 @@
 9869 35 03               JRNE T35_PASS  ; Should jump because E=0
 986B 32 FF B0   T35_FAIL JMP FAIL
 986E 09         T35_PASS NOP
+                         ; --------------------------------------------------------------------
+                         ; OP.37 LDA s.**H and OP.38 STA s.**H   8 bit address
+                         ; --------------------------------------------------------------------
+986F 30 37      TSTOP37  LDA #0x37
+9871 19                  NOTA
+9872 31 78 00            STA LEDPORT ; Output to LED port
+9875 30 5A               LDA #0x5A
+9877 38 20               STA s.0x20
+9879 30 C3               LDA #0xC3
+987B 38 FF               STA s.0xFF
+987D 26                  CLRA
+987E 2A 00 20            LDA 0x0020  ; Read back with the 16 bit address
+9881 21 5A               TEQA #0x5A
+9883 2B FF B0            JNE FAIL
+9886 2A 00 FF            LDA 0x00FF
+9889 21 C3               TEQA #0xC3
+988B 2B FF B0            JNE FAIL
+988E 30 96               LDA #0x96
+9890 31 00 21            STA 0x0021
+9893 37 21               LDA s.0x21
+9895 21 96               TEQA #0x96
+9897 2B FF B0            JNE FAIL
+989A 37 FF               LDA s.0xFF
+989C 21 C3               TEQA #0xC3
+989E 2B FF B0            JNE FAIL
+98A1 37 0F               LDA s.?b0   ; Symbolic
+98A3 22 00 0F            TEQA ?b0
+98A6 2B FF B0            JNE FAIL
                                ; --------------------------------------------------------------------
                                ; RAM sweep test
-                               ; Avoid Stack from 00A0H - 00FFH
-                               ; Avoid DIAGLOOPCOUNTER_MSB,LSB 0x01E0, 0x01E1
-                               ; Avoid 1FECH - 1FFFH for MyCPU and special purpose registers
+                               ; Avoid Stack from 0100H - 01FFH
+                               ; Avoid DIAGLOOPCOUNTER_MSB,LSB 0x03E0, 0x03E1
+                               ; Avoid 0200H - 02FFH for MyCPU and special purpose registers
                                ; --------------------------------------------------------------------
-                RAM_TEST_BEGIN EQU 0x0200  ; Temporary reduce the RAM test to 0x0100 - 0x0400 for accelerated testing purposes
-                RAM_TEST_END   EQU 0x0400
-                ;RAM_TEST_END   EQU 0x1FE0
-986F 30 40      RAMTEST        LDA #0x40
-9871 19                        NOTA
-9872 31 78 00                  STA LEDPORT
-9875 04 02 00                  LDX #RAM_TEST_BEGIN
-9878 30 AA                     LDA #0xAA
-987A 0B         RAMTS_L1       STA (X)
-987B 05                        INCX
-987C 1A 04 00                  TEQX #RAM_TEST_END
-987F 35 F9                     JRNE RAMTS_L1
-9881 04 02 00   RAMTS_AA_DONE  LDX #RAM_TEST_BEGIN
-9884 0A         RAMTS_L2       LDA (X)
-9885 21 AA                     TEQA #0xAA
-9887 2B FF B0                  JNE FAIL
-988A 05                        INCX
-988B 1A 04 00                  TEQX #RAM_TEST_END
-988E 35 F4                     JRNE RAMTS_L2
-9890 04 02 00                  LDX #RAM_TEST_BEGIN
-9893 30 55                     LDA #0x55
-9895 0B         RAMTS_L3       STA (X)
-9896 05                        INCX
-9897 1A 04 00                  TEQX #RAM_TEST_END
-989A 35 F9                     JRNE RAMTS_L3
-989C 04 02 00                  LDX #RAM_TEST_BEGIN
-989F 0A         RAMTS_L4       LDA (X)
-98A0 21 55                     TEQA #0x55
-98A2 2B FF B0                  JNE FAIL
-98A5 05                        INCX
-98A6 1A 04 00                  TEQX #RAM_TEST_END
-98A9 35 F4                     JRNE RAMTS_L4
-98AB 09                        NOP
+                RAM_TEST_BEGIN EQU 0x0400  ; Temporary reduce the RAM test to 0x0400 - 0x05FF for accelerated testing purposes
+                RAM_TEST_END   EQU 0x0600
+                ;RAM_TEST_END   EQU 0x7000   ; all the RAM with the 28K option of DECODER.PLD
+98A9 30 40      RAMTEST        LDA #0x40
+98AB 19                        NOTA
+98AC 31 78 00                  STA LEDPORT
+98AF 04 04 00                  LDX #RAM_TEST_BEGIN
+98B2 30 AA                     LDA #0xAA
+98B4 0B         RAMTS_L1       STA (X)
+98B5 05                        INCX
+98B6 1A 06 00                  TEQX #RAM_TEST_END
+98B9 35 F9                     JRNE RAMTS_L1
+98BB 04 04 00   RAMTS_AA_DONE  LDX #RAM_TEST_BEGIN
+98BE 0A         RAMTS_L2       LDA (X)
+98BF 21 AA                     TEQA #0xAA
+98C1 2B FF B0                  JNE FAIL
+98C4 05                        INCX
+98C5 1A 06 00                  TEQX #RAM_TEST_END
+98C8 35 F4                     JRNE RAMTS_L2
+98CA 04 04 00                  LDX #RAM_TEST_BEGIN
+98CD 30 55                     LDA #0x55
+98CF 0B         RAMTS_L3       STA (X)
+98D0 05                        INCX
+98D1 1A 06 00                  TEQX #RAM_TEST_END
+98D4 35 F9                     JRNE RAMTS_L3
+98D6 04 04 00                  LDX #RAM_TEST_BEGIN
+98D9 0A         RAMTS_L4       LDA (X)
+98DA 21 55                     TEQA #0x55
+98DC 2B FF B0                  JNE FAIL
+98DF 05                        INCX
+98E0 1A 06 00                  TEQX #RAM_TEST_END
+98E3 35 F4                     JRNE RAMTS_L4
+98E5 09                        NOP
                          ; --------------------------------------------------------------------
                          ; FIBONACCI TEST
                          ; first method using direct addressing
                          ; --------------------------------------------------------------------         
-98AC 30 41      TSTFB1   LDA #0x41
-98AE 19                  NOTA
-98AF 31 78 00            STA LEDPORT ; Output to LED port
-98B2 26                  CLRA        ; Init first number with 00H
-98B3 31 10 00            STA 0x1000
-98B6 30 01               LDA #0x01   ; Init second number with 01H
-98B8 31 10 01            STA 0x1001
-98BB 2A 10 00            LDA 0x1000  ; Load first number in A
-98BE 29 10 01            ADDA 0x1001 ; Add second number to A
-98C1 31 10 02            STA 0x1002  ; Store the summ
-98C4 21 01               TEQA #0x01  ; HEX   Decimal  Real Value (in 8 bit storage only)
-98C6 2B FF B0            JNE FAIL    ; x01   1        1
+98E6 30 41      TSTFB1   LDA #0x41
+98E8 19                  NOTA
+98E9 31 78 00            STA LEDPORT ; Output to LED port
+98EC 26                  CLRA        ; Init first number with 00H
+98ED 31 10 00            STA 0x1000
+98F0 30 01               LDA #0x01   ; Init second number with 01H
+98F2 31 10 01            STA 0x1001
+98F5 2A 10 00            LDA 0x1000  ; Load first number in A
+98F8 29 10 01            ADDA 0x1001 ; Add second number to A
+98FB 31 10 02            STA 0x1002  ; Store the summ
+98FE 21 01               TEQA #0x01  ; HEX   Decimal  Real Value (in 8 bit storage only)
+9900 2B FF B0            JNE FAIL    ; x01   1        1
 
-98C9 2A 10 01            LDA 0x1001  ; Move second number to the first number
-98CC 31 10 00            STA 0x1000
-98CF 2A 10 02            LDA 0x1002  ; Move summ to the second number
-98D2 31 10 01            STA 0x1001
-98D5 2A 10 00            LDA 0x1000  ; Load first number in A
-98D8 29 10 01            ADDA 0x1001 ; Add second number to A
-98DB 31 10 02            STA 0x1002  ; Store the summ
-98DE 21 02               TEQA #0x02  ; HEX   Decimal  Real Value
-98E0 2B FF B0            JNE FAIL    ; x02   2        2
+9903 2A 10 01            LDA 0x1001  ; Move second number to the first number
+9906 31 10 00            STA 0x1000
+9909 2A 10 02            LDA 0x1002  ; Move summ to the second number
+990C 31 10 01            STA 0x1001
+990F 2A 10 00            LDA 0x1000  ; Load first number in A
+9912 29 10 01            ADDA 0x1001 ; Add second number to A
+9915 31 10 02            STA 0x1002  ; Store the summ
+9918 21 02               TEQA #0x02  ; HEX   Decimal  Real Value
+991A 2B FF B0            JNE FAIL    ; x02   2        2
 
-98E3 2A 10 01            LDA 0x1001  ; Move second number to the first number
-98E6 31 10 00            STA 0x1000
-98E9 2A 10 02            LDA 0x1002   ; Move summ to the second number
-98EC 31 10 01            STA 0x1001
-98EF 2A 10 00            LDA 0x1000  ; Load first number in A
-98F2 29 10 01            ADDA 0x1001 ; Add second number to A
-98F5 31 10 02            STA 0x1002  ; Store the summ
-98F8 21 03               TEQA #0x03  ; HEX   Decimal  Real Value
-98FA 2B FF B0            JNE FAIL    ; x03   3        3
+991D 2A 10 01            LDA 0x1001  ; Move second number to the first number
+9920 31 10 00            STA 0x1000
+9923 2A 10 02            LDA 0x1002   ; Move summ to the second number
+9926 31 10 01            STA 0x1001
+9929 2A 10 00            LDA 0x1000  ; Load first number in A
+992C 29 10 01            ADDA 0x1001 ; Add second number to A
+992F 31 10 02            STA 0x1002  ; Store the summ
+9932 21 03               TEQA #0x03  ; HEX   Decimal  Real Value
+9934 2B FF B0            JNE FAIL    ; x03   3        3
 
-98FD 2A 10 01            LDA 0x1001  ; Move second number to the first number
-9900 31 10 00            STA 0x1000
-9903 2A 10 02            LDA 0x1002  ; Move summ to the second number
-9906 31 10 01            STA 0x1001
-9909 2A 10 00            LDA 0x1000  ; Load first number in A
-990C 29 10 01            ADDA 0x1001 ; Add second number to A
-990F 31 10 02            STA 0x1002  ; Store the summ
-9912 21 05               TEQA #0x05  ; HEX   Decimal  Real Value
-9914 2B FF B0            JNE FAIL    ; x05   5        5
+9937 2A 10 01            LDA 0x1001  ; Move second number to the first number
+993A 31 10 00            STA 0x1000
+993D 2A 10 02            LDA 0x1002  ; Move summ to the second number
+9940 31 10 01            STA 0x1001
+9943 2A 10 00            LDA 0x1000  ; Load first number in A
+9946 29 10 01            ADDA 0x1001 ; Add second number to A
+9949 31 10 02            STA 0x1002  ; Store the summ
+994C 21 05               TEQA #0x05  ; HEX   Decimal  Real Value
+994E 2B FF B0            JNE FAIL    ; x05   5        5
 
-9917 2A 10 01            LDA 0x1001  ; Move second number to the first number
-991A 31 10 00            STA 0x1000
-991D 2A 10 02            LDA 0x1002  ; Move summ to the second number
-9920 31 10 01            STA 0x1001
-9923 2A 10 00            LDA 0x1000  ; Load first number in A
-9926 29 10 01            ADDA 0x1001 ; Add second number to A
-9929 31 10 02            STA 0x1002  ; Store the summ
-992C 21 08               TEQA #0x08  ; HEX   Decimal  Real Value
-992E 2B FF B0            JNE FAIL    ; x08   8        8
+9951 2A 10 01            LDA 0x1001  ; Move second number to the first number
+9954 31 10 00            STA 0x1000
+9957 2A 10 02            LDA 0x1002  ; Move summ to the second number
+995A 31 10 01            STA 0x1001
+995D 2A 10 00            LDA 0x1000  ; Load first number in A
+9960 29 10 01            ADDA 0x1001 ; Add second number to A
+9963 31 10 02            STA 0x1002  ; Store the summ
+9966 21 08               TEQA #0x08  ; HEX   Decimal  Real Value
+9968 2B FF B0            JNE FAIL    ; x08   8        8
 
-9931 2A 10 01            LDA 0x1001  ; Move second number to the first number
-9934 31 10 00            STA 0x1000
-9937 2A 10 02            LDA 0x1002  ; Move summ to the second number
-993A 31 10 01            STA 0x1001
-993D 2A 10 00            LDA 0x1000  ; Load first number in A
-9940 29 10 01            ADDA 0x1001 ; Add second number to A
-9943 31 10 02            STA 0x1002  ; Store the summ
-9946 21 0D               TEQA #0x0D  ; HEX   Decimal  Real Value
-9948 2B FF B0            JNE FAIL    ; x0D   13       13
+996B 2A 10 01            LDA 0x1001  ; Move second number to the first number
+996E 31 10 00            STA 0x1000
+9971 2A 10 02            LDA 0x1002  ; Move summ to the second number
+9974 31 10 01            STA 0x1001
+9977 2A 10 00            LDA 0x1000  ; Load first number in A
+997A 29 10 01            ADDA 0x1001 ; Add second number to A
+997D 31 10 02            STA 0x1002  ; Store the summ
+9980 21 0D               TEQA #0x0D  ; HEX   Decimal  Real Value
+9982 2B FF B0            JNE FAIL    ; x0D   13       13
 
-994B 2A 10 01            LDA 0x1001  ; Move second number to the first number
-994E 31 10 00            STA 0x1000
-9951 2A 10 02            LDA 0x1002  ; Move summ to the second number
-9954 31 10 01            STA 0x1001
-9957 2A 10 00            LDA 0x1000  ; Load first number in A
-995A 29 10 01            ADDA 0x1001 ; Add second number to A
-995D 31 10 02            STA 0x1002  ; Store the summ
-9960 21 15               TEQA #0x15  ; HEX   Decimal  Real Value
-9962 2B FF B0            JNE FAIL    ; x15   21       21
+9985 2A 10 01            LDA 0x1001  ; Move second number to the first number
+9988 31 10 00            STA 0x1000
+998B 2A 10 02            LDA 0x1002  ; Move summ to the second number
+998E 31 10 01            STA 0x1001
+9991 2A 10 00            LDA 0x1000  ; Load first number in A
+9994 29 10 01            ADDA 0x1001 ; Add second number to A
+9997 31 10 02            STA 0x1002  ; Store the summ
+999A 21 15               TEQA #0x15  ; HEX   Decimal  Real Value
+999C 2B FF B0            JNE FAIL    ; x15   21       21
 
-9965 2A 10 01            LDA 0x1001  ; Move second number to the first number
-9968 31 10 00            STA 0x1000
-996B 2A 10 02            LDA 0x1002  ; Move summ to the second number
-996E 31 10 01            STA 0x1001
-9971 2A 10 00            LDA 0x1000  ; Load first number in A
-9974 29 10 01            ADDA 0x1001 ; Add second number to A
-9977 31 10 02            STA 0x1002  ; Store the summ
-997A 21 22               TEQA #0x22  ; HEX   Decimal  Real Value
-997C 2B FF B0            JNE FAIL    ; x22   34       34
+999F 2A 10 01            LDA 0x1001  ; Move second number to the first number
+99A2 31 10 00            STA 0x1000
+99A5 2A 10 02            LDA 0x1002  ; Move summ to the second number
+99A8 31 10 01            STA 0x1001
+99AB 2A 10 00            LDA 0x1000  ; Load first number in A
+99AE 29 10 01            ADDA 0x1001 ; Add second number to A
+99B1 31 10 02            STA 0x1002  ; Store the summ
+99B4 21 22               TEQA #0x22  ; HEX   Decimal  Real Value
+99B6 2B FF B0            JNE FAIL    ; x22   34       34
 
-997F 2A 10 01            LDA 0x1001  ; Move second number to the first number
-9982 31 10 00            STA 0x1000
-9985 2A 10 02            LDA 0x1002  ; Move summ to the second number
-9988 31 10 01            STA 0x1001
-998B 2A 10 00            LDA 0x1000  ; Load first number in A
-998E 29 10 01            ADDA 0x1001 ; Add second number to A
-9991 31 10 02            STA 0x1002  ; Store the summ
-9994 21 37               TEQA #0x37  ; HEX   Decimal  Real Value
-9996 2B FF B0            JNE FAIL    ; x37   55       55
+99B9 2A 10 01            LDA 0x1001  ; Move second number to the first number
+99BC 31 10 00            STA 0x1000
+99BF 2A 10 02            LDA 0x1002  ; Move summ to the second number
+99C2 31 10 01            STA 0x1001
+99C5 2A 10 00            LDA 0x1000  ; Load first number in A
+99C8 29 10 01            ADDA 0x1001 ; Add second number to A
+99CB 31 10 02            STA 0x1002  ; Store the summ
+99CE 21 37               TEQA #0x37  ; HEX   Decimal  Real Value
+99D0 2B FF B0            JNE FAIL    ; x37   55       55
 
-9999 2A 10 01            LDA 0x1001  ; Move second number to the first number
-999C 31 10 00            STA 0x1000
-999F 2A 10 02            LDA 0x1002  ; Move summ to the second number
-99A2 31 10 01            STA 0x1001
-99A5 2A 10 00            LDA 0x1000  ; Load first number in A
-99A8 29 10 01            ADDA 0x1001 ; Add second number to A
-99AB 31 10 02            STA 0x1002  ; Store the summ
-99AE 21 59               TEQA #0x59  ; HEX   Decimal  Real Value
-99B0 2B FF B0            JNE FAIL    ; x59   89       89
+99D3 2A 10 01            LDA 0x1001  ; Move second number to the first number
+99D6 31 10 00            STA 0x1000
+99D9 2A 10 02            LDA 0x1002  ; Move summ to the second number
+99DC 31 10 01            STA 0x1001
+99DF 2A 10 00            LDA 0x1000  ; Load first number in A
+99E2 29 10 01            ADDA 0x1001 ; Add second number to A
+99E5 31 10 02            STA 0x1002  ; Store the summ
+99E8 21 59               TEQA #0x59  ; HEX   Decimal  Real Value
+99EA 2B FF B0            JNE FAIL    ; x59   89       89
 
-99B3 2A 10 01            LDA 0x1001  ; Move second number to the first number
-99B6 31 10 00            STA 0x1000
-99B9 2A 10 02            LDA 0x1002  ; Move summ to the second number
-99BC 31 10 01            STA 0x1001
-99BF 2A 10 00            LDA 0x1000  ; Load first number in A
-99C2 29 10 01            ADDA 0x1001 ; Add second number to A
-99C5 31 10 02            STA 0x1002  ; Store the summ
-99C8 21 90               TEQA #0x90  ; HEX   Decimal  Real Value
-99CA 2B FF B0            JNE FAIL    ; x90   144      144
+99ED 2A 10 01            LDA 0x1001  ; Move second number to the first number
+99F0 31 10 00            STA 0x1000
+99F3 2A 10 02            LDA 0x1002  ; Move summ to the second number
+99F6 31 10 01            STA 0x1001
+99F9 2A 10 00            LDA 0x1000  ; Load first number in A
+99FC 29 10 01            ADDA 0x1001 ; Add second number to A
+99FF 31 10 02            STA 0x1002  ; Store the summ
+9A02 21 90               TEQA #0x90  ; HEX   Decimal  Real Value
+9A04 2B FF B0            JNE FAIL    ; x90   144      144
 
-99CD 2A 10 01            LDA 0x1001  ; Move second number to the first number
-99D0 31 10 00            STA 0x1000
-99D3 2A 10 02            LDA 0x1002  ; Move summ to the second number
-99D6 31 10 01            STA 0x1001
-99D9 2A 10 00            LDA 0x1000  ; Load first number in A
-99DC 29 10 01            ADDA 0x1001 ; Add second number to A
-99DF 31 10 02            STA 0x1002  ; Store the summ
-99E2 21 E9               TEQA #0xE9  ; HEX   Decimal  Real Value
-99E4 2B FF B0            JNE FAIL    ; xE9   233      233
+9A07 2A 10 01            LDA 0x1001  ; Move second number to the first number
+9A0A 31 10 00            STA 0x1000
+9A0D 2A 10 02            LDA 0x1002  ; Move summ to the second number
+9A10 31 10 01            STA 0x1001
+9A13 2A 10 00            LDA 0x1000  ; Load first number in A
+9A16 29 10 01            ADDA 0x1001 ; Add second number to A
+9A19 31 10 02            STA 0x1002  ; Store the summ
+9A1C 21 E9               TEQA #0xE9  ; HEX   Decimal  Real Value
+9A1E 2B FF B0            JNE FAIL    ; xE9   233      233
 
-99E7 2A 10 01            LDA 0x1001  ; Move second number to the first number
-99EA 31 10 00            STA 0x1000
-99ED 2A 10 02            LDA 0x1002  ; Move summ to the second number
-99F0 31 10 01            STA 0x1001
-99F3 2A 10 00            LDA 0x1000  ; Load first number in A
-99F6 29 10 01            ADDA 0x1001 ; Add second number to A
-99F9 31 10 02            STA 0x1002  ; Store the summ
-99FC 21 79               TEQA #0x79  ; HEX   Decimal  Real Value
-99FE 2B FF B0            JNE FAIL    ; x79   121      377 - (256*1) = 121
+9A21 2A 10 01            LDA 0x1001  ; Move second number to the first number
+9A24 31 10 00            STA 0x1000
+9A27 2A 10 02            LDA 0x1002  ; Move summ to the second number
+9A2A 31 10 01            STA 0x1001
+9A2D 2A 10 00            LDA 0x1000  ; Load first number in A
+9A30 29 10 01            ADDA 0x1001 ; Add second number to A
+9A33 31 10 02            STA 0x1002  ; Store the summ
+9A36 21 79               TEQA #0x79  ; HEX   Decimal  Real Value
+9A38 2B FF B0            JNE FAIL    ; x79   121      377 - (256*1) = 121
 
-9A01 2A 10 01            LDA 0x1001  ; Move second number to the first number
-9A04 31 10 00            STA 0x1000
-9A07 2A 10 02            LDA 0x1002  ; Move summ to the second number
-9A0A 31 10 01            STA 0x1001
-9A0D 2A 10 00            LDA 0x1000  ; Load first number in A
-9A10 29 10 01            ADDA 0x1001 ; Add second number to A
-9A13 31 10 02            STA 0x1002  ; Store the summ
-9A16 21 62               TEQA #0x62  ; HEX   Decimal  Real Value
-9A18 2B FF B0            JNE FAIL    ; x62   98       610 - (256*2) = 98
+9A3B 2A 10 01            LDA 0x1001  ; Move second number to the first number
+9A3E 31 10 00            STA 0x1000
+9A41 2A 10 02            LDA 0x1002  ; Move summ to the second number
+9A44 31 10 01            STA 0x1001
+9A47 2A 10 00            LDA 0x1000  ; Load first number in A
+9A4A 29 10 01            ADDA 0x1001 ; Add second number to A
+9A4D 31 10 02            STA 0x1002  ; Store the summ
+9A50 21 62               TEQA #0x62  ; HEX   Decimal  Real Value
+9A52 2B FF B0            JNE FAIL    ; x62   98       610 - (256*2) = 98
 
-9A1B 2A 10 01            LDA 0x1001  ; Move second number to the first number
-9A1E 31 10 00            STA 0x1000
-9A21 2A 10 02            LDA 0x1002  ; Move summ to the second number
-9A24 31 10 01            STA 0x1001
-9A27 2A 10 00            LDA 0x1000  ; Load first number in A
-9A2A 29 10 01            ADDA 0x1001 ; Add second number to A
-9A2D 31 10 02            STA 0x1002  ; Store the summ
-9A30 21 DB               TEQA #0xDB  ; HEX   Decimal  Real Value
-9A32 2B FF B0            JNE FAIL    ; xDB   219      987 - (256*3) = 219         
+9A55 2A 10 01            LDA 0x1001  ; Move second number to the first number
+9A58 31 10 00            STA 0x1000
+9A5B 2A 10 02            LDA 0x1002  ; Move summ to the second number
+9A5E 31 10 01            STA 0x1001
+9A61 2A 10 00            LDA 0x1000  ; Load first number in A
+9A64 29 10 01            ADDA 0x1001 ; Add second number to A
+9A67 31 10 02            STA 0x1002  ; Store the summ
+9A6A 21 DB               TEQA #0xDB  ; HEX   Decimal  Real Value
+9A6C 2B FF B0            JNE FAIL    ; xDB   219      987 - (256*3) = 219         
                          ; --------------------------------------------------------------------      
                          ; END OF FIBONACCI TEST (method using direct addressing)
                          ; --------------------------------------------------------------------          
@@ -3413,358 +3442,358 @@
                          ; ---------
                          ; Loop test
                          ; ---------
-9A35 30 42      LOOPTST  LDA #0x42
-9A37 19                  NOTA
-9A38 31 78 00            STA LEDPORT    ; Output to LED port
-9A3B 30 05               LDA #0x05      ; Init a counter of iterations
-9A3D 31 00 0F            STA ?b0
-9A40 2A 00 0F   LOOPTST1 LDA ?b0        ; Read counter
-9A43 21 00               TEQA #0x00     ; Is it 0?
-9A45 2C 9A 4F            JEQ LOOPTST2   ; Yes then it's the end fo the test
-9A48 2F FF               ADDA #0xFF     ; Add -1 in complement 2 (equivalent to decrement)
-9A4A 31 00 0F            STA ?b0        ; Save decremented count
-9A4D 0C F1               JRA LOOPTST1
-9A4F 09         LOOPTST2 NOP            ; End of decrement loop         
+9A6F 30 42      LOOPTST  LDA #0x42
+9A71 19                  NOTA
+9A72 31 78 00            STA LEDPORT    ; Output to LED port
+9A75 30 05               LDA #0x05      ; Init a counter of iterations
+9A77 31 00 0F            STA ?b0
+9A7A 2A 00 0F   LOOPTST1 LDA ?b0        ; Read counter
+9A7D 21 00               TEQA #0x00     ; Is it 0?
+9A7F 2C 9A 89            JEQ LOOPTST2   ; Yes then it's the end fo the test
+9A82 2F FF               ADDA #0xFF     ; Add -1 in complement 2 (equivalent to decrement)
+9A84 31 00 0F            STA ?b0        ; Save decremented count
+9A87 0C F1               JRA LOOPTST1
+9A89 09         LOOPTST2 NOP            ; End of decrement loop         
 
                          ; -----------------
                          ; Math Library Test
                          ; -----------------
                          ; Test add16_w0_w0_w1  w0 <= w0 + w1
-9A50 30 43               LDA #0x43
-9A52 19                  NOTA
-9A53 31 78 00            STA LEDPORT ; Output to LED port
-9A56 30 BE               LDA #0xBE   ; w0 = 0xBEEF
-9A58 31 00 0E            STA ?b1
-9A5B 30 EF               LDA #0xEF
-9A5D 31 00 0F            STA ?b0
-9A60 30 DE               LDA #0xDE   ; w1 = 0xDEAD
-9A62 31 00 0C            STA ?b3
-9A65 30 AD               LDA #0xAD
-9A67 31 00 0D            STA ?b2
-9A6A 06 A1 03            JSR ?add16_w0_w0_w1  ; w0 <= w0 + w1
-9A6D 2A 00 0E            LDA ?b1              ; Expected w0 = 9D9C + C set
-9A70 21 9D               TEQA #0x9D
-9A72 2B FF B0            JNE FAIL
-9A75 2A 00 0F            LDA ?b0
-9A78 21 9C               TEQA #0x9C
-9A7A 2B FF B0            JNE FAIL
-9A7D 2A 1F FB            LDA CARRY
-9A80 21 01               TEQA #0x01
-9A82 2B FF B0            JNE FAIL
+9A8A 30 43               LDA #0x43
+9A8C 19                  NOTA
+9A8D 31 78 00            STA LEDPORT ; Output to LED port
+9A90 30 BE               LDA #0xBE   ; w0 = 0xBEEF
+9A92 31 00 0E            STA ?b1
+9A95 30 EF               LDA #0xEF
+9A97 31 00 0F            STA ?b0
+9A9A 30 DE               LDA #0xDE   ; w1 = 0xDEAD
+9A9C 31 00 0C            STA ?b3
+9A9F 30 AD               LDA #0xAD
+9AA1 31 00 0D            STA ?b2
+9AA4 06 A1 3D            JSR ?add16_w0_w0_w1  ; w0 <= w0 + w1
+9AA7 2A 00 0E            LDA ?b1              ; Expected w0 = 9D9C + C set
+9AAA 21 9D               TEQA #0x9D
+9AAC 2B FF B0            JNE FAIL
+9AAF 2A 00 0F            LDA ?b0
+9AB2 21 9C               TEQA #0x9C
+9AB4 2B FF B0            JNE FAIL
+9AB7 2A 02 FB            LDA CARRY
+9ABA 21 01               TEQA #0x01
+9ABC 2B FF B0            JNE FAIL
 
                          ; Test add32_l0_l0_l1  l0 <= l0 + l1
-9A85 30 44               LDA #0x44
-9A87 19                  NOTA
-9A88 31 78 00            STA LEDPORT ; Output to LED port
-9A8B 30 89               LDA #0x89   ; l0 = 0x89ABCDEF
-9A8D 31 00 0C            STA ?b3
-9A90 30 AB               LDA #0xAB
-9A92 31 00 0D            STA ?b2
-9A95 30 CD               LDA #0xCD
-9A97 31 00 0E            STA ?b1
-9A9A 30 EF               LDA #0xEF
-9A9C 31 00 0F            STA ?b0
-9A9F 30 DE               LDA #0xDE   ; l1 = DEADBEEF
-9AA1 31 00 08            STA ?b7
-9AA4 30 AD               LDA #0xAD
-9AA6 31 00 09            STA ?b6
-9AA9 30 BE               LDA #0xBE
-9AAB 31 00 0A            STA ?b5
-9AAE 30 EF               LDA #0xEF
-9AB0 31 00 0B            STA ?b4
-9AB3 06 A1 16            JSR ?add32_l0_l0_l1  ; l0 <= l0 + l1
-9AB6 2A 00 0C            LDA ?b3              ; Expected l0 = 0x68598CDE + C set
-9AB9 21 68               TEQA #0x68
-9ABB 2B FF B0            JNE FAIL
-9ABE 2A 00 0D            LDA ?b2
-9AC1 21 59               TEQA #0x59
-9AC3 2B FF B0            JNE FAIL
-9AC6 2A 00 0E            LDA ?b1
-9AC9 21 8C               TEQA #0x8C
-9ACB 2B FF B0            JNE FAIL
-9ACE 2A 00 0F            LDA ?b0
-9AD1 21 DE               TEQA #0xDE
-9AD3 2B FF B0            JNE FAIL
-9AD6 2A 1F FB            LDA CARRY
-9AD9 21 01               TEQA #0x01
-9ADB 2B FF B0            JNE FAIL
+9ABF 30 44               LDA #0x44
+9AC1 19                  NOTA
+9AC2 31 78 00            STA LEDPORT ; Output to LED port
+9AC5 30 89               LDA #0x89   ; l0 = 0x89ABCDEF
+9AC7 31 00 0C            STA ?b3
+9ACA 30 AB               LDA #0xAB
+9ACC 31 00 0D            STA ?b2
+9ACF 30 CD               LDA #0xCD
+9AD1 31 00 0E            STA ?b1
+9AD4 30 EF               LDA #0xEF
+9AD6 31 00 0F            STA ?b0
+9AD9 30 DE               LDA #0xDE   ; l1 = DEADBEEF
+9ADB 31 00 08            STA ?b7
+9ADE 30 AD               LDA #0xAD
+9AE0 31 00 09            STA ?b6
+9AE3 30 BE               LDA #0xBE
+9AE5 31 00 0A            STA ?b5
+9AE8 30 EF               LDA #0xEF
+9AEA 31 00 0B            STA ?b4
+9AED 06 A1 50            JSR ?add32_l0_l0_l1  ; l0 <= l0 + l1
+9AF0 2A 00 0C            LDA ?b3              ; Expected l0 = 0x68598CDE + C set
+9AF3 21 68               TEQA #0x68
+9AF5 2B FF B0            JNE FAIL
+9AF8 2A 00 0D            LDA ?b2
+9AFB 21 59               TEQA #0x59
+9AFD 2B FF B0            JNE FAIL
+9B00 2A 00 0E            LDA ?b1
+9B03 21 8C               TEQA #0x8C
+9B05 2B FF B0            JNE FAIL
+9B08 2A 00 0F            LDA ?b0
+9B0B 21 DE               TEQA #0xDE
+9B0D 2B FF B0            JNE FAIL
+9B10 2A 02 FB            LDA CARRY
+9B13 21 01               TEQA #0x01
+9B15 2B FF B0            JNE FAIL
 
                          ; Test ?inc32_l0_l0   l0 <= l0 + 1
-9ADE 30 45               LDA #0x45
-9AE0 19                  NOTA
-9AE1 31 78 00            STA LEDPORT ; Output to LED port
-9AE4 30 FF               LDA #0xFF   ; l0 = 0xFFFFFFFF
-9AE6 31 00 0C            STA ?b3
-9AE9 30 FF               LDA #0xFF
-9AEB 31 00 0D            STA ?b2
-9AEE 30 FF               LDA #0xFF
-9AF0 31 00 0E            STA ?b1
-9AF3 30 FF               LDA #0xFF
-9AF5 31 00 0F            STA ?b0
-9AF8 06 A1 85            JSR ?inc32_l0_l0  ; l0 <= l0 + 1
+9B18 30 45               LDA #0x45
+9B1A 19                  NOTA
+9B1B 31 78 00            STA LEDPORT ; Output to LED port
+9B1E 30 FF               LDA #0xFF   ; l0 = 0xFFFFFFFF
+9B20 31 00 0C            STA ?b3
+9B23 30 FF               LDA #0xFF
+9B25 31 00 0D            STA ?b2
+9B28 30 FF               LDA #0xFF
+9B2A 31 00 0E            STA ?b1
+9B2D 30 FF               LDA #0xFF
+9B2F 31 00 0F            STA ?b0
+9B32 06 A1 BF            JSR ?inc32_l0_l0  ; l0 <= l0 + 1
                          ; Expected l0 = 0x00000000
-9AFB 2A 00 0C            LDA ?b3     ; Expected l0 = 0x00000000
-9AFE 21 00               TEQA #0x00
-9B00 2B FF B0            JNE FAIL
-9B03 2A 00 0D            LDA ?b2
-9B06 21 00               TEQA #0x00
-9B08 2B FF B0            JNE FAIL
-9B0B 2A 00 0E            LDA ?b1
-9B0E 21 00               TEQA #0x00
-9B10 2B FF B0            JNE FAIL
-9B13 2A 00 0F            LDA ?b0
-9B16 21 00               TEQA #0x00
-9B18 2B FF B0            JNE FAIL
-9B1B 06 A1 85            JSR ?inc32_l0_l0  ; l0 <= l0 + 1
-9B1E 2A 00 0C            LDA ?b3
-9B21 21 00               TEQA #0x00
-9B23 2B FF B0            JNE FAIL
-9B26 2A 00 0D            LDA ?b2
-9B29 21 00               TEQA #0x00
-9B2B 2B FF B0            JNE FAIL
-9B2E 2A 00 0E            LDA ?b1
-9B31 21 00               TEQA #0x00
-9B33 2B FF B0            JNE FAIL
-9B36 2A 00 0F            LDA ?b0
-9B39 21 01               TEQA #0x01
-9B3B 2B FF B0            JNE FAIL
-9B3E 06 A1 85            JSR ?inc32_l0_l0
-9B41 06 A1 85            JSR ?inc32_l0_l0
-9B44 06 A1 85            JSR ?inc32_l0_l0
-9B47 06 A1 85            JSR ?inc32_l0_l0
-9B4A 06 A1 85            JSR ?inc32_l0_l0
-9B4D 06 A1 85            JSR ?inc32_l0_l0
-9B50 06 A1 85            JSR ?inc32_l0_l0
-9B53 06 A1 85            JSR ?inc32_l0_l0
-9B56 06 A1 85            JSR ?inc32_l0_l0
-9B59 06 A1 85            JSR ?inc32_l0_l0
-9B5C 06 A1 85            JSR ?inc32_l0_l0
-9B5F 06 A1 85            JSR ?inc32_l0_l0
-9B62 06 A1 85            JSR ?inc32_l0_l0
-9B65 06 A1 85            JSR ?inc32_l0_l0
-9B68 06 A1 85            JSR ?inc32_l0_l0
-9B6B 06 A1 85            JSR ?inc32_l0_l0
-9B6E 06 A1 85            JSR ?inc32_l0_l0
-9B71 2A 00 0C            LDA ?b3
-9B74 21 00               TEQA #0x00
-9B76 2B FF B0            JNE FAIL
-9B79 2A 00 0D            LDA ?b2
-9B7C 21 00               TEQA #0x00
-9B7E 2B FF B0            JNE FAIL
-9B81 2A 00 0E            LDA ?b1
-9B84 21 00               TEQA #0x00
-9B86 2B FF B0            JNE FAIL
-9B89 2A 00 0F            LDA ?b0
-9B8C 21 12               TEQA #0x12
-9B8E 2B FF B0            JNE FAIL
+9B35 2A 00 0C            LDA ?b3     ; Expected l0 = 0x00000000
+9B38 21 00               TEQA #0x00
+9B3A 2B FF B0            JNE FAIL
+9B3D 2A 00 0D            LDA ?b2
+9B40 21 00               TEQA #0x00
+9B42 2B FF B0            JNE FAIL
+9B45 2A 00 0E            LDA ?b1
+9B48 21 00               TEQA #0x00
+9B4A 2B FF B0            JNE FAIL
+9B4D 2A 00 0F            LDA ?b0
+9B50 21 00               TEQA #0x00
+9B52 2B FF B0            JNE FAIL
+9B55 06 A1 BF            JSR ?inc32_l0_l0  ; l0 <= l0 + 1
+9B58 2A 00 0C            LDA ?b3
+9B5B 21 00               TEQA #0x00
+9B5D 2B FF B0            JNE FAIL
+9B60 2A 00 0D            LDA ?b2
+9B63 21 00               TEQA #0x00
+9B65 2B FF B0            JNE FAIL
+9B68 2A 00 0E            LDA ?b1
+9B6B 21 00               TEQA #0x00
+9B6D 2B FF B0            JNE FAIL
+9B70 2A 00 0F            LDA ?b0
+9B73 21 01               TEQA #0x01
+9B75 2B FF B0            JNE FAIL
+9B78 06 A1 BF            JSR ?inc32_l0_l0
+9B7B 06 A1 BF            JSR ?inc32_l0_l0
+9B7E 06 A1 BF            JSR ?inc32_l0_l0
+9B81 06 A1 BF            JSR ?inc32_l0_l0
+9B84 06 A1 BF            JSR ?inc32_l0_l0
+9B87 06 A1 BF            JSR ?inc32_l0_l0
+9B8A 06 A1 BF            JSR ?inc32_l0_l0
+9B8D 06 A1 BF            JSR ?inc32_l0_l0
+9B90 06 A1 BF            JSR ?inc32_l0_l0
+9B93 06 A1 BF            JSR ?inc32_l0_l0
+9B96 06 A1 BF            JSR ?inc32_l0_l0
+9B99 06 A1 BF            JSR ?inc32_l0_l0
+9B9C 06 A1 BF            JSR ?inc32_l0_l0
+9B9F 06 A1 BF            JSR ?inc32_l0_l0
+9BA2 06 A1 BF            JSR ?inc32_l0_l0
+9BA5 06 A1 BF            JSR ?inc32_l0_l0
+9BA8 06 A1 BF            JSR ?inc32_l0_l0
+9BAB 2A 00 0C            LDA ?b3
+9BAE 21 00               TEQA #0x00
+9BB0 2B FF B0            JNE FAIL
+9BB3 2A 00 0D            LDA ?b2
+9BB6 21 00               TEQA #0x00
+9BB8 2B FF B0            JNE FAIL
+9BBB 2A 00 0E            LDA ?b1
+9BBE 21 00               TEQA #0x00
+9BC0 2B FF B0            JNE FAIL
+9BC3 2A 00 0F            LDA ?b0
+9BC6 21 12               TEQA #0x12
+9BC8 2B FF B0            JNE FAIL
 
                          ; Test  MUL 8-bit
                          ; mul8_w1_b1_b0   w1 (b3,b2) <= b1 * b0
-9B91 30 46               LDA #0x46
-9B93 19                  NOTA
-9B94 31 78 00            STA LEDPORT ; Output to LED port
-9B97 30 02               LDA #0x02   ; 3 * 2 = 6
-9B99 31 00 0F            STA ?b0
-9B9C 30 03               LDA #0x03
-9B9E 31 00 0E            STA ?b1
-9BA1 06 A1 D5            JSR ?mul8_w1_b1_b0
-9BA4 2A 00 0C            LDA ?b3
-9BA7 21 00               TEQA #0x00
-9BA9 2B FF B0            JNE FAIL
-9BAC 2A 00 0D            LDA ?b2
-9BAF 21 06               TEQA #0x06
-9BB1 2B FF B0            JNE FAIL
+9BCB 30 46               LDA #0x46
+9BCD 19                  NOTA
+9BCE 31 78 00            STA LEDPORT ; Output to LED port
+9BD1 30 02               LDA #0x02   ; 3 * 2 = 6
+9BD3 31 00 0F            STA ?b0
+9BD6 30 03               LDA #0x03
+9BD8 31 00 0E            STA ?b1
+9BDB 06 A2 0F            JSR ?mul8_w1_b1_b0
+9BDE 2A 00 0C            LDA ?b3
+9BE1 21 00               TEQA #0x00
+9BE3 2B FF B0            JNE FAIL
+9BE6 2A 00 0D            LDA ?b2
+9BE9 21 06               TEQA #0x06
+9BEB 2B FF B0            JNE FAIL
 
-9BB4 30 FF               LDA #0xFF   ; 255 * 255 = 65025 (0xFF * 0xFF = 0xFE01)
-9BB6 31 00 0F            STA ?b0
-9BB9 31 00 0E            STA ?b1
-9BBC 06 A1 D5            JSR ?mul8_w1_b1_b0
-9BBF 2A 00 0C            LDA ?b3
-9BC2 21 FE               TEQA #0xFE
-9BC4 2B FF B0            JNE FAIL
-9BC7 2A 00 0D            LDA ?b2
-9BCA 21 01               TEQA #0x01
-9BCC 2B FF B0            JNE FAIL
+9BEE 30 FF               LDA #0xFF   ; 255 * 255 = 65025 (0xFF * 0xFF = 0xFE01)
+9BF0 31 00 0F            STA ?b0
+9BF3 31 00 0E            STA ?b1
+9BF6 06 A2 0F            JSR ?mul8_w1_b1_b0
+9BF9 2A 00 0C            LDA ?b3
+9BFC 21 FE               TEQA #0xFE
+9BFE 2B FF B0            JNE FAIL
+9C01 2A 00 0D            LDA ?b2
+9C04 21 01               TEQA #0x01
+9C06 2B FF B0            JNE FAIL
 
-9BCF 30 AB               LDA #0xAB   ; 171 * 205 = 35055 (0xAB * 0xCD = 0x88EF)
-9BD1 31 00 0F            STA ?b0
-9BD4 30 CD               LDA #0xCD
-9BD6 31 00 0E            STA ?b1
-9BD9 06 A1 D5            JSR ?mul8_w1_b1_b0
-9BDC 2A 00 0C            LDA ?b3
-9BDF 21 88               TEQA #0x88
-9BE1 2B FF B0            JNE FAIL
-9BE4 2A 00 0D            LDA ?b2
-9BE7 21 EF               TEQA #0xEF
-9BE9 2B FF B0            JNE FAIL
+9C09 30 AB               LDA #0xAB   ; 171 * 205 = 35055 (0xAB * 0xCD = 0x88EF)
+9C0B 31 00 0F            STA ?b0
+9C0E 30 CD               LDA #0xCD
+9C10 31 00 0E            STA ?b1
+9C13 06 A2 0F            JSR ?mul8_w1_b1_b0
+9C16 2A 00 0C            LDA ?b3
+9C19 21 88               TEQA #0x88
+9C1B 2B FF B0            JNE FAIL
+9C1E 2A 00 0D            LDA ?b2
+9C21 21 EF               TEQA #0xEF
+9C23 2B FF B0            JNE FAIL
 
-9BEC 26                  CLRA        ; 0 * 0 = 0 (0x00 * 0x00 = 0x0000)
-9BED 31 00 0F            STA ?b0
-9BF0 31 00 0E            STA ?b1
-9BF3 06 A1 D5            JSR ?mul8_w1_b1_b0
-9BF6 2A 00 0C            LDA ?b3
-9BF9 21 00               TEQA #0x00
-9BFB 2B FF B0            JNE FAIL
-9BFE 2A 00 0D            LDA ?b2
-9C01 21 00               TEQA #0x00
-9C03 2B FF B0            JNE FAIL
+9C26 26                  CLRA        ; 0 * 0 = 0 (0x00 * 0x00 = 0x0000)
+9C27 31 00 0F            STA ?b0
+9C2A 31 00 0E            STA ?b1
+9C2D 06 A2 0F            JSR ?mul8_w1_b1_b0
+9C30 2A 00 0C            LDA ?b3
+9C33 21 00               TEQA #0x00
+9C35 2B FF B0            JNE FAIL
+9C38 2A 00 0D            LDA ?b2
+9C3B 21 00               TEQA #0x00
+9C3D 2B FF B0            JNE FAIL
 
                          ; Test  MUL 16-bit
                          ; Total time for 3 multiplications 140ms @ 2 MHz
                          ; 46ms per 16bit mult (21.7 multiplications per second)
                          ; l1 <= w1 * w0      (b7,b6,b5,b4) = (b3,b2) * (b1,b0)
-9C06 30 47               LDA #0x47
-9C08 19                  NOTA
-9C09 31 78 00            STA LEDPORT ; Output to LED port
+9C40 30 47               LDA #0x47
+9C42 19                  NOTA
+9C43 31 78 00            STA LEDPORT ; Output to LED port
 
-9C0C 26                  CLRA        ; 0 * 0 = 0 (0x0000 * 0x0000 = 0x00000000)
-9C0D 31 00 0F            STA ?b0
-9C10 31 00 0E            STA ?b1
-9C13 31 00 0D            STA ?b2
-9C16 31 00 0C            STA ?b3
-9C19 06 A1 F5            JSR ?mul16_l1_w1_w0
-9C1C 2A 00 08            LDA ?b7
-9C1F 21 00               TEQA #0x00
-9C21 2B FF B0            JNE FAIL
-9C24 2A 00 09            LDA ?b6
-9C27 21 00               TEQA #0x00
-9C29 2B FF B0            JNE FAIL
-9C2C 2A 00 0A            LDA ?b5
-9C2F 21 00               TEQA #0x00
-9C31 2B FF B0            JNE FAIL
-9C34 2A 00 0B            LDA ?b4
-9C37 21 00               TEQA #0x00
-9C39 2B FF B0            JNE FAIL
+9C46 26                  CLRA        ; 0 * 0 = 0 (0x0000 * 0x0000 = 0x00000000)
+9C47 31 00 0F            STA ?b0
+9C4A 31 00 0E            STA ?b1
+9C4D 31 00 0D            STA ?b2
+9C50 31 00 0C            STA ?b3
+9C53 06 A2 2F            JSR ?mul16_l1_w1_w0
+9C56 2A 00 08            LDA ?b7
+9C59 21 00               TEQA #0x00
+9C5B 2B FF B0            JNE FAIL
+9C5E 2A 00 09            LDA ?b6
+9C61 21 00               TEQA #0x00
+9C63 2B FF B0            JNE FAIL
+9C66 2A 00 0A            LDA ?b5
+9C69 21 00               TEQA #0x00
+9C6B 2B FF B0            JNE FAIL
+9C6E 2A 00 0B            LDA ?b4
+9C71 21 00               TEQA #0x00
+9C73 2B FF B0            JNE FAIL
 
-9C3C 30 FF               LDA #0xFF   ; 65535 * 65535 = 4294836225  (0xFFFF * 0xFFFF = 0xFFFE0001)
-9C3E 31 00 0F            STA ?b0
-9C41 31 00 0E            STA ?b1
-9C44 31 00 0D            STA ?b2
-9C47 31 00 0C            STA ?b3
-9C4A 06 A1 F5            JSR ?mul16_l1_w1_w0
-9C4D 2A 00 08            LDA ?b7
-9C50 21 FF               TEQA #0xFF
-9C52 2B FF B0            JNE FAIL
-9C55 2A 00 09            LDA ?b6
-9C58 21 FE               TEQA #0xFE
-9C5A 2B FF B0            JNE FAIL
-9C5D 2A 00 0A            LDA ?b5
-9C60 21 00               TEQA #0x00
-9C62 2B FF B0            JNE FAIL
-9C65 2A 00 0B            LDA ?b4
-9C68 21 01               TEQA #0x01
-9C6A 2B FF B0            JNE FAIL
+9C76 30 FF               LDA #0xFF   ; 65535 * 65535 = 4294836225  (0xFFFF * 0xFFFF = 0xFFFE0001)
+9C78 31 00 0F            STA ?b0
+9C7B 31 00 0E            STA ?b1
+9C7E 31 00 0D            STA ?b2
+9C81 31 00 0C            STA ?b3
+9C84 06 A2 2F            JSR ?mul16_l1_w1_w0
+9C87 2A 00 08            LDA ?b7
+9C8A 21 FF               TEQA #0xFF
+9C8C 2B FF B0            JNE FAIL
+9C8F 2A 00 09            LDA ?b6
+9C92 21 FE               TEQA #0xFE
+9C94 2B FF B0            JNE FAIL
+9C97 2A 00 0A            LDA ?b5
+9C9A 21 00               TEQA #0x00
+9C9C 2B FF B0            JNE FAIL
+9C9F 2A 00 0B            LDA ?b4
+9CA2 21 01               TEQA #0x01
+9CA4 2B FF B0            JNE FAIL
 
-9C6D 30 31               LDA #0x31   ; 12345 * 54321 = 670592745  (0x3039 * 0xD431 = 0x27F86EE9)
-9C6F 31 00 0F            STA ?b0
-9C72 30 D4               LDA #0xD4
-9C74 31 00 0E            STA ?b1
-9C77 30 39               LDA #0x39
-9C79 31 00 0D            STA ?b2
-9C7C 30 30               LDA #0x30
-9C7E 31 00 0C            STA ?b3
-9C81 06 A1 F5            JSR ?mul16_l1_w1_w0   
-9C84 2A 00 08            LDA ?b7
-9C87 21 27               TEQA #0x27
-9C89 2B FF B0            JNE FAIL
-9C8C 2A 00 09            LDA ?b6
-9C8F 21 F8               TEQA #0xF8
-9C91 2B FF B0            JNE FAIL
-9C94 2A 00 0A            LDA ?b5
-9C97 21 6E               TEQA #0x6E
-9C99 2B FF B0            JNE FAIL
-9C9C 2A 00 0B            LDA ?b4
-9C9F 21 E9               TEQA #0xE9
-9CA1 2B FF B0            JNE FAIL  
+9CA7 30 31               LDA #0x31   ; 12345 * 54321 = 670592745  (0x3039 * 0xD431 = 0x27F86EE9)
+9CA9 31 00 0F            STA ?b0
+9CAC 30 D4               LDA #0xD4
+9CAE 31 00 0E            STA ?b1
+9CB1 30 39               LDA #0x39
+9CB3 31 00 0D            STA ?b2
+9CB6 30 30               LDA #0x30
+9CB8 31 00 0C            STA ?b3
+9CBB 06 A2 2F            JSR ?mul16_l1_w1_w0   
+9CBE 2A 00 08            LDA ?b7
+9CC1 21 27               TEQA #0x27
+9CC3 2B FF B0            JNE FAIL
+9CC6 2A 00 09            LDA ?b6
+9CC9 21 F8               TEQA #0xF8
+9CCB 2B FF B0            JNE FAIL
+9CCE 2A 00 0A            LDA ?b5
+9CD1 21 6E               TEQA #0x6E
+9CD3 2B FF B0            JNE FAIL
+9CD6 2A 00 0B            LDA ?b4
+9CD9 21 E9               TEQA #0xE9
+9CDB 2B FF B0            JNE FAIL  
 
                          ; Test load32_l0, load32_l1, load32_l2, load32_l3
-9CA4 30 48               LDA #0x48
-9CA6 19                  NOTA
-9CA7 31 78 00            STA LEDPORT ; Output to LED port
+9CDE 30 48               LDA #0x48
+9CE0 19                  NOTA
+9CE1 31 78 00            STA LEDPORT ; Output to LED port
                          ; Test load32_l0
-9CAA 04 12 34            LDX #0x1234
-9CAD 16 15 00            STX 0x1500        ; Store test address
-9CB0 04 56 78            LDX #0x5678
-9CB3 16 15 02            STX 0x1502        ; Store test address
-9CB6 04 15 00            LDX #0x1500       ; Load address of test data
-9CB9 06 9F 82            JSR ?load32_l0    ; Load 32-bit value from memory to l0
-9CBC 2A 00 0C            LDA ?b3           ; Verify loaded value
-9CBF 21 12               TEQA #0x12
-9CC1 2B FF B0            JNE FAIL
-9CC4 2A 00 0D            LDA ?b2
-9CC7 21 34               TEQA #0x34
-9CC9 2B FF B0            JNE FAIL
-9CCC 2A 00 0E            LDA ?b1
-9CCF 21 56               TEQA #0x56
-9CD1 2B FF B0            JNE FAIL
-9CD4 2A 00 0F            LDA ?b0
-9CD7 21 78               TEQA #0x78
-9CD9 2B FF B0            JNE FAIL 
-9CDC 1A 15 03            TEQX #0x1503      ; also verify current X value
-9CDF 2B FF B0            JNE FAIL
+9CE4 04 12 34            LDX #0x1234
+9CE7 16 15 00            STX 0x1500        ; Store test address
+9CEA 04 56 78            LDX #0x5678
+9CED 16 15 02            STX 0x1502        ; Store test address
+9CF0 04 15 00            LDX #0x1500       ; Load address of test data
+9CF3 06 9F BC            JSR ?load32_l0    ; Load 32-bit value from memory to l0
+9CF6 2A 00 0C            LDA ?b3           ; Verify loaded value
+9CF9 21 12               TEQA #0x12
+9CFB 2B FF B0            JNE FAIL
+9CFE 2A 00 0D            LDA ?b2
+9D01 21 34               TEQA #0x34
+9D03 2B FF B0            JNE FAIL
+9D06 2A 00 0E            LDA ?b1
+9D09 21 56               TEQA #0x56
+9D0B 2B FF B0            JNE FAIL
+9D0E 2A 00 0F            LDA ?b0
+9D11 21 78               TEQA #0x78
+9D13 2B FF B0            JNE FAIL 
+9D16 1A 15 03            TEQX #0x1503      ; also verify current X value
+9D19 2B FF B0            JNE FAIL
                          ; Test load32_l1
-9CE2 04 AB CD            LDX #0xABCD
-9CE5 16 16 00            STX 0x1600        ; Store test address
-9CE8 04 DE AD            LDX #0xDEAD
-9CEB 16 16 02            STX 0x1602        ; Store test address
-9CEE 04 16 00            LDX #0x1600       ; Load address of test data
-9CF1 06 9F 96            JSR ?load32_l1    ; Load 32-bit value from memory to l1
-9CF4 2A 00 08            LDA ?b7           ; Verify loaded value
-9CF7 21 AB               TEQA #0xAB
-9CF9 2B FF B0            JNE FAIL
-9CFC 2A 00 09            LDA ?b6
-9CFF 21 CD               TEQA #0xCD
-9D01 2B FF B0            JNE FAIL
-9D04 2A 00 0A            LDA ?b5
-9D07 21 DE               TEQA #0xDE
-9D09 2B FF B0            JNE FAIL
-9D0C 2A 00 0B            LDA ?b4
-9D0F 21 AD               TEQA #0xAD
-9D11 2B FF B0            JNE FAIL 
-9D14 1A 16 03            TEQX #0x1603      ; also verify current X value
-9D17 2B FF B0            JNE FAIL
+9D1C 04 AB CD            LDX #0xABCD
+9D1F 16 16 00            STX 0x1600        ; Store test address
+9D22 04 DE AD            LDX #0xDEAD
+9D25 16 16 02            STX 0x1602        ; Store test address
+9D28 04 16 00            LDX #0x1600       ; Load address of test data
+9D2B 06 9F D0            JSR ?load32_l1    ; Load 32-bit value from memory to l1
+9D2E 2A 00 08            LDA ?b7           ; Verify loaded value
+9D31 21 AB               TEQA #0xAB
+9D33 2B FF B0            JNE FAIL
+9D36 2A 00 09            LDA ?b6
+9D39 21 CD               TEQA #0xCD
+9D3B 2B FF B0            JNE FAIL
+9D3E 2A 00 0A            LDA ?b5
+9D41 21 DE               TEQA #0xDE
+9D43 2B FF B0            JNE FAIL
+9D46 2A 00 0B            LDA ?b4
+9D49 21 AD               TEQA #0xAD
+9D4B 2B FF B0            JNE FAIL 
+9D4E 1A 16 03            TEQX #0x1603      ; also verify current X value
+9D51 2B FF B0            JNE FAIL
                          ; Test load32_l2
-9D1A 04 1A 2B            LDX #0x1A2B
-9D1D 16 17 00            STX 0x1700        ; Store test address
-9D20 04 3C 4D            LDX #0x3C4D
-9D23 16 17 02            STX 0x1702        ; Store test address
-9D26 04 17 00            LDX #0x1700       ; Load address of test data
-9D29 06 9F AA            JSR ?load32_l2    ; Load 32-bit value from memory to l2
-9D2C 2A 00 04            LDA ?b11          ; Verify loaded value
-9D2F 21 1A               TEQA #0x1A
-9D31 2B FF B0            JNE FAIL
-9D34 2A 00 05            LDA ?b10
-9D37 21 2B               TEQA #0x2B
-9D39 2B FF B0            JNE FAIL
-9D3C 2A 00 06            LDA ?b9
-9D3F 21 3C               TEQA #0x3C
-9D41 2B FF B0            JNE FAIL
-9D44 2A 00 07            LDA ?b8
-9D47 21 4D               TEQA #0x4D
-9D49 2B FF B0            JNE FAIL 
-9D4C 1A 17 03            TEQX #0x1703      ; also verify current X value
-9D4F 2B FF B0            JNE FAIL
+9D54 04 1A 2B            LDX #0x1A2B
+9D57 16 17 00            STX 0x1700        ; Store test address
+9D5A 04 3C 4D            LDX #0x3C4D
+9D5D 16 17 02            STX 0x1702        ; Store test address
+9D60 04 17 00            LDX #0x1700       ; Load address of test data
+9D63 06 9F E4            JSR ?load32_l2    ; Load 32-bit value from memory to l2
+9D66 2A 00 04            LDA ?b11          ; Verify loaded value
+9D69 21 1A               TEQA #0x1A
+9D6B 2B FF B0            JNE FAIL
+9D6E 2A 00 05            LDA ?b10
+9D71 21 2B               TEQA #0x2B
+9D73 2B FF B0            JNE FAIL
+9D76 2A 00 06            LDA ?b9
+9D79 21 3C               TEQA #0x3C
+9D7B 2B FF B0            JNE FAIL
+9D7E 2A 00 07            LDA ?b8
+9D81 21 4D               TEQA #0x4D
+9D83 2B FF B0            JNE FAIL 
+9D86 1A 17 03            TEQX #0x1703      ; also verify current X value
+9D89 2B FF B0            JNE FAIL
                          ; Test load32_l3
-9D52 04 2F 3E            LDX #0x2F3E
-9D55 16 18 00            STX 0x1800        ; Store test address
-9D58 04 4D 5C            LDX #0x4D5C
-9D5B 16 18 02            STX 0x1802        ; Store test address
-9D5E 04 18 00            LDX #0x1800       ; Load address of test data
-9D61 06 9F BE            JSR ?load32_l3    ; Load 32-bit value from memory to l3
-9D64 2A 00 00            LDA ?b15          ; Verify loaded value
-9D67 21 2F               TEQA #0x2F
-9D69 2B FF B0            JNE FAIL
-9D6C 2A 00 01            LDA ?b14
-9D6F 21 3E               TEQA #0x3E
-9D71 2B FF B0            JNE FAIL
-9D74 2A 00 02            LDA ?b13
-9D77 21 4D               TEQA #0x4D
-9D79 2B FF B0            JNE FAIL
-9D7C 2A 00 03            LDA ?b12
-9D7F 21 5C               TEQA #0x5C
-9D81 2B FF B0            JNE FAIL 
-9D84 1A 18 03            TEQX #0x1803      ; also verify current X value
-9D87 2B FF B0            JNE FAIL         
+9D8C 04 2F 3E            LDX #0x2F3E
+9D8F 16 18 00            STX 0x1800        ; Store test address
+9D92 04 4D 5C            LDX #0x4D5C
+9D95 16 18 02            STX 0x1802        ; Store test address
+9D98 04 18 00            LDX #0x1800       ; Load address of test data
+9D9B 06 9F F8            JSR ?load32_l3    ; Load 32-bit value from memory to l3
+9D9E 2A 00 00            LDA ?b15          ; Verify loaded value
+9DA1 21 2F               TEQA #0x2F
+9DA3 2B FF B0            JNE FAIL
+9DA6 2A 00 01            LDA ?b14
+9DA9 21 3E               TEQA #0x3E
+9DAB 2B FF B0            JNE FAIL
+9DAE 2A 00 02            LDA ?b13
+9DB1 21 4D               TEQA #0x4D
+9DB3 2B FF B0            JNE FAIL
+9DB6 2A 00 03            LDA ?b12
+9DB9 21 5C               TEQA #0x5C
+9DBB 2B FF B0            JNE FAIL 
+9DBE 1A 18 03            TEQX #0x1803      ; also verify current X value
+9DC1 2B FF B0            JNE FAIL         
 
                          ; ---------------------
                          ; END Math Library Test
@@ -3773,84 +3802,84 @@
                                ; TEST EXECUTION FROM RAM
                                ; Copy a block of code from EEPROM to RAM
                                ; then call to execute this block in RAM. Resume execution from EEPROM
-9D8A 30 80                     LDA #0x80
-9D8C 19                        NOTA
-9D8D 31 78 00                  STA LEDPORT ; Output to LED port
-9D90 32 9D B1                  JMP BLKCODEEND   ; We skip the nex block of code to be copied in RAM
+9DC4 30 80                     LDA #0x80
+9DC6 19                        NOTA
+9DC7 31 78 00                  STA LEDPORT ; Output to LED port
+9DCA 32 9D EB                  JMP BLKCODEEND   ; We skip the nex block of code to be copied in RAM
                                ; Simple 8 bit multiplication test code
-9D93 30 56      BLKCODESTART   LDA #0x56   ; 86 * 171 = 14706   (0x56 * 0xAB = 0x3972)
-9D95 31 00 0F                  STA ?b0
-9D98 30 AB                     LDA #0xAB
-9D9A 31 00 0E                  STA ?b1
-9D9D 06 A1 D5                  JSR ?mul8_w1_b1_b0
-9DA0 2A 00 0C                  LDA ?b3
-9DA3 21 39                     TEQA #0x39
-9DA5 2B FF B0                  JNE FAIL
-9DA8 2A 00 0D                  LDA ?b2
-9DAB 21 72                     TEQA #0x72
-9DAD 2B FF B0                  JNE FAIL
-9DB0 07                        RTS
+9DCD 30 56      BLKCODESTART   LDA #0x56   ; 86 * 171 = 14706   (0x56 * 0xAB = 0x3972)
+9DCF 31 00 0F                  STA ?b0
+9DD2 30 AB                     LDA #0xAB
+9DD4 31 00 0E                  STA ?b1
+9DD7 06 A2 0F                  JSR ?mul8_w1_b1_b0
+9DDA 2A 00 0C                  LDA ?b3
+9DDD 21 39                     TEQA #0x39
+9DDF 2B FF B0                  JNE FAIL
+9DE2 2A 00 0D                  LDA ?b2
+9DE5 21 72                     TEQA #0x72
+9DE7 2B FF B0                  JNE FAIL
+9DEA 07                        RTS
                                ; Copy the Block of code from EEPROM to RAM
-9DB1 04 9D 93   BLKCODEEND     LDX #BLKCODESTART ; Load address of BLKCODESTART
-9DB4 16 00 0E                  STX ?b1           ; Store this adddress in ?b1:?b0
+9DEB 04 9D CD   BLKCODEEND     LDX #BLKCODESTART ; Load address of BLKCODESTART
+9DEE 16 00 0E                  STX ?b1           ; Store this adddress in ?b1:?b0
                 RAMDESTSTART   EQU 0x1000
-9DB7 04 10 00                  LDX #RAMDESTSTART ; Load address of RAM destination
-9DBA 16 00 0C                  STX ?b3           ; Store this adddress in ?b3:?b2
+9DF1 04 10 00                  LDX #RAMDESTSTART ; Load address of RAM destination
+9DF4 16 00 0C                  STX ?b3           ; Store this adddress in ?b3:?b2
                                ; copy a byte from source to destination
-9DBD 1B 0E      LOOPTST47      LDX s.?b1         ; Load X with source address in ?b1:?b0
-9DBF 1A 9D B1                  TEQX #BLKCODEEND  ; Check if last byte copied
-9DC2 2C 9D D3                  JEQ ENDCOPYTST47  ; if yes then quit copy loop
-9DC5 0A                        LDA (X)           ; Load byte pointed by X
-9DC6 05                        INCX
-9DC7 16 00 0E                  STX ?b1
-9DCA 1B 0C                     LDX s.?b3         ; Load X with destination address in ?b3:?b2
-9DCC 0B                        STA (X)           ; Store byte to address pointed by X
-9DCD 05                        INCX
-9DCE 16 00 0C                  STX ?b3
-9DD1 0C EA                     JRA LOOPTST47
-9DD3 06 10 00   ENDCOPYTST47   JSR RAMDESTSTART ; Jump to ram for code execution
+9DF7 1B 0E      LOOPTST47      LDX s.?b1         ; Load X with source address in ?b1:?b0
+9DF9 1A 9D EB                  TEQX #BLKCODEEND  ; Check if last byte copied
+9DFC 2C 9E 0D                  JEQ ENDCOPYTST47  ; if yes then quit copy loop
+9DFF 0A                        LDA (X)           ; Load byte pointed by X
+9E00 05                        INCX
+9E01 16 00 0E                  STX ?b1
+9E04 1B 0C                     LDX s.?b3         ; Load X with destination address in ?b3:?b2
+9E06 0B                        STA (X)           ; Store byte to address pointed by X
+9E07 05                        INCX
+9E08 16 00 0C                  STX ?b3
+9E0B 0C EA                     JRA LOOPTST47
+9E0D 06 10 00   ENDCOPYTST47   JSR RAMDESTSTART ; Jump to ram for code execution
 
                             ; ---------------------------------------
                             ; 32-bit Fibonacci using library routines
                             ; l2 = F(n), l1 = F(n-1), l0 = F(n-2)
                             ; ---------------------------------------
-9DD6 30 81                  LDA #0x81
-9DD8 19                     NOTA
-9DD9 31 78 00               STA LEDPORT
-                LOOPCNT     EQU 0x0100           ; Loop counter storage
+9E10 30 81                  LDA #0x81
+9E12 19                     NOTA
+9E13 31 78 00               STA LEDPORT
+                LOOPCNT     EQU 0x0300           ; Loop counter storage
                 FIBNUMB     EQU 0x1000           ; Output buffer for Fibonacci numbers
                             ; Initialize Fibonacci state
-9DDC 06 9E EA               JSR ?clear32_l0      ; F(0) = 0
-9DDF 06 9F 72               JSR ?set32_l1_to_1   ; F(1) = 1
-9DE2 06 9F 06               JSR ?clear32_l2
+9E16 06 9F 24               JSR ?clear32_l0      ; F(0) = 0
+9E19 06 9F AC               JSR ?set32_l1_to_1   ; F(1) = 1
+9E1C 06 9F 40               JSR ?clear32_l2
                             ; Output buffer
-9DE5 04 10 00               LDX #FIBNUMB
-9DE8 06 9F D2               JSR ?store32_l0      ; F(0)
-9DEB 05                     INCX                 ; advance to next 32-bit slot
-9DEC 06 9F E6               JSR ?store32_l1      ; F(1)
-9DEF 05                     INCX                 ; advance to next 32-bit slot
+9E1F 04 10 00               LDX #FIBNUMB
+9E22 06 A0 0C               JSR ?store32_l0      ; F(0)
+9E25 05                     INCX                 ; advance to next 32-bit slot
+9E26 06 A0 20               JSR ?store32_l1      ; F(1)
+9E29 05                     INCX                 ; advance to next 32-bit slot
                             ; Loop counter
                             ; F(47)=2,971,215,073  fit in 32 bits
                             ; F(48)=4,807,526,976  exceed 32 bits
-9DF0 30 2D                  LDA #0x2D   ; 47 - 2 = 45  iterations (0x2D)
-9DF2 31 01 00               STA LOOPCNT
-9DF5 06 A1 3B   FIB32_LOOP  JSR ?add32_l2_l1_l0  ; l2 = l1 + l0
-9DF8 06 9F FA               JSR ?store32_l2      ; store F(n)
-9DFB 05                     INCX                 ; advance to next 32-bit slot
+9E2A 30 2D                  LDA #0x2D   ; 47 - 2 = 45  iterations (0x2D)
+9E2C 31 03 00               STA LOOPCNT
+9E2F 06 A1 75   FIB32_LOOP  JSR ?add32_l2_l1_l0  ; l2 = l1 + l0
+9E32 06 A0 34               JSR ?store32_l2      ; store F(n)
+9E35 05                     INCX                 ; advance to next 32-bit slot
                             ; rotate registers
-9DFC 06 A0 6D               JSR ?mov32_l0_l1     ; l0 = l1
-9DFF 06 A0 D1               JSR ?mov32_l1_l2     ; l1 = l2
+9E36 06 A0 A7               JSR ?mov32_l0_l1     ; l0 = l1
+9E39 06 A1 0B               JSR ?mov32_l1_l2     ; l1 = l2
                             ;  DEC LOOPCNT    ; i dont have a DEC direct instruction for now
-9E02 2A 01 00               LDA LOOPCNT
-9E05 20                     DECA
-9E06 31 01 00               STA LOOPCNT
-9E09 21 00                  TEQA #0x00
-9E0B 2B 9D F5               JNE FIB32_LOOP
+9E3C 2A 03 00               LDA LOOPCNT
+9E3F 20                     DECA
+9E40 31 03 00               STA LOOPCNT
+9E43 21 00                  TEQA #0x00
+9E45 2B 9E 2F               JNE FIB32_LOOP
                             ; End of fibonacci number computation
                             ; Verify Fibonacci numbers stored in memory
-9E0E 30 82                  LDA #0x82
-9E10 19                     NOTA
-9E11 31 78 00               STA LEDPORT             
+9E48 30 82                  LDA #0x82
+9E4A 19                     NOTA
+9E4B 31 78 00               STA LEDPORT             
                             ; Memory layout:
                             ;   FIBNUMB: F(0), F(1), F(2), ...
                             ; Registers:
@@ -3858,33 +3887,33 @@
                             ;   l1 = previous          (F(n-1))
                             ;   l2 = current from mem  (F(n))
                             ;-----------------------------------------------
-9E14 04 10 00   FIB_VERIFY  LDX #FIBNUMB         ; pointer to first Fibonacci number
+9E4E 04 10 00   FIB_VERIFY  LDX #FIBNUMB         ; pointer to first Fibonacci number
                             ; Load first two Fibonacci numbers from memory
-9E17 06 9F 82               JSR ?load32_l0       ; l0 = F(0)
-9E1A 05                     INCX  
-9E1B 06 9F 96               JSR ?load32_l1       ; l1 = F(1)
-9E1E 05                     INCX  
+9E51 06 9F BC               JSR ?load32_l0       ; l0 = F(0)
+9E54 05                     INCX  
+9E55 06 9F D0               JSR ?load32_l1       ; l1 = F(1)
+9E58 05                     INCX  
                             ; Loop counter
                             ; F(47)=2,971,215,073  fit in 32 bits
                             ; F(48)=4,807,526,976  exceed 32 bits
-9E1F 30 2D                  LDA #0x2D   ; 47 - 2 = 45  iterations (0x2D)
-9E21 31 01 00               STA LOOPCNT
-9E24 06 9F AA   VERIFY_LOOP JSR ?load32_l2       ; Load next Fibonacci number from memory into l2
-9E27 05                     INCX  
-9E28 06 A1 60               JSR ?add32_l3_l1_l0  ; Compute sum l0 + l1 → l3
-9E2B 06 A1 AB               JSR ?cmp32_l3_l2     ; Compare computed sum with loaded number
-9E2E 2B FF B0               JNE FAIL
-9E31 06 A0 6D               JSR ?mov32_l0_l1     ; Rotate registers for next iteration
-9E34 06 A0 D1               JSR ?mov32_l1_l2
-9E37 2A 01 00               LDA LOOPCNT          ; Decrement loop counter
-9E3A 2F FF                  ADDA #0xFF         ; decrement
-9E3C 31 01 00               STA LOOPCNT
-9E3F 21 00                  TEQA #0x00
-9E41 2B 9E 24               JNE VERIFY_LOOP
+9E59 30 2D                  LDA #0x2D   ; 47 - 2 = 45  iterations (0x2D)
+9E5B 31 03 00               STA LOOPCNT
+9E5E 06 9F E4   VERIFY_LOOP JSR ?load32_l2       ; Load next Fibonacci number from memory into l2
+9E61 05                     INCX  
+9E62 06 A1 9A               JSR ?add32_l3_l1_l0  ; Compute sum l0 + l1 → l3
+9E65 06 A1 E5               JSR ?cmp32_l3_l2     ; Compare computed sum with loaded number
+9E68 2B FF B0               JNE FAIL
+9E6B 06 A0 A7               JSR ?mov32_l0_l1     ; Rotate registers for next iteration
+9E6E 06 A1 0B               JSR ?mov32_l1_l2
+9E71 2A 03 00               LDA LOOPCNT          ; Decrement loop counter
+9E74 2F FF                  ADDA #0xFF         ; decrement
+9E76 31 03 00               STA LOOPCNT
+9E79 21 00                  TEQA #0x00
+9E7B 2B 9E 5E               JNE VERIFY_LOOP
                             ; End of fibonacci number verification
-9E44 30 83                  LDA #0x83
-9E46 19                     NOTA
-9E47 31 78 00               STA LEDPORT 
+9E7E 30 83                  LDA #0x83
+9E80 19                     NOTA
+9E81 31 78 00               STA LEDPORT 
 
                             ; ---------------------------------------
                             ; 32-bit Factorial using library routines
@@ -3947,45 +3976,45 @@
                 ;                  RTS
 
                          ; LCD TEST        
-9E4A 06 A2 2A            JSR LCD_Init
-9E4D 06 A2 46            JSR LCD_Clear
-9E50 04 00 00            LDX #0x0000    ; set cursor to first line and print message
-9E53 06 A2 52            JSR LCD_SetCursorPos
-9E56 04 9E DF            LDX #strMyCpuDiag
-9E59 06 A2 6C            JSR LCD_PrintString
+9E84 06 A2 64            JSR LCD_Init
+9E87 06 A2 80            JSR LCD_Clear
+9E8A 04 00 00            LDX #0x0000    ; set cursor to first line and print message
+9E8D 06 A2 8C            JSR LCD_SetCursorPos
+9E90 04 9F 19            LDX #strMyCpuDiag
+9E93 06 A2 A6            JSR LCD_PrintString
 
-9E5C 04 01 00            LDX #0x0100    ; Put on second line iteration count hex byte
-9E5F 06 A2 52            JSR LCD_SetCursorPos
+9E96 04 03 00            LDX #0x0300    ; Put on second line iteration count hex byte
+9E99 06 A2 8C            JSR LCD_SetCursorPos
                          ;LDA DIAGLOOPCOUNTER_LSB
                          ;JSR LCD_PrintHex8
                          ;JSR LCD_PrintDecByte
-9E62 34 01 E0            LDX DIAGLOOPCOUNTER_MSB
-9E65 06 A2 96            JSR LCD_PrintHex16
+9E9C 34 03 E0            LDX DIAGLOOPCOUNTER_MSB
+9E9F 06 A2 D0            JSR LCD_PrintHex16
 
                          ; make some movement on the lcd to show diagnostic still running
                          ; use 3 LSB of diagnostic counter to move an asterisk on second line
                          ; between position 8 and 15
-9E68 2A 01 E1            LDA DIAGLOOPCOUNTER_LSB
-9E6B 33 07               ANDA #0x07          ; mask to 3 LSB (0..7)
-9E6D 2F 08               ADDA #0x08          ; offset to position 8..15
-9E6F 31 1F F4            STA XL              ; XL = column
-9E72 30 01               LDA #0x01
-9E74 31 1F F3            STA XH              ; XH = line 1 (second line)
-9E77 06 A2 52            JSR LCD_SetCursorPos
-9E7A 30 2A               LDA #0x2A           ; ASCII '*'
-9E7C 06 A2 68            JSR LCD_PrintChar
+9EA2 2A 03 E1            LDA DIAGLOOPCOUNTER_LSB
+9EA5 33 07               ANDA #0x07          ; mask to 3 LSB (0..7)
+9EA7 2F 08               ADDA #0x08          ; offset to position 8..15
+9EA9 31 02 F4            STA XL              ; XL = column
+9EAC 30 01               LDA #0x01
+9EAE 31 02 F3            STA XH              ; XH = line 1 (second line)
+9EB1 06 A2 8C            JSR LCD_SetCursorPos
+9EB4 30 2A               LDA #0x2A           ; ASCII '*'
+9EB6 06 A2 A2            JSR LCD_PrintChar
                          ; End of LCD TEST
 
                          ; Increment diagnostic counter to indicate successful completion of one iteration of the diagnostic loop
-9E7F 34 01 E0            LDX DIAGLOOPCOUNTER_MSB
-9E82 05                  INCX
-9E83 16 01 E0            STX DIAGLOOPCOUNTER_MSB
+9EB9 34 03 E0            LDX DIAGLOOPCOUNTER_MSB
+9EBC 05                  INCX
+9EBD 16 03 E0            STX DIAGLOOPCOUNTER_MSB
 
-9E86 30 FF               LDA #0xFF
-9E88 19                  NOTA
-9E89 31 78 00            STA LEDPORT 
+9EC0 30 FF               LDA #0xFF
+9EC2 19                  NOTA
+9EC3 31 78 00            STA LEDPORT 
 
-9E8C 32 80 07            JMP LOOPDIAG         ; Diagnostic loop
+9EC6 32 80 07            JMP LOOPDIAG         ; Diagnostic loop
                 ; END OF MAIN PROGRAM
 
                          ; ---------------
@@ -3994,14 +4023,14 @@
                          ; Start of data section in EEPROM
 
                          ; ASCII text table for test
-9E8F 31 32 33 41 42 43 00                             MSGTXT1        .ASCII "123ABC"
-9E96 48 65 6C 6C 6F 20 57 6F 72 6C 64 00              MSGTXT2        .ASCII "Hello World"
-9EA2 54 68 69 73 20 69 73 20 61 20 74 65 78 74 20 6D  
+9EC9 31 32 33 41 42 43 00                             MSGTXT1        .ASCII "123ABC"
+9ED0 48 65 6C 6C 6F 20 57 6F 72 6C 64 00              MSGTXT2        .ASCII "Hello World"
+9EDC 54 68 69 73 20 69 73 20 61 20 74 65 78 74 20 6D  
      65 73 73 61 67 65 20 74 6F 20 74 65 73 74 20 61  
      73 63 69 69 20 74 65 78 74 20 74 61 62 6C 65 20  
      69 6E 20 61 73 73 65 6D 62 6C 65 72 00           MSGTXT3        .ASCII "This is a text message to test ascii text table in assembler"
                          ; Program string
-9EDF 4D 79 43 50 55 20 44 69 61 67 00                 strMyCpuDiag   .ASCII "MyCPU Diag"
+9F19 4D 79 43 50 55 20 44 69 61 67 00                 strMyCpuDiag   .ASCII "MyCPU Diag"
 
                          ; ---------------------
                          ; Math library routines
@@ -4013,404 +4042,404 @@
                 ;         ?l3         |         ?l2       |       ?l1       |       ?l0       | 32 bits
                 ;-----------------------------------------------------------------------------
                                   ; Clear 32bits
-9EEA 26         ?clear32_l0       CLRA
-9EEB 31 00 0F                     STA ?b0
-9EEE 31 00 0E                     STA ?b1
-9EF1 31 00 0D                     STA ?b2
-9EF4 31 00 0C                     STA ?b3
-9EF7 07                           RTS
-9EF8 26         ?clear32_l1       CLRA
-9EF9 31 00 0B                     STA ?b4
-9EFC 31 00 0A                     STA ?b5
-9EFF 31 00 09                     STA ?b6
-9F02 31 00 08                     STA ?b7
-9F05 07                           RTS   
-9F06 26         ?clear32_l2       CLRA
-9F07 31 00 07                     STA ?b8
-9F0A 31 00 06                     STA ?b9
-9F0D 31 00 05                     STA ?b10
-9F10 31 00 04                     STA ?b11
-9F13 07                           RTS
-9F14 26         ?clear32_l3       CLRA
-9F15 31 00 03                     STA ?b12
-9F18 31 00 02                     STA ?b13
-9F1B 31 00 01                     STA ?b14
-9F1E 31 00 00                     STA ?b15
-9F21 07                           RTS
-                                  ; Clear 16bits
-9F22 26         ?clear16_w0       CLRA
-9F23 31 00 0F                     STA ?b0
-9F26 31 00 0E                     STA ?b1
-9F29 07                           RTS
-9F2A 26         ?clear16_w1       CLRA
+9F24 26         ?clear32_l0       CLRA
+9F25 31 00 0F                     STA ?b0
+9F28 31 00 0E                     STA ?b1
 9F2B 31 00 0D                     STA ?b2
 9F2E 31 00 0C                     STA ?b3
 9F31 07                           RTS
-9F32 26         ?clear16_w2       CLRA
+9F32 26         ?clear32_l1       CLRA
 9F33 31 00 0B                     STA ?b4
 9F36 31 00 0A                     STA ?b5
-9F39 07                           RTS
-9F3A 26         ?clear16_w3       CLRA
-9F3B 31 00 09                     STA ?b6
-9F3E 31 00 08                     STA ?b7
-9F41 07                           RTS
-9F42 26         ?clear16_w4       CLRA
-9F43 31 00 07                     STA ?b8
-9F46 31 00 06                     STA ?b9     
-9F49 07                           RTS
-9F4A 26         ?clear16_w5       CLRA
-9F4B 31 00 05                     STA ?b10
-9F4E 31 00 04                     STA ?b11
-9F51 07                           RTS
-9F52 26         ?clear16_w6       CLRA
-9F53 31 00 03                     STA ?b12
-9F56 31 00 02                     STA ?b13
-9F59 07                           RTS
-9F5A 26         ?clear16_w7       CLRA
-9F5B 31 00 01                     STA ?b14
-9F5E 31 00 00                     STA ?b15
-9F61 07                           RTS
+9F39 31 00 09                     STA ?b6
+9F3C 31 00 08                     STA ?b7
+9F3F 07                           RTS   
+9F40 26         ?clear32_l2       CLRA
+9F41 31 00 07                     STA ?b8
+9F44 31 00 06                     STA ?b9
+9F47 31 00 05                     STA ?b10
+9F4A 31 00 04                     STA ?b11
+9F4D 07                           RTS
+9F4E 26         ?clear32_l3       CLRA
+9F4F 31 00 03                     STA ?b12
+9F52 31 00 02                     STA ?b13
+9F55 31 00 01                     STA ?b14
+9F58 31 00 00                     STA ?b15
+9F5B 07                           RTS
+                                  ; Clear 16bits
+9F5C 26         ?clear16_w0       CLRA
+9F5D 31 00 0F                     STA ?b0
+9F60 31 00 0E                     STA ?b1
+9F63 07                           RTS
+9F64 26         ?clear16_w1       CLRA
+9F65 31 00 0D                     STA ?b2
+9F68 31 00 0C                     STA ?b3
+9F6B 07                           RTS
+9F6C 26         ?clear16_w2       CLRA
+9F6D 31 00 0B                     STA ?b4
+9F70 31 00 0A                     STA ?b5
+9F73 07                           RTS
+9F74 26         ?clear16_w3       CLRA
+9F75 31 00 09                     STA ?b6
+9F78 31 00 08                     STA ?b7
+9F7B 07                           RTS
+9F7C 26         ?clear16_w4       CLRA
+9F7D 31 00 07                     STA ?b8
+9F80 31 00 06                     STA ?b9     
+9F83 07                           RTS
+9F84 26         ?clear16_w5       CLRA
+9F85 31 00 05                     STA ?b10
+9F88 31 00 04                     STA ?b11
+9F8B 07                           RTS
+9F8C 26         ?clear16_w6       CLRA
+9F8D 31 00 03                     STA ?b12
+9F90 31 00 02                     STA ?b13
+9F93 07                           RTS
+9F94 26         ?clear16_w7       CLRA
+9F95 31 00 01                     STA ?b14
+9F98 31 00 00                     STA ?b15
+9F9B 07                           RTS
                                   ; Set 32bits to 1
-9F62 30 01      ?set32_l0_to_1    LDA #0x01
-9F64 31 00 0F                     STA ?b0
-9F67 26                           CLRA
-9F68 31 00 0E                     STA ?b1
-9F6B 31 00 0D                     STA ?b2
-9F6E 31 00 0C                     STA ?b3
-9F71 07                           RTS
-9F72 30 01      ?set32_l1_to_1    LDA #0x01
-9F74 31 00 0B                     STA ?b4
+9F9C 30 01      ?set32_l0_to_1    LDA #0x01
+9F9E 31 00 0F                     STA ?b0
+9FA1 26                           CLRA
+9FA2 31 00 0E                     STA ?b1
+9FA5 31 00 0D                     STA ?b2
+9FA8 31 00 0C                     STA ?b3
+9FAB 07                           RTS
+9FAC 30 01      ?set32_l1_to_1    LDA #0x01
+9FAE 31 00 0B                     STA ?b4
                                   ;CLR ?b5    ; I dont have a page 0 clear instruction yet
                                   ;CLR ?b6
                                   ;CLR ?b7
-9F77 26                           CLRA
-9F78 31 00 0A                     STA ?b5
-9F7B 31 00 09                     STA ?b6
-9F7E 31 00 08                     STA ?b7
-9F81 07                           RTS                  
+9FB1 26                           CLRA
+9FB2 31 00 0A                     STA ?b5
+9FB5 31 00 09                     STA ?b6
+9FB8 31 00 08                     STA ?b7
+9FBB 07                           RTS                  
                                   ; Load 32bits l0 using X register as pointer
-9F82 0A         ?load32_l0        LDA (X)
-9F83 31 00 0C                     STA ?b3
-9F86 05                           INCX
-9F87 0A                           LDA (X)
-9F88 31 00 0D                     STA ?b2
-9F8B 05                           INCX
-9F8C 0A                           LDA (X)
-9F8D 31 00 0E                     STA ?b1
-9F90 05                           INCX
-9F91 0A                           LDA (X)
-9F92 31 00 0F                     STA ?b0
-9F95 07                           RTS
+9FBC 0A         ?load32_l0        LDA (X)
+9FBD 31 00 0C                     STA ?b3
+9FC0 05                           INCX
+9FC1 0A                           LDA (X)
+9FC2 31 00 0D                     STA ?b2
+9FC5 05                           INCX
+9FC6 0A                           LDA (X)
+9FC7 31 00 0E                     STA ?b1
+9FCA 05                           INCX
+9FCB 0A                           LDA (X)
+9FCC 31 00 0F                     STA ?b0
+9FCF 07                           RTS
                                   ; Load 32bits l1 using X register as pointer
-9F96 0A         ?load32_l1        LDA (X)
-9F97 31 00 08                     STA ?b7
-9F9A 05                           INCX
-9F9B 0A                           LDA (X)
-9F9C 31 00 09                     STA ?b6
-9F9F 05                           INCX
-9FA0 0A                           LDA (X)
-9FA1 31 00 0A                     STA ?b5
-9FA4 05                           INCX
-9FA5 0A                           LDA (X)
-9FA6 31 00 0B                     STA ?b4
-9FA9 07                           RTS
+9FD0 0A         ?load32_l1        LDA (X)
+9FD1 31 00 08                     STA ?b7
+9FD4 05                           INCX
+9FD5 0A                           LDA (X)
+9FD6 31 00 09                     STA ?b6
+9FD9 05                           INCX
+9FDA 0A                           LDA (X)
+9FDB 31 00 0A                     STA ?b5
+9FDE 05                           INCX
+9FDF 0A                           LDA (X)
+9FE0 31 00 0B                     STA ?b4
+9FE3 07                           RTS
                                   ; Load 32bits l2 using X register as pointer
-9FAA 0A         ?load32_l2        LDA (X)
-9FAB 31 00 04                     STA ?b11
-9FAE 05                           INCX
-9FAF 0A                           LDA (X)
-9FB0 31 00 05                     STA ?b10
-9FB3 05                           INCX
-9FB4 0A                           LDA (X)
-9FB5 31 00 06                     STA ?b9
-9FB8 05                           INCX
-9FB9 0A                           LDA (X)
-9FBA 31 00 07                     STA ?b8
-9FBD 07                           RTS
+9FE4 0A         ?load32_l2        LDA (X)
+9FE5 31 00 04                     STA ?b11
+9FE8 05                           INCX
+9FE9 0A                           LDA (X)
+9FEA 31 00 05                     STA ?b10
+9FED 05                           INCX
+9FEE 0A                           LDA (X)
+9FEF 31 00 06                     STA ?b9
+9FF2 05                           INCX
+9FF3 0A                           LDA (X)
+9FF4 31 00 07                     STA ?b8
+9FF7 07                           RTS
                                   ; Load 32bits l3 using X register as pointer
-9FBE 0A         ?load32_l3        LDA (X)
-9FBF 31 00 00                     STA ?b15
-9FC2 05                           INCX
-9FC3 0A                           LDA (X)
-9FC4 31 00 01                     STA ?b14
-9FC7 05                           INCX
-9FC8 0A                           LDA (X)
-9FC9 31 00 02                     STA ?b13
-9FCC 05                           INCX
-9FCD 0A                           LDA (X)
-9FCE 31 00 03                     STA ?b12
-9FD1 07                           RTS                   
+9FF8 0A         ?load32_l3        LDA (X)
+9FF9 31 00 00                     STA ?b15
+9FFC 05                           INCX
+9FFD 0A                           LDA (X)
+9FFE 31 00 01                     STA ?b14
+A001 05                           INCX
+A002 0A                           LDA (X)
+A003 31 00 02                     STA ?b13
+A006 05                           INCX
+A007 0A                           LDA (X)
+A008 31 00 03                     STA ?b12
+A00B 07                           RTS                   
                                   ; Store 32bits l0 using X register as pointer
-9FD2 2A 00 0C   ?store32_l0       LDA ?b3
-9FD5 0B                           STA (X)
-9FD6 05                           INCX
-9FD7 2A 00 0D                     LDA ?b2
-9FDA 0B                           STA (X)
-9FDB 05                           INCX
-9FDC 2A 00 0E                     LDA ?b1
-9FDF 0B                           STA (X)
-9FE0 05                           INCX
-9FE1 2A 00 0F                     LDA ?b0
-9FE4 0B                           STA (X)
-9FE5 07                           RTS
+A00C 2A 00 0C   ?store32_l0       LDA ?b3
+A00F 0B                           STA (X)
+A010 05                           INCX
+A011 2A 00 0D                     LDA ?b2
+A014 0B                           STA (X)
+A015 05                           INCX
+A016 2A 00 0E                     LDA ?b1
+A019 0B                           STA (X)
+A01A 05                           INCX
+A01B 2A 00 0F                     LDA ?b0
+A01E 0B                           STA (X)
+A01F 07                           RTS
                                   ; Store 32bits l1 using X register as pointer
-9FE6 2A 00 08   ?store32_l1       LDA ?b7
-9FE9 0B                           STA (X)
-9FEA 05                           INCX
-9FEB 2A 00 09                     LDA ?b6
-9FEE 0B                           STA (X)
-9FEF 05                           INCX
-9FF0 2A 00 0A                     LDA ?b5
-9FF3 0B                           STA (X)
-9FF4 05                           INCX
-9FF5 2A 00 0B                     LDA ?b4
-9FF8 0B                           STA (X)
-9FF9 07                           RTS
+A020 2A 00 08   ?store32_l1       LDA ?b7
+A023 0B                           STA (X)
+A024 05                           INCX
+A025 2A 00 09                     LDA ?b6
+A028 0B                           STA (X)
+A029 05                           INCX
+A02A 2A 00 0A                     LDA ?b5
+A02D 0B                           STA (X)
+A02E 05                           INCX
+A02F 2A 00 0B                     LDA ?b4
+A032 0B                           STA (X)
+A033 07                           RTS
                                   ; Store 32bits l2 using X register as pointer
-9FFA 2A 00 04   ?store32_l2       LDA ?b11
-9FFD 0B                           STA (X)
-9FFE 05                           INCX
-9FFF 2A 00 05                     LDA ?b10
-A002 0B                           STA (X)
-A003 05                           INCX
-A004 2A 00 06                     LDA ?b9
-A007 0B                           STA (X)
-A008 05                           INCX
-A009 2A 00 07                     LDA ?b8
-A00C 0B                           STA (X)
-A00D 07                           RTS
+A034 2A 00 04   ?store32_l2       LDA ?b11
+A037 0B                           STA (X)
+A038 05                           INCX
+A039 2A 00 05                     LDA ?b10
+A03C 0B                           STA (X)
+A03D 05                           INCX
+A03E 2A 00 06                     LDA ?b9
+A041 0B                           STA (X)
+A042 05                           INCX
+A043 2A 00 07                     LDA ?b8
+A046 0B                           STA (X)
+A047 07                           RTS
                                   ; Store 32bits l3 using X register as pointer
-A00E 2A 00 00   ?store32_l3       LDA ?b15
-A011 0B                           STA (X)
-A012 05                           INCX
-A013 2A 00 01                     LDA ?b14
-A016 0B                           STA (X)  
-A017 05                           INCX
-A018 2A 00 02                     LDA ?b13
-A01B 0B                           STA (X)
-A01C 05                           INCX
-A01D 2A 00 03                     LDA ?b12
-A020 0B                           STA (X)
-A021 07                           RTS
+A048 2A 00 00   ?store32_l3       LDA ?b15
+A04B 0B                           STA (X)
+A04C 05                           INCX
+A04D 2A 00 01                     LDA ?b14
+A050 0B                           STA (X)  
+A051 05                           INCX
+A052 2A 00 02                     LDA ?b13
+A055 0B                           STA (X)
+A056 05                           INCX
+A057 2A 00 03                     LDA ?b12
+A05A 0B                           STA (X)
+A05B 07                           RTS
                                   ; Move 32 bits from l0 to l1
-A022 2A 00 0C   ?mov32_l1_l0      LDA ?b3
-A025 31 00 08                     STA ?b7
-A028 2A 00 0D                     LDA ?b2
-A02B 31 00 09                     STA ?b6
-A02E 2A 00 0E                     LDA ?b1
-A031 31 00 0A                     STA ?b5
-A034 2A 00 0F                     LDA ?b0
-A037 31 00 0B                     STA ?b4
-A03A 07                           RTS
+A05C 2A 00 0C   ?mov32_l1_l0      LDA ?b3
+A05F 31 00 08                     STA ?b7
+A062 2A 00 0D                     LDA ?b2
+A065 31 00 09                     STA ?b6
+A068 2A 00 0E                     LDA ?b1
+A06B 31 00 0A                     STA ?b5
+A06E 2A 00 0F                     LDA ?b0
+A071 31 00 0B                     STA ?b4
+A074 07                           RTS
                                   ; Move 32 bits from l0 to l2
-A03B 2A 00 0C   ?mov32_l2_l0      LDA ?b3
-A03E 31 00 04                     STA ?b11
-A041 2A 00 0D                     LDA ?b2
-A044 31 00 05                     STA ?b10
-A047 2A 00 0E                     LDA ?b1
-A04A 31 00 06                     STA ?b9
-A04D 2A 00 0F                     LDA ?b0
-A050 31 00 07                     STA ?b8
-A053 07                           RTS
+A075 2A 00 0C   ?mov32_l2_l0      LDA ?b3
+A078 31 00 04                     STA ?b11
+A07B 2A 00 0D                     LDA ?b2
+A07E 31 00 05                     STA ?b10
+A081 2A 00 0E                     LDA ?b1
+A084 31 00 06                     STA ?b9
+A087 2A 00 0F                     LDA ?b0
+A08A 31 00 07                     STA ?b8
+A08D 07                           RTS
                                   ; Move 32 bits from l0 to l3
-A054 2A 00 0C   ?mov32_l3_l0      LDA ?b3
-A057 31 00 00                     STA ?b15
-A05A 2A 00 0D                     LDA ?b2
-A05D 31 00 01                     STA ?b14
-A060 2A 00 0E                     LDA ?b1
-A063 31 00 02                     STA ?b13
-A066 2A 00 0F                     LDA ?b0
-A069 31 00 03                     STA ?b12
-A06C 07                           RTS
+A08E 2A 00 0C   ?mov32_l3_l0      LDA ?b3
+A091 31 00 00                     STA ?b15
+A094 2A 00 0D                     LDA ?b2
+A097 31 00 01                     STA ?b14
+A09A 2A 00 0E                     LDA ?b1
+A09D 31 00 02                     STA ?b13
+A0A0 2A 00 0F                     LDA ?b0
+A0A3 31 00 03                     STA ?b12
+A0A6 07                           RTS
                                   ; Move 32 bits from l1 to l0
-A06D 2A 00 08   ?mov32_l0_l1      LDA ?b7
-A070 31 00 0C                     STA ?b3
-A073 2A 00 09                     LDA ?b6
-A076 31 00 0D                     STA ?b2
-A079 2A 00 0A                     LDA ?b5
-A07C 31 00 0E                     STA ?b1
-A07F 2A 00 0B                     LDA ?b4
-A082 31 00 0F                     STA ?b0
-A085 07                           RTS
+A0A7 2A 00 08   ?mov32_l0_l1      LDA ?b7
+A0AA 31 00 0C                     STA ?b3
+A0AD 2A 00 09                     LDA ?b6
+A0B0 31 00 0D                     STA ?b2
+A0B3 2A 00 0A                     LDA ?b5
+A0B6 31 00 0E                     STA ?b1
+A0B9 2A 00 0B                     LDA ?b4
+A0BC 31 00 0F                     STA ?b0
+A0BF 07                           RTS
                                   ; Move 32 bits from l1 to l2
-A086 2A 00 08   ?mov32_l2_l1      LDA ?b7
-A089 31 00 04                     STA ?b11
-A08C 2A 00 09                     LDA ?b6
-A08F 31 00 05                     STA ?b10
-A092 2A 00 0A                     LDA ?b5
-A095 31 00 06                     STA ?b9
-A098 2A 00 0B                     LDA ?b4
-A09B 31 00 07                     STA ?b8
-A09E 07                           RTS
+A0C0 2A 00 08   ?mov32_l2_l1      LDA ?b7
+A0C3 31 00 04                     STA ?b11
+A0C6 2A 00 09                     LDA ?b6
+A0C9 31 00 05                     STA ?b10
+A0CC 2A 00 0A                     LDA ?b5
+A0CF 31 00 06                     STA ?b9
+A0D2 2A 00 0B                     LDA ?b4
+A0D5 31 00 07                     STA ?b8
+A0D8 07                           RTS
                                   ; Move 32 bits from l1 to l3
-A09F 2A 00 08   ?mov32_l3_l1      LDA ?b7
-A0A2 31 00 00                     STA ?b15
-A0A5 2A 00 09                     LDA ?b6
-A0A8 31 00 01                     STA ?b14
-A0AB 2A 00 0A                     LDA ?b5
-A0AE 31 00 02                     STA ?b13
-A0B1 2A 00 0B                     LDA ?b4
-A0B4 31 00 03                     STA ?b12
-A0B7 07                           RTS
+A0D9 2A 00 08   ?mov32_l3_l1      LDA ?b7
+A0DC 31 00 00                     STA ?b15
+A0DF 2A 00 09                     LDA ?b6
+A0E2 31 00 01                     STA ?b14
+A0E5 2A 00 0A                     LDA ?b5
+A0E8 31 00 02                     STA ?b13
+A0EB 2A 00 0B                     LDA ?b4
+A0EE 31 00 03                     STA ?b12
+A0F1 07                           RTS
                                   ; Move 32 bits from l2 to l0
-A0B8 2A 00 04   ?mov32_l0_l2      LDA ?b11
-A0BB 31 00 0C                     STA ?b3
-A0BE 2A 00 05                     LDA ?b10
-A0C1 31 00 0D                     STA ?b2
-A0C4 2A 00 06                     LDA ?b9
-A0C7 31 00 0E                     STA ?b1
-A0CA 2A 00 07                     LDA ?b8
-A0CD 31 00 0F                     STA ?b0
-A0D0 07                           RTS
+A0F2 2A 00 04   ?mov32_l0_l2      LDA ?b11
+A0F5 31 00 0C                     STA ?b3
+A0F8 2A 00 05                     LDA ?b10
+A0FB 31 00 0D                     STA ?b2
+A0FE 2A 00 06                     LDA ?b9
+A101 31 00 0E                     STA ?b1
+A104 2A 00 07                     LDA ?b8
+A107 31 00 0F                     STA ?b0
+A10A 07                           RTS
                                   ; Move 32 bits from l2 to l1
-A0D1 2A 00 04   ?mov32_l1_l2      LDA ?b11
-A0D4 31 00 08                     STA ?b7
-A0D7 2A 00 05                     LDA ?b10
-A0DA 31 00 09                     STA ?b6
-A0DD 2A 00 06                     LDA ?b9
-A0E0 31 00 0A                     STA ?b5
-A0E3 2A 00 07                     LDA ?b8
-A0E6 31 00 0B                     STA ?b4
-A0E9 07                           RTS
+A10B 2A 00 04   ?mov32_l1_l2      LDA ?b11
+A10E 31 00 08                     STA ?b7
+A111 2A 00 05                     LDA ?b10
+A114 31 00 09                     STA ?b6
+A117 2A 00 06                     LDA ?b9
+A11A 31 00 0A                     STA ?b5
+A11D 2A 00 07                     LDA ?b8
+A120 31 00 0B                     STA ?b4
+A123 07                           RTS
                                   ; Move 32 bits from l2 to l3
-A0EA 2A 00 04   ?mov32_l3_l2      LDA ?b11
-A0ED 31 00 00                     STA ?b15
-A0F0 2A 00 05                     LDA ?b10
-A0F3 31 00 01                     STA ?b14
-A0F6 2A 00 06                     LDA ?b9
-A0F9 31 00 02                     STA ?b13
-A0FC 2A 00 07                     LDA ?b8
-A0FF 31 00 03                     STA ?b12
-A102 07                           RTS
+A124 2A 00 04   ?mov32_l3_l2      LDA ?b11
+A127 31 00 00                     STA ?b15
+A12A 2A 00 05                     LDA ?b10
+A12D 31 00 01                     STA ?b14
+A130 2A 00 06                     LDA ?b9
+A133 31 00 02                     STA ?b13
+A136 2A 00 07                     LDA ?b8
+A139 31 00 03                     STA ?b12
+A13C 07                           RTS
                                   ; Addition on 16 bits  
                                   ; w0 <= w0 + w1
-A103 2A 00 0F   ?add16_w0_w0_w1   LDA ?b0  
-A106 29 00 0D                     ADDA ?b2
-A109 31 00 0F                     STA ?b0
-A10C 2A 00 0E                     LDA ?b1
-A10F 28 00 0C                     ADCA ?b3
-A112 31 00 0E                     STA ?b1
-A115 07                           RTS
+A13D 2A 00 0F   ?add16_w0_w0_w1   LDA ?b0  
+A140 29 00 0D                     ADDA ?b2
+A143 31 00 0F                     STA ?b0
+A146 2A 00 0E                     LDA ?b1
+A149 28 00 0C                     ADCA ?b3
+A14C 31 00 0E                     STA ?b1
+A14F 07                           RTS
                                   ; Addition on 32 bits
                                   ; l0 <= l0 + l1
-A116 2A 00 0F   ?add32_l0_l0_l1   LDA ?b0  
-A119 29 00 0B                     ADDA ?b4
-A11C 31 00 0F                     STA ?b0
-A11F 2A 00 0E                     LDA ?b1
-A122 28 00 0A                     ADCA ?b5
-A125 31 00 0E                     STA ?b1
-A128 2A 00 0D                     LDA ?b2
-A12B 28 00 09                     ADCA ?b6
-A12E 31 00 0D                     STA ?b2
-A131 2A 00 0C                     LDA ?b3
-A134 28 00 08                     ADCA ?b7
-A137 31 00 0C                     STA ?b3
-A13A 07                           RTS
+A150 2A 00 0F   ?add32_l0_l0_l1   LDA ?b0  
+A153 29 00 0B                     ADDA ?b4
+A156 31 00 0F                     STA ?b0
+A159 2A 00 0E                     LDA ?b1
+A15C 28 00 0A                     ADCA ?b5
+A15F 31 00 0E                     STA ?b1
+A162 2A 00 0D                     LDA ?b2
+A165 28 00 09                     ADCA ?b6
+A168 31 00 0D                     STA ?b2
+A16B 2A 00 0C                     LDA ?b3
+A16E 28 00 08                     ADCA ?b7
+A171 31 00 0C                     STA ?b3
+A174 07                           RTS
                                   ; l2 <= l1 + l0
-A13B 2A 00 0F   ?add32_l2_l1_l0   LDA ?b0  
-A13E 29 00 0B                     ADDA ?b4
-A141 31 00 07                     STA ?b8
-A144 2A 00 0E                     LDA ?b1
-A147 28 00 0A                     ADCA ?b5
-A14A 31 00 06                     STA ?b9
-A14D 2A 00 0D                     LDA ?b2
-A150 28 00 09                     ADCA ?b6
-A153 31 00 05                     STA ?b10
-A156 2A 00 0C                     LDA ?b3
-A159 28 00 08                     ADCA ?b7
-A15C 31 00 04                     STA ?b11
-A15F 07                           RTS
+A175 2A 00 0F   ?add32_l2_l1_l0   LDA ?b0  
+A178 29 00 0B                     ADDA ?b4
+A17B 31 00 07                     STA ?b8
+A17E 2A 00 0E                     LDA ?b1
+A181 28 00 0A                     ADCA ?b5
+A184 31 00 06                     STA ?b9
+A187 2A 00 0D                     LDA ?b2
+A18A 28 00 09                     ADCA ?b6
+A18D 31 00 05                     STA ?b10
+A190 2A 00 0C                     LDA ?b3
+A193 28 00 08                     ADCA ?b7
+A196 31 00 04                     STA ?b11
+A199 07                           RTS
                                   ; l3 <= l1 + l0
-A160 2A 00 0F   ?add32_l3_l1_l0   LDA ?b0
-A163 29 00 0B                     ADDA ?b4
-A166 31 00 03                     STA ?b12
-A169 2A 00 0E                     LDA ?b1
-A16C 28 00 0A                     ADCA ?b5
-A16F 31 00 02                     STA ?b13
-A172 2A 00 0D                     LDA ?b2
-A175 28 00 09                     ADCA ?b6
-A178 31 00 01                     STA ?b14
-A17B 2A 00 0C                     LDA ?b3
-A17E 28 00 08                     ADCA ?b7
-A181 31 00 00                     STA ?b15
-A184 07                           RTS                  
+A19A 2A 00 0F   ?add32_l3_l1_l0   LDA ?b0
+A19D 29 00 0B                     ADDA ?b4
+A1A0 31 00 03                     STA ?b12
+A1A3 2A 00 0E                     LDA ?b1
+A1A6 28 00 0A                     ADCA ?b5
+A1A9 31 00 02                     STA ?b13
+A1AC 2A 00 0D                     LDA ?b2
+A1AF 28 00 09                     ADCA ?b6
+A1B2 31 00 01                     STA ?b14
+A1B5 2A 00 0C                     LDA ?b3
+A1B8 28 00 08                     ADCA ?b7
+A1BB 31 00 00                     STA ?b15
+A1BE 07                           RTS                  
                                   ; INC 32 bit
                                   ; l0 <= l0 + 1
-A185 2A 00 0F   ?inc32_l0_l0      LDA ?b0
-A188 03                           INCA
-A189 31 00 0F                     STA ?b0
-A18C 2B A1 AA                     JNE ?inc32_0x_0x_JP
-A18F 2A 00 0E                     LDA ?b1
-A192 03                           INCA
-A193 31 00 0E                     STA ?b1
-A196 2B A1 AA                     JNE ?inc32_0x_0x_JP
-A199 2A 00 0D                     LDA ?b2
-A19C 03                           INCA
-A19D 31 00 0D                     STA ?b2
-A1A0 2B A1 AA                     JNE ?inc32_0x_0x_JP
-A1A3 2A 00 0C                     LDA ?b3
-A1A6 03                           INCA
-A1A7 31 00 0C                     STA ?b3
-A1AA 07         ?inc32_0x_0x_JP   RTS
+A1BF 2A 00 0F   ?inc32_l0_l0      LDA ?b0
+A1C2 03                           INCA
+A1C3 31 00 0F                     STA ?b0
+A1C6 2B A1 E4                     JNE ?inc32_0x_0x_JP
+A1C9 2A 00 0E                     LDA ?b1
+A1CC 03                           INCA
+A1CD 31 00 0E                     STA ?b1
+A1D0 2B A1 E4                     JNE ?inc32_0x_0x_JP
+A1D3 2A 00 0D                     LDA ?b2
+A1D6 03                           INCA
+A1D7 31 00 0D                     STA ?b2
+A1DA 2B A1 E4                     JNE ?inc32_0x_0x_JP
+A1DD 2A 00 0C                     LDA ?b3
+A1E0 03                           INCA
+A1E1 31 00 0C                     STA ?b3
+A1E4 07         ?inc32_0x_0x_JP   RTS
 
                                   ; Compare 32-bit registers
                                   ; Result: sets E flag if equal, clears if different
-A1AB 2A 00 07   ?cmp32_l3_l2      LDA ?b8
-A1AE 1F 00 03                     CMPA ?b12      ; This instruction not available yet
-A1B1 2B A1 D0                     JNE ?cmp32_not_equal
-A1B4 2A 00 06                     LDA ?b9
-A1B7 1F 00 02                     CMPA ?b13
-A1BA 2B A1 D0                     JNE ?cmp32_not_equal
-A1BD 2A 00 05                     LDA ?b10
-A1C0 1F 00 01                     CMPA ?b14
-A1C3 2B A1 D0                     JNE ?cmp32_not_equal
-A1C6 2A 00 04                     LDA ?b11
-A1C9 1F 00 00                     CMPA ?b15
-A1CC 2B A1 D0                     JNE ?cmp32_not_equal
+A1E5 2A 00 07   ?cmp32_l3_l2      LDA ?b8
+A1E8 1F 00 03                     CMPA ?b12      ; This instruction not available yet
+A1EB 2B A2 0A                     JNE ?cmp32_not_equal
+A1EE 2A 00 06                     LDA ?b9
+A1F1 1F 00 02                     CMPA ?b13
+A1F4 2B A2 0A                     JNE ?cmp32_not_equal
+A1F7 2A 00 05                     LDA ?b10
+A1FA 1F 00 01                     CMPA ?b14
+A1FD 2B A2 0A                     JNE ?cmp32_not_equal
+A200 2A 00 04                     LDA ?b11
+A203 1F 00 00                     CMPA ?b15
+A206 2B A2 0A                     JNE ?cmp32_not_equal
                                   ; All bytes equal, E flag already set from last comparison
-A1CF 07                           RTS
-A1D0 26         ?cmp32_not_equal  CLRA           ; Clear E flag    I dont have a direct way to clear E flag
-A1D1 31 00 0F                     STA ?b0
-A1D4 07                           RTS
+A209 07                           RTS
+A20A 26         ?cmp32_not_equal  CLRA           ; Clear E flag    I dont have a direct way to clear E flag
+A20B 31 00 0F                     STA ?b0
+A20E 07                           RTS
 
                                   ; MUL 8-bit
                                   ; w1 (b3,b2) <= b1 * b0
-A1D5 26         ?mul8_w1_b1_b0    CLRA        ; Only clear ?b3
-A1D6 31 00 0C                     STA ?b3
-A1D9 04 00 08                     LDX #0x0008 ; Loop counter (8 bits)
-A1DC 15 00 0F   ?mul8_w1_b1_loop  SRL ?b0     ; Shift right ?b0 (check LSB)
-A1DF 0F 09                        JRNC ?mul8_skip_add  ; Conditional relative jump if not Carry ( If LSB was 0, skip addition)
-A1E1 2A 00 0C                     LDA ?b3
-A1E4 29 00 0E                     ADDA ?b1    ; Add multiplicand
-A1E7 31 00 0C                     STA ?b3     ; Store back
-A1EA 14 00 0C   ?mul8_skip_add    RRC ?b3     ; Shift right ?b3 ?b2   C -> 7 6 5 4 3 2 1 0 -> C
-A1ED 14 00 0D                     RRC ?b2     ;                       C -> 7 6 5 4 3 2 1 0 -> C
-A1F0 13                           DECXL       ; Decrement loop counter
-A1F1 2B A1 DC                     JNE ?mul8_w1_b1_loop
-A1F4 07                           RTS
+A20F 26         ?mul8_w1_b1_b0    CLRA        ; Only clear ?b3
+A210 31 00 0C                     STA ?b3
+A213 04 00 08                     LDX #0x0008 ; Loop counter (8 bits)
+A216 15 00 0F   ?mul8_w1_b1_loop  SRL ?b0     ; Shift right ?b0 (check LSB)
+A219 0F 09                        JRNC ?mul8_skip_add  ; Conditional relative jump if not Carry ( If LSB was 0, skip addition)
+A21B 2A 00 0C                     LDA ?b3
+A21E 29 00 0E                     ADDA ?b1    ; Add multiplicand
+A221 31 00 0C                     STA ?b3     ; Store back
+A224 14 00 0C   ?mul8_skip_add    RRC ?b3     ; Shift right ?b3 ?b2   C -> 7 6 5 4 3 2 1 0 -> C
+A227 14 00 0D                     RRC ?b2     ;                       C -> 7 6 5 4 3 2 1 0 -> C
+A22A 13                           DECXL       ; Decrement loop counter
+A22B 2B A2 16                     JNE ?mul8_w1_b1_loop
+A22E 07                           RTS
 
                                   ; MUL 16-bit
                                   ; l1 <= w1 * w0      (b7,b6,b5,b4) = (b3,b2) * (b1,b0)
-A1F5 26         ?mul16_l1_w1_w0   CLRA        ; Only clear ?b7 and ?b6
-A1F6 31 00 08                     STA ?b7
-A1F9 31 00 09                     STA ?b6
-A1FC 04 00 10                     LDX #0x0010 ; Loop counter (16 bits)
-A1FF 15 00 0E   ?mul16_l1_w1_loop SRL ?b1     ; Shift right ?w0 (check LSB)  '0' -> 7 6 5 4 3 2 1 0 -> C
-A202 14 00 0F                     RRC ?b0     ; C  -> 7 6 5 4 3 2 1 0 -> C
-A205 0F 12                        JRNC ?mul16_skip_add  ; Conditional relative jump if not Carry ( If LSB was 0, skip addition)
-A207 2A 00 09                     LDA ?b6
-A20A 29 00 0D                     ADDA ?b2    ; Add multiplicand
-A20D 31 00 09                     STA ?b6     ; Store back
-A210 2A 00 08                     LDA ?b7
-A213 28 00 0C                     ADCA ?b3
-A216 31 00 08                     STA ?b7
-A219 14 00 08   ?mul16_skip_add   RRC ?b7     ; Shift right ?b7 ?b6 ?b5 ?b4   C -> 7 6 5 4 3 2 1 0 -> C 
-A21C 14 00 09                     RRC ?b6     ;                               C -> 7 6 5 4 3 2 1 0 -> C
-A21F 14 00 0A                     RRC ?b5
-A222 14 00 0B                     RRC ?b4
-A225 13                           DECXL       ; Decrement loop counter
-A226 2B A1 FF                     JNE ?mul16_l1_w1_loop
-A229 07                           RTS
+A22F 26         ?mul16_l1_w1_w0   CLRA        ; Only clear ?b7 and ?b6
+A230 31 00 08                     STA ?b7
+A233 31 00 09                     STA ?b6
+A236 04 00 10                     LDX #0x0010 ; Loop counter (16 bits)
+A239 15 00 0E   ?mul16_l1_w1_loop SRL ?b1     ; Shift right ?w0 (check LSB)  '0' -> 7 6 5 4 3 2 1 0 -> C
+A23C 14 00 0F                     RRC ?b0     ; C  -> 7 6 5 4 3 2 1 0 -> C
+A23F 0F 12                        JRNC ?mul16_skip_add  ; Conditional relative jump if not Carry ( If LSB was 0, skip addition)
+A241 2A 00 09                     LDA ?b6
+A244 29 00 0D                     ADDA ?b2    ; Add multiplicand
+A247 31 00 09                     STA ?b6     ; Store back
+A24A 2A 00 08                     LDA ?b7
+A24D 28 00 0C                     ADCA ?b3
+A250 31 00 08                     STA ?b7
+A253 14 00 08   ?mul16_skip_add   RRC ?b7     ; Shift right ?b7 ?b6 ?b5 ?b4   C -> 7 6 5 4 3 2 1 0 -> C 
+A256 14 00 09                     RRC ?b6     ;                               C -> 7 6 5 4 3 2 1 0 -> C
+A259 14 00 0A                     RRC ?b5
+A25C 14 00 0B                     RRC ?b4
+A25F 13                           DECXL       ; Decrement loop counter
+A260 2B A2 39                     JNE ?mul16_l1_w1_loop
+A263 07                           RTS
 
 
                                   ; MUL 32-bit by 8-bit unsigned
@@ -4491,9 +4520,9 @@ A229 07                           RTS
                 ;--------------------------------------------
                 ; LCD Main Initialization Routine
                 ;--------------------------------------------
-A22A 30 FF      LCD_Init    LDA #0xFF         ; Wait >40ms (simple busy loop)
-A22C 20         Delay40ms   DECA
-A22D 2B A2 2C               JNE Delay40ms
+A264 30 FF      LCD_Init    LDA #0xFF         ; Wait >40ms (simple busy loop)
+A266 20         Delay40ms   DECA
+A267 2B A2 66               JNE Delay40ms
 
                             ; Function set: 8-bit, 2 line, 5x8 font
                             ; <5> 1
@@ -4502,13 +4531,13 @@ A22D 2B A2 2C               JNE Delay40ms
                             ; <2> F = 0   0: FONT_5x8, 1: FONT_5x10
                             ; <1> -  -
                             ; <0> -  -
-A230 30 38                  LDA #0x38
-A232 31 7C 00               STA LCD_CMD
+A26A 30 38                  LDA #0x38
+A26C 31 7C 00               STA LCD_CMD
 
                             ; Wait >4.1ms
-A235 30 F0                  LDA #0xF0
-A237 20         Delay4ms    DECA
-A238 2B A2 37               JNE Delay4ms
+A26F 30 F0                  LDA #0xF0
+A271 20         Delay4ms    DECA
+A272 2B A2 71               JNE Delay4ms
 
                             ; Display ON/OFF Control
                             ; Display ON, cursor OFF, blink OFF
@@ -4516,27 +4545,27 @@ A238 2B A2 37               JNE Delay4ms
                             ; <2> D = 1  Display ON/OFF Control 0:OFF, 1:ON
                             ; <1> C = 0  Cursor displayed 0:OFF, 1:ON
                             ; <0> B = 0  Blinking of cursor position character 0:OFF, 1:ON
-A23B 30 0C                  LDA #0x0C
-A23D 31 7C 00               STA LCD_CMD
+A275 30 0C                  LDA #0x0C
+A277 31 7C 00               STA LCD_CMD
 
                             ; Entry mode set
                             ; Entry mode: left-to-right, no shift
                             ; <2> 1
                             ; <1> I/D = 1  Increment/Decrement of DDRAM address 1: Increment, 0: Decrement
                             ; <0> S = 0    
-A240 30 06                  LDA #0x06
-A242 31 7C 00               STA LCD_CMD
-A245 07                     RTS
+A27A 30 06                  LDA #0x06
+A27C 31 7C 00               STA LCD_CMD
+A27F 07                     RTS
 
                 ;--------------------------------------------
                 ; Clear display
                 ;--------------------------------------------
-A246 30 01      LCD_Clear   LDA #0x01      ; Clear display command; <0> = 1
-A248 31 7C 00               STA LCD_CMD
-A24B 30 FF                  LDA #0xFF      ; Wait >1.5ms (for clear command)
-A24D 20         DelayClear  DECA
-A24E 2B A2 4D               JNE DelayClear
-A251 07                     RTS
+A280 30 01      LCD_Clear   LDA #0x01      ; Clear display command; <0> = 1
+A282 31 7C 00               STA LCD_CMD
+A285 30 FF                  LDA #0xFF      ; Wait >1.5ms (for clear command)
+A287 20         DelayClear  DECA
+A288 2B A2 87               JNE DelayClear
+A28B 07                     RTS
 
                 ;--------------------------------------------
                 ; Set LCD Cursor Position
@@ -4544,110 +4573,110 @@ A251 07                     RTS
                 ;   XH = line (0 or 1)
                 ;   XL = column (0..15)
                 ;--------------------------------------------
-A252 2A 1F F3   LCD_SetCursorPos  LDA XH      
-A255 21 00                        TEQA #0x00
-A257 2C A2 5E                     JEQ LCD_Row0
-A25A 30 40                        LDA #0x40         ; Row 1, DDRAM base address line 1
-A25C 0C 01                        JRA LCD_AddCol
-A25E 26         LCD_Row0          CLRA              ; DDRAM base address line 0
-A25F 29 1F F4   LCD_AddCol        ADDA XL           ; A = base + column
-A262 17 80                        ORA #0x80         ; Set DDRAM address command
-A264 31 7C 00                     STA LCD_CMD
-A267 07                           RTS     
+A28C 2A 02 F3   LCD_SetCursorPos  LDA XH      
+A28F 21 00                        TEQA #0x00
+A291 2C A2 98                     JEQ LCD_Row0
+A294 30 40                        LDA #0x40         ; Row 1, DDRAM base address line 1
+A296 0C 01                        JRA LCD_AddCol
+A298 26         LCD_Row0          CLRA              ; DDRAM base address line 0
+A299 29 02 F4   LCD_AddCol        ADDA XL           ; A = base + column
+A29C 17 80                        ORA #0x80         ; Set DDRAM address command
+A29E 31 7C 00                     STA LCD_CMD
+A2A1 07                           RTS     
 
                 ;--------------------------------------------
                 ; Write a single character
                 ; Input: A = ASCII code
                 ;--------------------------------------------
-A268 31 7C 01   LCD_PrintChar  STA LCD_DATA
-A26B 07                        RTS
+A2A2 31 7C 01   LCD_PrintChar  STA LCD_DATA
+A2A5 07                        RTS
 
                 ;--------------------------------------------
                 ; Print null-terminated string
                 ; Input:
                 ;   X = address of string
                 ;--------------------------------------------
-A26C 0A         LCD_PrintString   LDA (X)        ; A = *X
-A26D 21 00                        TEQA #0x00     ; end of string?
-A26F 2C A2 78                     JEQ LCD_PrDone
-A272 06 A2 68                     JSR LCD_PrintChar
-A275 05                           INCX           ; X++
-A276 0C F4                        JRA LCD_PrintString
-A278 07         LCD_PrDone        RTS
+A2A6 0A         LCD_PrintString   LDA (X)        ; A = *X
+A2A7 21 00                        TEQA #0x00     ; end of string?
+A2A9 2C A2 B2                     JEQ LCD_PrDone
+A2AC 06 A2 A2                     JSR LCD_PrintChar
+A2AF 05                           INCX           ; X++
+A2B0 0C F4                        JRA LCD_PrintString
+A2B2 07         LCD_PrDone        RTS
 
                 ;--------------------------------------------
                 ; Print HEX digit (0-15) as ASCII ('0'-'9', 'A'-'F')
                 ; Input:
                 ;   A = nibble
                 ;--------------------------------------------
-A279 33 0F      LCD_PrintHexDigit ANDA #0x0F     ; Mask to 4 bits
-A27B 2D 0A                        CMPA #0x0A
-A27D 23 04                        JRUGE LCD_PrintHL
-A27F 2F 30                        ADDA #0x30     ; Convert 0..9 to '0'..'9'
-A281 0C E5                        JRA LCD_PrintChar
-A283 2F 37      LCD_PrintHL       ADDA #0x37     ; Convert 10..15 to 'A'..'F'
-A285 0C E1                        JRA LCD_PrintChar
+A2B3 33 0F      LCD_PrintHexDigit ANDA #0x0F     ; Mask to 4 bits
+A2B5 2D 0A                        CMPA #0x0A
+A2B7 23 04                        JRUGE LCD_PrintHL
+A2B9 2F 30                        ADDA #0x30     ; Convert 0..9 to '0'..'9'
+A2BB 0C E5                        JRA LCD_PrintChar
+A2BD 2F 37      LCD_PrintHL       ADDA #0x37     ; Convert 10..15 to 'A'..'F'
+A2BF 0C E1                        JRA LCD_PrintChar
                 ;--------------------------------------------
                 ; Print a 8-bit value as two hex digits
                 ; Input:
                 ;   A = byte to print
                 ;--------------------------------------------
-A287 24         LCD_PrintHex8     PSHA           ; save original byte on stack
-A288 0D                           SRLA           ; High nibble
-A289 0D                           SRLA
-A28A 0D                           SRLA
-A28B 0D                           SRLA
-A28C 06 A2 79                     JSR LCD_PrintHexDigit
-A28F 25                           POPA           ; restore byte
-A290 33 0F                        ANDA #0x0F     ; low nibble
-A292 06 A2 79                     JSR LCD_PrintHexDigit
-A295 07                           RTS
+A2C1 24         LCD_PrintHex8     PSHA           ; save original byte on stack
+A2C2 0D                           SRLA           ; High nibble
+A2C3 0D                           SRLA
+A2C4 0D                           SRLA
+A2C5 0D                           SRLA
+A2C6 06 A2 B3                     JSR LCD_PrintHexDigit
+A2C9 25                           POPA           ; restore byte
+A2CA 33 0F                        ANDA #0x0F     ; low nibble
+A2CC 06 A2 B3                     JSR LCD_PrintHexDigit
+A2CF 07                           RTS
                 ;------------------------------------------------------------
                 ; Print a 16-bit value as four hex digits
                 ; Input:
                 ;   X = 16-bit value
                 ;------------------------------------------------------------
-A296 2A 1F F3   LCD_PrintHex16    LDA XH
-A299 06 A2 87                     JSR LCD_PrintHex8
-A29C 2A 1F F4                     LDA XL
-A29F 06 A2 87                     JSR LCD_PrintHex8
-A2A2 07                           RTS
+A2D0 2A 02 F3   LCD_PrintHex16    LDA XH
+A2D3 06 A2 C1                     JSR LCD_PrintHex8
+A2D6 2A 02 F4                     LDA XL
+A2D9 06 A2 C1                     JSR LCD_PrintHex8
+A2DC 07                           RTS
                 ;------------------------------------------------------------
                 ; Print a byte as decimal (0..255) at current cursor position
                 ; Input:
                 ;   A = byte to print
                 ;------------------------------------------------------------
-A2A3 1E         LCD_PrintDecByte  CLRX                    ; Clear X, X = hundred counter
-A2A4 2D 64      LCD_PDB_L1        CMPA #0x64              ; Compare with 100
-A2A6 23 02                        JRUGE LCD_PDB_J1
-A2A8 0C 05                        JRA LCD_PDB_J2
-A2AA 2F 9C      LCD_PDB_J1        ADDA #0x9C              ; subtract 100 (A = A - 100)
-A2AC 05                           INCX
-A2AD 0C F5                        JRA LCD_PDB_L1
-A2AF 24         LCD_PDB_J2        PSHA                    ; Save remaining value (0..99) on stack
-A2B0 2A 1F F4                     LDA XL                  ; Load X (hundred counter) into A
-A2B3 06 A2 79                     JSR LCD_PrintHexDigit   ; Print hundred digit as hex (0..9)
-A2B6 25                           POPA                    ; restore remaining value (0..99) into A
-A2B7 1E                           CLRX                    ; Clear X, X = ten counter
-A2B8 2D 0A      LCD_PDB_L3        CMPA #0x0A              ; Compare with 10
-A2BA 23 02                        JRUGE LCD_PDB_J3
-A2BC 0C 05                        JRA LCD_PDB_J4
-A2BE 2F F6      LCD_PDB_J3        ADDA #0xF6              ; subtract 10 (A = A - 10)
-A2C0 05                           INCX
-A2C1 0C F5                        JRA LCD_PDB_L3
-A2C3 24         LCD_PDB_J4        PSHA                    ; Save remaining value (0..9) on stack
-A2C4 2A 1F F4                     LDA XL                  ; Load X (tens counter) into A
-A2C7 06 A2 79                     JSR LCD_PrintHexDigit   ; Print ten digit as hex (0..9)
-A2CA 25                           POPA                    ; restore remaining value (0..9) into A
-A2CB 06 A2 79                     JSR LCD_PrintHexDigit
-A2CE 07                           RTS
+A2DD 1E         LCD_PrintDecByte  CLRX                    ; Clear X, X = hundred counter
+A2DE 2D 64      LCD_PDB_L1        CMPA #0x64              ; Compare with 100
+A2E0 23 02                        JRUGE LCD_PDB_J1
+A2E2 0C 05                        JRA LCD_PDB_J2
+A2E4 2F 9C      LCD_PDB_J1        ADDA #0x9C              ; subtract 100 (A = A - 100)
+A2E6 05                           INCX
+A2E7 0C F5                        JRA LCD_PDB_L1
+A2E9 24         LCD_PDB_J2        PSHA                    ; Save remaining value (0..99) on stack
+A2EA 2A 02 F4                     LDA XL                  ; Load X (hundred counter) into A
+A2ED 06 A2 B3                     JSR LCD_PrintHexDigit   ; Print hundred digit as hex (0..9)
+A2F0 25                           POPA                    ; restore remaining value (0..99) into A
+A2F1 1E                           CLRX                    ; Clear X, X = ten counter
+A2F2 2D 0A      LCD_PDB_L3        CMPA #0x0A              ; Compare with 10
+A2F4 23 02                        JRUGE LCD_PDB_J3
+A2F6 0C 05                        JRA LCD_PDB_J4
+A2F8 2F F6      LCD_PDB_J3        ADDA #0xF6              ; subtract 10 (A = A - 10)
+A2FA 05                           INCX
+A2FB 0C F5                        JRA LCD_PDB_L3
+A2FD 24         LCD_PDB_J4        PSHA                    ; Save remaining value (0..9) on stack
+A2FE 2A 02 F4                     LDA XL                  ; Load X (tens counter) into A
+A301 06 A2 B3                     JSR LCD_PrintHexDigit   ; Print ten digit as hex (0..9)
+A304 25                           POPA                    ; restore remaining value (0..9) into A
+A305 06 A2 B3                     JSR LCD_PrintHexDigit
+A308 07                           RTS
 
                 ;------------------------------------------------------------
                 ; Print 16-bit number in decimal (0..65535)
                 ; Input:
                 ;    X = number to print
                 ;------------------------------------------------------------
-A2CF 26         LCD_PrintDec16 CLRA                    ; -------- 10000 digit --------
+A309 26         LCD_PrintDec16 CLRA                    ; -------- 10000 digit --------
                 ;PD16_L1        CPX #0x2710             ; Compare with 10000
                 ;               JRULT PD16_J1
                 ;               SUBX #0x2710
@@ -4773,24 +4802,24 @@ Symbol Table:
 ?l2                 0004
 ?l1                 0008
 ?l0                 000C
-TEMP0               1FEC
-TEMP1               1FED
-TEMP2               1FEE
-TEMP3               1FEF
-SP                  1FF0
-JSH                 1FF1
-JSL                 1FF2
-XH                  1FF3
-XL                  1FF4
-EQUAL               1FFA
-CARRY               1FFB
-REG_A               1FFC
-IPH                 1FFE
-IPL                 1FFF
-DIAGLOOPCOUNTER_MSB 01E0
-DIAGLOOPCOUNTER_LSB 01E1
-DIAGTST_MSB         01E2
-DIAGTST_LSB         01E3
+TEMP0               02EC
+TEMP1               02ED
+TEMP2               02EE
+TEMP3               02EF
+SP                  02F0
+JSH                 02F1
+JSL                 02F2
+XH                  02F3
+XL                  02F4
+EQUAL               02FA
+CARRY               02FB
+REG_A               02FC
+IPH                 02FE
+IPL                 02FF
+DIAGLOOPCOUNTER_MSB 03E0
+DIAGLOOPCOUNTER_LSB 03E1
+DIAGTST_MSB         03E2
+DIAGTST_LSB         03E3
 DIAGTST2_MSB        1EFF
 DIAGTST2_LSB        1F00
 LEDPORT             7800
@@ -4883,100 +4912,101 @@ TSTOP35             9846
 T35_1               985B
 T35_FAIL            986B
 T35_PASS            986E
-RAM_TEST_BEGIN      0200
-RAM_TEST_END        0400
-RAMTEST             986F
-RAMTS_L1            987A
-RAMTS_AA_DONE       9881
-RAMTS_L2            9884
-RAMTS_L3            9895
-RAMTS_L4            989F
-TSTFB1              98AC
-LOOPTST             9A35
-LOOPTST1            9A40
-LOOPTST2            9A4F
-BLKCODESTART        9D93
-BLKCODEEND          9DB1
+TSTOP37             986F
+RAM_TEST_BEGIN      0400
+RAM_TEST_END        0600
+RAMTEST             98A9
+RAMTS_L1            98B4
+RAMTS_AA_DONE       98BB
+RAMTS_L2            98BE
+RAMTS_L3            98CF
+RAMTS_L4            98D9
+TSTFB1              98E6
+LOOPTST             9A6F
+LOOPTST1            9A7A
+LOOPTST2            9A89
+BLKCODESTART        9DCD
+BLKCODEEND          9DEB
 RAMDESTSTART        1000
-LOOPTST47           9DBD
-ENDCOPYTST47        9DD3
-LOOPCNT             0100
+LOOPTST47           9DF7
+ENDCOPYTST47        9E0D
+LOOPCNT             0300
 FIBNUMB             1000
-FIB32_LOOP          9DF5
-FIB_VERIFY          9E14
-VERIFY_LOOP         9E24
-MSGTXT1             9E8F
-MSGTXT2             9E96
-MSGTXT3             9EA2
-strMyCpuDiag        9EDF
-?clear32_l0         9EEA
-?clear32_l1         9EF8
-?clear32_l2         9F06
-?clear32_l3         9F14
-?clear16_w0         9F22
-?clear16_w1         9F2A
-?clear16_w2         9F32
-?clear16_w3         9F3A
-?clear16_w4         9F42
-?clear16_w5         9F4A
-?clear16_w6         9F52
-?clear16_w7         9F5A
-?set32_l0_to_1      9F62
-?set32_l1_to_1      9F72
-?load32_l0          9F82
-?load32_l1          9F96
-?load32_l2          9FAA
-?load32_l3          9FBE
-?store32_l0         9FD2
-?store32_l1         9FE6
-?store32_l2         9FFA
-?store32_l3         A00E
-?mov32_l1_l0        A022
-?mov32_l2_l0        A03B
-?mov32_l3_l0        A054
-?mov32_l0_l1        A06D
-?mov32_l2_l1        A086
-?mov32_l3_l1        A09F
-?mov32_l0_l2        A0B8
-?mov32_l1_l2        A0D1
-?mov32_l3_l2        A0EA
-?add16_w0_w0_w1     A103
-?add32_l0_l0_l1     A116
-?add32_l2_l1_l0     A13B
-?add32_l3_l1_l0     A160
-?inc32_l0_l0        A185
-?inc32_0x_0x_JP     A1AA
-?cmp32_l3_l2        A1AB
-?cmp32_not_equal    A1D0
-?mul8_w1_b1_b0      A1D5
-?mul8_w1_b1_loop    A1DC
-?mul8_skip_add      A1EA
-?mul16_l1_w1_w0     A1F5
-?mul16_l1_w1_loop   A1FF
-?mul16_skip_add     A219
-LCD_Init            A22A
-Delay40ms           A22C
-Delay4ms            A237
-LCD_Clear           A246
-DelayClear          A24D
-LCD_SetCursorPos    A252
-LCD_Row0            A25E
-LCD_AddCol          A25F
-LCD_PrintChar       A268
-LCD_PrintString     A26C
-LCD_PrDone          A278
-LCD_PrintHexDigit   A279
-LCD_PrintHL         A283
-LCD_PrintHex8       A287
-LCD_PrintHex16      A296
-LCD_PrintDecByte    A2A3
-LCD_PDB_L1          A2A4
-LCD_PDB_J1          A2AA
-LCD_PDB_J2          A2AF
-LCD_PDB_L3          A2B8
-LCD_PDB_J3          A2BE
-LCD_PDB_J4          A2C3
-LCD_PrintDec16      A2CF
+FIB32_LOOP          9E2F
+FIB_VERIFY          9E4E
+VERIFY_LOOP         9E5E
+MSGTXT1             9EC9
+MSGTXT2             9ED0
+MSGTXT3             9EDC
+strMyCpuDiag        9F19
+?clear32_l0         9F24
+?clear32_l1         9F32
+?clear32_l2         9F40
+?clear32_l3         9F4E
+?clear16_w0         9F5C
+?clear16_w1         9F64
+?clear16_w2         9F6C
+?clear16_w3         9F74
+?clear16_w4         9F7C
+?clear16_w5         9F84
+?clear16_w6         9F8C
+?clear16_w7         9F94
+?set32_l0_to_1      9F9C
+?set32_l1_to_1      9FAC
+?load32_l0          9FBC
+?load32_l1          9FD0
+?load32_l2          9FE4
+?load32_l3          9FF8
+?store32_l0         A00C
+?store32_l1         A020
+?store32_l2         A034
+?store32_l3         A048
+?mov32_l1_l0        A05C
+?mov32_l2_l0        A075
+?mov32_l3_l0        A08E
+?mov32_l0_l1        A0A7
+?mov32_l2_l1        A0C0
+?mov32_l3_l1        A0D9
+?mov32_l0_l2        A0F2
+?mov32_l1_l2        A10B
+?mov32_l3_l2        A124
+?add16_w0_w0_w1     A13D
+?add32_l0_l0_l1     A150
+?add32_l2_l1_l0     A175
+?add32_l3_l1_l0     A19A
+?inc32_l0_l0        A1BF
+?inc32_0x_0x_JP     A1E4
+?cmp32_l3_l2        A1E5
+?cmp32_not_equal    A20A
+?mul8_w1_b1_b0      A20F
+?mul8_w1_b1_loop    A216
+?mul8_skip_add      A224
+?mul16_l1_w1_w0     A22F
+?mul16_l1_w1_loop   A239
+?mul16_skip_add     A253
+LCD_Init            A264
+Delay40ms           A266
+Delay4ms            A271
+LCD_Clear           A280
+DelayClear          A287
+LCD_SetCursorPos    A28C
+LCD_Row0            A298
+LCD_AddCol          A299
+LCD_PrintChar       A2A2
+LCD_PrintString     A2A6
+LCD_PrDone          A2B2
+LCD_PrintHexDigit   A2B3
+LCD_PrintHL         A2BD
+LCD_PrintHex8       A2C1
+LCD_PrintHex16      A2D0
+LCD_PrintDecByte    A2DD
+LCD_PDB_L1          A2DE
+LCD_PDB_J1          A2E4
+LCD_PDB_J2          A2E9
+LCD_PDB_L3          A2F2
+LCD_PDB_J3          A2F8
+LCD_PDB_J4          A2FD
+LCD_PrintDec16      A309
 FAIL                FFB0
 TJSR1               FFC0
 TJSR2               FFC3

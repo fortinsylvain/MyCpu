@@ -1,9 +1,9 @@
 ; K2000: 8 round trips, 30 frames each. Glyphs 1..7 increase in density.
 LCD_CMD   EQU 0x7C00
 LCD_DATA  EQU 0x7C01
-LAPS      EQU 0x0210
-TICKS     EQU 0x0211
-LEFT      EQU 0x0212
+LAPS      EQU 0x0310
+TICKS     EQU 0x0311
+LEFT      EQU 0x0312
           ORG/0x0400
           JSR LCD_INIT
           LDA #0x48

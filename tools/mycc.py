@@ -1,18 +1,28 @@
 """Build a MyCPU RAM program from the supported C subset and optionally run it."""
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import re
 import shutil
+from upload import LIMIT
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPILER = ROOT / 'MyCCompiler'
 ASM = ROOT / 'opCodeAssembler'
 
 
+# The C# Dev Kit extension adds its own build step to VS Code terminals. That
+# step needs a newer .NET than this project, so builds here leave it out.
+IDE_BUILD = {'CUSTOMAFTERMICROSOFTCOMMONTARGETS', 'CUSTOMAFTERMICROSOFTCOMMONCROSSTARGETINGTARGETS',
+             'ENABLEPROJECTDATAONBUILD', 'ENABLEPROJECTDATAINPROJECTFOLDER'}
+
+
 def command(*args):
-    result = subprocess.run(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    env = {k: v for k, v in os.environ.items() if k.upper() not in IDE_BUILD}
+    result = subprocess.run(args, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             text=True, errors='replace')
     if result.returncode:
         raise RuntimeError(result.stdout.strip() or f'{args[0]} exited with {result.returncode}')
@@ -32,13 +42,20 @@ def compile_ram(source, out):
         base = source.stem
         asm = work/(base+'.asm')
         command('dotnet',COMPILER/'bin/Release/net8.0/MyCCompiler.dll','--ram',source,asm)
-        log = command(ASM/'bin/Release/Assembler.exe',asm,'--ram','--no-pause','--output',work)
+        try: log = command(ASM/'bin/Release/Assembler.exe',asm,'--ram','--no-pause','--output',work)
+        except RuntimeError as error: log = str(error)
         binary = work/(base+'.bin')
+        errors = [line for line in log.splitlines() if 'ERROR' in line]
+        extra = {line.split('address ')[1].split()[0] for line in errors if 'outside EEPROM range' in line}
+        if extra and all('outside EEPROM range' in line for line in errors):
+            raise ValueError(f'Program {len(extra)} bytes too large, limit is {LIMIT} with its arrays')
         if not binary.exists() or any(f'Number of errors in Pass {p} = 0' not in log for p in (1,2)):
             raise RuntimeError(log)
         data = binary.read_bytes()
-        if not 0 < len(data) <= 0x17e0-0x400:
-            raise ValueError('Image outside loader RAM window')
+        arrays = int(re.search(r'^; Arrays start at 0x(\w+)', asm.read_text(), re.M)[1], 16)
+        if 0x400+len(data) > arrays:
+            raise ValueError(f'Program {0x400+len(data)-arrays} bytes too large: it has {len(data)} bytes '
+                             f'and the arrays start at ${arrays:04X}')
         out.mkdir(parents=True, exist_ok=True)
         for ext in ('.asm','.lst','.bin'):
             shutil.copyfile(work/(base+ext),out/(base+ext))

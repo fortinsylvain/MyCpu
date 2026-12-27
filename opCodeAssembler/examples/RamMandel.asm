@@ -1,73 +1,73 @@
 ; Mandelbrot renderer for MyCPU. All coordinates are signed 16-bit words
 ; with 8 fractional bits. For example FF80 represents -128/256 = -0.5.
 ; The serial host sends a scanline. MyCPU returns one escape count per pixel.
-CXH       EQU 0x0210
-CXL       EQU 0x0211
-CYH       EQU 0x0212
-CYL       EQU 0x0213
-DX        EQU 0x0214
-WIDTH     EQU 0x0215
-LIMIT     EQU 0x0216
-ITER      EQU 0x0217
-XHI       EQU 0x0218
-XLO       EQU 0x0219
-YHI       EQU 0x021A
-YLO       EQU 0x021B
-XXH       EQU 0x021C
-XXL       EQU 0x021D
-YYH       EQU 0x021E
-YYL       EQU 0x021F
-RH        EQU 0x0220
-RL        EQU 0x0221
-PTR       EQU 0x0222
-PTRLO     EQU 0x0223
-TEMP      EQU 0x0224
-SQH       EQU 0x0225
-SQM       EQU 0x0226
-SQL       EQU 0x0227
-DH        EQU 0x0228
-DM        EQU 0x0229
-DL        EQU 0x022A
+CXH       EQU 0x0010
+CXL       EQU 0x0011
+CYH       EQU 0x0012
+CYL       EQU 0x0013
+DX        EQU 0x0014
+WIDTH     EQU 0x0015
+LIMIT     EQU 0x0016
+ITER      EQU 0x0017
+XHI       EQU 0x0018
+XLO       EQU 0x0019
+YHI       EQU 0x001A
+YLO       EQU 0x001B
+XXH       EQU 0x001C
+XXL       EQU 0x001D
+YYH       EQU 0x001E
+YYL       EQU 0x001F
+RH        EQU 0x0020
+RL        EQU 0x0021
+PTR       EQU 0x0022
+PTRLO     EQU 0x0023
+TEMP      EQU 0x0024
+SQH       EQU 0x0025
+SQM       EQU 0x0026
+SQL       EQU 0x0027
+DH        EQU 0x0028
+DM        EQU 0x0029
+DL        EQU 0x002A
           ORG/0x0400
 ; Build round(i*i/256) for -768 <= i < 768 using first differences.
 ; Starting at i=-768, square+128 = 090080, delta = 2*i+1 = FFFA01.
 ; The low and high byte tables are 0600 apart. Zero is at 0C00.
           LDA #0x09
-          STA SQH
+          STA s.SQH
           CLRA
-          STA SQM
+          STA s.SQM
           LDA #0x80
-          STA SQL
+          STA s.SQL
           LDA #0xFF
-          STA DH
+          STA s.DH
           LDA #0xFA
-          STA DM
+          STA s.DM
           LDA #0x01
-          STA DL
+          STA s.DL
           LDX #0x0900
 BUILD
-          LDA SQM
+          LDA s.SQM
           STA (X)
-          LDA SQH
+          LDA s.SQH
           STA (0x0600,X)
-          LDA SQL
+          LDA s.SQL
           ADDA DL
-          STA SQL
-          LDA SQM
+          STA s.SQL
+          LDA s.SQM
           ADCA DM
-          STA SQM
-          LDA SQH
+          STA s.SQM
+          LDA s.SQH
           ADCA DH
-          STA SQH
-          LDA DL
+          STA s.SQH
+          LDA s.DL
           ADDA #0x02
-          STA DL
-          LDA DM
+          STA s.DL
+          LDA s.DM
           ADCA #0x00
-          STA DM
-          LDA DH
+          STA s.DM
+          LDA s.DH
           ADCA #0x00
-          STA DH
+          STA s.DH
           INCX
           TEQX #0x0F00
           JNE BUILD
@@ -80,128 +80,128 @@ COMMAND
           TEQA #0x52
           JNE COMMAND
 ; R, real start (big endian), imaginary part, stride, width, limit.
-          LDX #0x0210
+          LDX #0x0010
 PARAMS
           JSR RX
           STA (X)
           INCX
-          TEQX #0x0217
+          TEQX #0x0017
           JNE PARAMS
 PIXEL
 ; Start at z1 = c. The first iteration is the first escape test.
-          LDA CXH
-          STA XHI
-          LDA CXL
-          STA XLO
-          LDA CYH
-          STA YHI
-          LDA CYL
-          STA YLO
+          LDA s.CXH
+          STA s.XHI
+          LDA s.CXL
+          STA s.XLO
+          LDA s.CYH
+          STA s.YHI
+          LDA s.CYL
+          STA s.YLO
           LDA #0x01
-          STA ITER
+          STA s.ITER
 LOOP
 ; Reject components outside [-2,3) before indexing the square table.
-          LDA XHI
+          LDA s.XHI
           ADDA #0x02
           CMPA #0x05
           JRUGE FAR
           ADDA #0x0A
-          STA PTR
-          LDA XLO
-          STA PTRLO
-          LDX PTR
+          STA s.PTR
+          LDA s.XLO
+          STA s.PTRLO
+          LDX s.PTR
           LDA (X)
-          STA XXL
+          STA s.XXL
           LDA (0x0600,X)
-          STA XXH
-          LDA YHI
+          STA s.XXH
+          LDA s.YHI
           ADDA #0x02
           CMPA #0x05
           JRUGE FAR
           ADDA #0x0A
-          STA PTR
-          LDA YLO
-          STA PTRLO
-          LDX PTR
+          STA s.PTR
+          LDA s.YLO
+          STA s.PTRLO
+          LDX s.PTR
           LDA (X)
-          STA YYL
+          STA s.YYL
           ADDA XXL
-          STA RL
+          STA s.RL
           LDA (0x0600,X)
-          STA YYH
+          STA s.YYH
           ADCA XXH
-          STA RH
+          STA s.RH
 ; Escape only for radius squared > 4. The point (-2,0) stays bounded.
           CMPA #0x04
           JRNC INSIDE
           JNE FAR
-          LDA RL
+          LDA s.RL
           TEQA #0x00
           JEQ INSIDE
 FAR
-          LDA ITER
+          LDA s.ITER
           JMP OUTPUT
 INSIDE
-          LDA ITER
+          LDA s.ITER
           TEQA LIMIT
           JEQ BOUNDED
           INCA
-          STA ITER
+          STA s.ITER
 ; Inside the circle, |x+y| <= sqrt(8), so this index fits the table.
-          LDA XLO
+          LDA s.XLO
           ADDA YLO
-          STA PTRLO
-          LDA XHI
+          STA s.PTRLO
+          LDA s.XHI
           ADCA YHI
           ADDA #0x0C
-          STA PTR
-          LDX PTR
+          STA s.PTR
+          LDX s.PTR
 ; Compute y' = (x+y)^2 - (x^2+y^2) + cy using complement plus carry.
-          LDA RL
+          LDA s.RL
           NOTA
           SCF
           ADCA CYL
-          STA YLO
-          LDA RH
+          STA s.YLO
+          LDA s.RH
           NOTA
           ADCA CYH
-          STA YHI
+          STA s.YHI
           LDA (X)
           ADDA YLO
-          STA YLO
+          STA s.YLO
           LDA (0x0600,X)
           ADCA YHI
-          STA YHI
+          STA s.YHI
 ; Compute x' = x^2 - y^2 + cx using the previous squares.
-          LDA YYL
+          LDA s.YYL
           NOTA
           SCF
           ADCA CXL
-          STA XLO
-          LDA YYH
+          STA s.XLO
+          LDA s.YYH
           NOTA
           ADCA CXH
-          STA XHI
-          LDA XLO
+          STA s.XHI
+          LDA s.XLO
           ADDA XXL
-          STA XLO
-          LDA XHI
+          STA s.XLO
+          LDA s.XHI
           ADCA XXH
-          STA XHI
+          STA s.XHI
           JMP LOOP
 BOUNDED
           CLRA
 OUTPUT
           JSR TX
-          LDA CXL
+          LDA s.CXL
           ADDA DX
-          STA CXL
-          LDA CXH
+          STA s.CXL
+          LDA s.CXH
           ADCA #0x00
-          STA CXH
-          LDA WIDTH
+          STA s.CXH
+          LDA s.WIDTH
           DECA
-          STA WIDTH
+          STA s.WIDTH
           JNE PIXEL
           JMP COMMAND
 QUIT
@@ -216,12 +216,12 @@ RX
           LDA 0x7400
           RTS
 TX
-          STA TEMP
+          STA s.TEMP
 WAITTX
           LDA 0x7405
           ANDA #0x20
           TEQA #0x00
           JEQ WAITTX
-          LDA TEMP
+          LDA s.TEMP
           STA 0x7400
           RTS

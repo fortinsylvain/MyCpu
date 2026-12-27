@@ -5,9 +5,9 @@
 ; Documentation : uart.asm is a UART test program
 ;                 for MyCPU.
 ; Memory map of the computer
-; 0x0000 - 0x1FFF   RAM
+; 0x0000 - 0x6FFF   RAM
 ; 0x0000 - 0x7FFF   Total RAM space
-; 0x00A0 - 0x00FF   Stack
+; 0x0100 - 0x01FF   Stack
 ; 0x7400 - 0x77FF   UART        DEC0_CS_N
 ; 0x7800 - 0x7BFF   LED_PORT 
 ; 0x7C00 - 0x7FFF   LCD         DEC1_CS_N
@@ -53,26 +53,26 @@
 ?l0      EQU 0x000C  ; ?b3,?b2,?b1,?b0
 
 ; RAM Reserved location
-TEMP0    EQU 0x1FEC  ; TEMP0
-TEMP1    EQU 0x1FED  ; TEMP1
-TEMP2    EQU 0x1FEE  ; TEMP2
-TEMP3    EQU 0x1FEF  ; TEMP3
-SP       EQU 0x1FF0  ; SP      Stack Pointer 8 bit
-JSH      EQU 0x1FF1  ; JSH     Temporary storage for JSR MSB address
-JSL      EQU 0x1FF2  ; JSL          "       "     "   "  LSB    "
-XH       EQU 0x1FF3  ; X MSB   X Register MSB
-XL       EQU 0x1FF4  ; X LSB   X Register LSB
-EQUAL    EQU 0x1FFA  ; E       bit<0> Equal Status bit
-CARRY    EQU 0x1FFB  ; C       bit<0> Carry Status bit
-REG_A    EQU 0x1FFC  ; A       A Register
-IPH      EQU 0x1FFE  ; IPH	    Instruction Pointer MSB
-IPL      EQU 0x1FFF  ; IPL          "         "    LSB
+TEMP0    EQU 0x02EC  ; TEMP0
+TEMP1    EQU 0x02ED  ; TEMP1
+TEMP2    EQU 0x02EE  ; TEMP2
+TEMP3    EQU 0x02EF  ; TEMP3
+SP       EQU 0x02F0  ; SP      Stack Pointer 8 bit
+JSH      EQU 0x02F1  ; JSH     Temporary storage for JSR MSB address
+JSL      EQU 0x02F2  ; JSL          "       "     "   "  LSB    "
+XH       EQU 0x02F3  ; X MSB   X Register MSB
+XL       EQU 0x02F4  ; X LSB   X Register LSB
+EQUAL    EQU 0x02FA  ; E       bit<0> Equal Status bit
+CARRY    EQU 0x02FB  ; C       bit<0> Carry Status bit
+REG_A    EQU 0x02FC  ; A       A Register
+IPH      EQU 0x02FE  ; IPH	    Instruction Pointer MSB
+IPL      EQU 0x02FF  ; IPL          "         "    LSB
 
 ; Diagnostic program variable
-DIAGLOOPCOUNTER_MSB EQU 0x01E0  ; MSB of loop counter for diagnostics
-DIAGLOOPCOUNTER_LSB EQU 0x01E1  ; LSB
-DIAGTST_MSB         EQU 0x01E2  ; MSB of test variable
-DIAGTST_LSB         EQU 0x01E3  ; LSB 
+DIAGLOOPCOUNTER_MSB EQU 0x03E0  ; MSB of loop counter for diagnostics
+DIAGLOOPCOUNTER_LSB EQU 0x03E1  ; LSB
+DIAGTST_MSB         EQU 0x03E2  ; MSB of test variable
+DIAGTST_LSB         EQU 0x03E3  ; LSB 
 DIAGTST2_MSB        EQU 0x1EFF  ; MSB of test variable2
 DIAGTST2_LSB        EQU 0x1F00  ; LSB 
 

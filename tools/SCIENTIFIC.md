@@ -3,7 +3,7 @@
 ## Run it on Windows
 
 Use Python 3.12 with Tk, a MyCPU board and the [UART loader](UART_LOADER.md).
-The [940-byte firmware image](../opCodeAssembler/examples/RamFloat.bin) is
+The [850-byte firmware image](../opCodeAssembler/examples/RamFloat.bin) is
 included. To set up the Python environment once, run these commands from
 the repository root in PowerShell.
 

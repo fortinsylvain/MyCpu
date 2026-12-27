@@ -11,16 +11,16 @@ I built this CPU at home using 74LS logic ICs, EEPROMs, RAMs and GALs, driven by
 When I drew the first MyCPU schematic in 1995, I was working with pen and paper. Three decades later, I asked that same CPU design to draw this.
 
 <p align="center">
-  <img src="docs/mandelbrot/MyCPU-Mandelbrot.png" width="624" alt="Mandelbrot set rendered by MyCPU, with turquoise bands and a gold and coral edge against dark blue">
+  <img src="docs/mandelbrot/MyCPU-Mandelbrot-C.png" width="768" alt="Mandelbrot set rendered by MyCPU, black against purple bands with a yellow and green edge">
   <br>
-  <em>104 &times; 73 pixels, enlarged to show each pixel. The hardware capture took 97.75 seconds.</em>
+  <em>128 &times; 97 pixels, enlarged to show each pixel. The board took 3 minutes 19 seconds.</em>
 </p>
 
-The [assembly program](opCodeAssembler/examples/RamMandel.asm) fits in **449 bytes**. The trick is that consecutive squares differ by consecutive odd numbers. MyCPU starts with a known square and keeps adding the next odd number to build a lookup table in RAM. It then uses three lookups per iteration to do the work of multiplication.
+It is a [C program](MyCCompiler/examples/mandelbrot.c), built with the [C compiler](MyCCompiler/README.md) I wrote for MyCPU. The CPU has no multiply instruction. The trick is that consecutive squares differ by consecutive odd numbers. MyCPU starts at zero and keeps adding the next odd number to build a table of squares in RAM. It then uses three lookups per iteration to do the work of multiplication.
 
-MyCPU computed **3,848 points** using 16-bit fixed-point arithmetic, with up to 24 iterations per point. The PC received the results over the serial port, mirrored the upper half across the real axis and added color. Every point matched an independent check using the same rounding rules.
+MyCPU computed **6,272 points** using 16-bit fixed-point arithmetic, with up to 32 iterations per point. A rough picture appears first and gets sharper in four passes. The PC received the results over the serial port, mirrored the upper half across the real axis and added color. Every pixel matched an independent check using the same rounding rules.
 
-[Run the interactive explorer](tools/MANDELBROT.md) to zoom up to 8&times;, switch palettes or watch MyCPU draw the image again.
+With the loader ready, double-click [Start-MyCPU-Mandelbrot-C.cmd](Start-MyCPU-Mandelbrot-C.cmd) to watch it draw. The [interactive explorer](tools/MANDELBROT.md) uses a 373-byte [assembly program](opCodeAssembler/examples/RamMandel.asm) and zooms up to 8&times;.
 
 ## A rotating 3D cube in C
 
@@ -29,6 +29,26 @@ MyCPU computed **3,848 points** using 16-bit fixed-point arithmetic, with up to 
 MyCPU computes all eight XYZ coordinates for each frame. The [C program](MyCCompiler/examples/cube.c) uses sine tables and cube symmetry to rotate the corners, then calls `send_vertex(x, y, z)` eight times. The PC draws the received vertices without interpolating motion. This preview shows every fourth frame from a 512-frame hardware capture.
 
 [Run the interactive cube](MyCCompiler/README.md#rotate-a-cube-in-compiled-c) or [try a smaller example with nested function calls](MyCCompiler/examples/functions.c).
+
+## Play chess against MyCPU
+
+<p align="center">
+  <img src="docs/chess.png" width="760" alt="A chess game against MyCPU, with the board on the left and the move list on the right">
+</p>
+
+MyCPU finds the legal moves, checks yours and searches for its own. The [assembly program](tools/chess/chess.s) fits in **4,595 bytes**. It uses an alpha-beta search and follows captures to the end of an exchange before judging a position. The PC draws the board, keeps the move list and tells MyCPU when its time is up.
+
+With the loader ready, double-click [Start-MyCPU-Chess.cmd](Start-MyCPU-Chess.cmd). There are four levels, from Easy to Expert.
+
+## Snake, written in C
+
+<p align="center">
+  <img src="docs/snake.png" width="400" alt="Snake running on MyCPU, with a long turquoise snake and a red piece of food">
+</p>
+
+The whole game runs on MyCPU: movement, collisions, food, speed and score. The [C source](MyCCompiler/examples/snake.c) compiles to **1,291 bytes**. The board has 256 cells, so one byte names a cell. The PC draws the cells it is told about and sends the keys. The LCD shows the score.
+
+With the loader ready, double-click [Start-MyCPU-Snake.cmd](Start-MyCPU-Snake.cmd).
 
 ## Watch MyCPU play Tetris
 
@@ -46,13 +66,13 @@ MyCPU chooses where to put each piece. The [assembly program](opCodeAssembler/ex
 
 On startup, the calculator computes the square root of 2 and displays **√2 ≈ 1.4142136**. Starting with a guess of 2, MyCPU divides 2 by the guess, adds the guess and multiplies by 0.5. Five rounds take 15 arithmetic requests over the serial port.
 
-The [940-byte assembly program](opCodeAssembler/examples/RamFloat.asm) adds, subtracts, multiplies and divides decimal numbers with eight significant digits. The PC handles the [keypad](tools/ram_scientific.py), [range reduction](tools/science_math.py) and the sequence of arithmetic requests for roots, trigonometry, logarithms and exponentials.
+The [850-byte assembly program](opCodeAssembler/examples/RamFloat.asm) adds, subtracts, multiplies and divides decimal numbers with eight significant digits. The PC handles the [keypad](tools/ram_scientific.py), [range reduction](tools/science_math.py) and the sequence of arithmetic requests for roots, trigonometry, logarithms and exponentials.
 
 [Run the scientific calculator](tools/SCIENTIFIC.md) or [explore the decimal format and serial protocol](tools/FLOAT.md).
 
 ## From C source to a fractal on real hardware
 
-I wrote a [C compiler](MyCCompiler/README.md) for MyCPU. The [Sierpinski triangle](MyCCompiler/examples/triangle.c) compiles to **487 bytes**. MyCPU decides where each star goes with a single bitwise test. If the column and its distance from the right edge have a set bit in common, the program prints a gap.
+I wrote a [C compiler](MyCCompiler/README.md) for MyCPU. The [Sierpinski triangle](MyCCompiler/examples/triangle.c) compiles to **388 bytes**. MyCPU decides where each star goes with a single bitwise test. If the column and its distance from the right edge have a set bit in common, the program prints a gap.
 
 ```c
 uint8_t opposite = row - column;
@@ -85,7 +105,7 @@ With the [compiler prerequisites](MyCCompiler/README.md) installed and the [RAM 
 .\mycc.cmd MyCCompiler\examples\triangle.c --run
 ```
 
-Omit `--run` to build without hardware. The compiler supports a small 8-bit C subset with user-defined functions, loops, branches, lookup tables and UART/LCD output. Start with [Hello from C](MyCCompiler/examples/hello.c) or try the [Fibonacci bar chart](MyCCompiler/examples/fibonacci.c).
+Omit `--run` to build without hardware. The compiler supports 8-bit and 16-bit numbers, signed 16-bit numbers, arrays, functions, loops, all the usual operators and UART/LCD input and output. Programs and their arrays can use 27,648 bytes of RAM. Pointers, recursion and 32-bit numbers are not supported. Start with [Hello from C](MyCCompiler/examples/hello.c), then try the [prime number sieve](MyCCompiler/examples/sieve.c), which uses a 20 KB array. The [compiler guide](MyCCompiler/README.md) has the details.
 
 ## Start here
 
@@ -93,6 +113,8 @@ Follow the [datapath](datapath.svg) or open the [CPU schematic](Kicad/MyCPU_Sche
 The [UART/LCD expansion](Kicad/UART-LCD/) lets you upload programs into RAM.
 With the loader installed, try [RamHello](opCodeAssembler/examples/RamHello.asm) first.
 It prints a greeting and returns to the loader for another upload.
+
+> **Updating an older MyCPU:** the RAM map changed on 2026-12-26. The microcode in U18 and U19, the loader in U70 and the address decoder in U30 go together. The [loader guide](tools/UART_LOADER.md#chips-that-go-together) lists the files.
 
 ### Test without hardware
 
@@ -103,8 +125,10 @@ python -m venv .venv
 .venv/Scripts/python.exe -m pip install -r tools/requirements.txt
 .venv/Scripts/python.exe tools/test_loader.py
 .venv/Scripts/python.exe tools/test_fifo_image.py
+.venv/Scripts/python.exe tools/check_mycc.py
 ```
 
+The last command builds the C compiler, the assembler and a simulator of MyCPU, then compares many small programs with the expected results. It needs the .NET 9 SDK or newer and the .NET 8 runtime.
 The FIFO test deliberately injects errors. Expect FIFO and LCR failure messages during those cases.
 These simulations do not measure physical bus timing.
 
@@ -113,15 +137,15 @@ These simulations do not measure physical bus timing.
 The [loader guide](tools/UART_LOADER.md) covers building the opcode assembler with the .NET SDK and Windows .NET Framework, programming the EEPROM and uploading over serial.
 Use the RAM window in that guide for loader programs.
 
-To rebuild the expansion microcode, use the .NET SDK with the .NET 5 runtime and targeting pack.
+To rebuild the microcode, use the .NET SDK with the .NET 5 runtime and targeting pack.
 The microassembler still targets the unsupported .NET 5 release.
-This command overwrites both expansion EEPROM images and writes a listing.
+This command overwrites both EEPROM images and writes a listing.
 
 ```powershell
-dotnet run --project uCodeAssembler/UctMicroAssembler -- Kicad/UART-LCD/microcode
+dotnet run --project uCodeAssembler/UctMicroAssembler -- uCodeAssembler
 ```
 
-Use the [expansion source](Kicad/UART-LCD/microcode/urom.src) for those images. The [separate CPU source](uCodeAssembler/urom.src) differs.
+The [microcode source](uCodeAssembler/urom.src) is the same with or without the expansion board. [Kicad/UART-LCD/microcode](Kicad/UART-LCD/microcode/) holds a copy.
 
 ## 🔧 Project Overview
 My goal was to create a **fully functional CPU** using a **1-bit ALU**. While this results in relatively slow execution speeds, it allows me to explore the control and datapath mechanisms in detail.
@@ -206,25 +230,42 @@ The following registers are implemented in RAM:
 - Stack Pointer
 - The Stack
 
-Original board memory map (see the loader guide for the expansion configuration)
+### RAM map
 
-0000H - 17FFH Total RAM space
------------------------------
-* 0000H - 17FFH Total RAM space
-* 0000H - 00FFH Stack
-* 0100H - 17EF  Free for application
-* 1FF0H SP      Stack Pointer 8 bit
-* 1FF1H JSH     Temporary storage for JSR MSB address
-* 1FF2H JSL          "       "     "   "  LSB    "
-* 1FF3H XH      Index Register MSB
-* 1FF4H XL      Index Register LSB
-* 1FFAH E       bit<0> Equal Status bit
-* 1FFBH C       bit<0> Carry Status bit
-* 1FFCH A       Register
-* 1FFEH IPH	    Instruction Pointer MSB
-* 1FFFH IPL     Instruction Pointer LSB
-* C000H         LED port
-* E000H - F000H EEPROM for application program
+This map is in use since 2026-12-26, with the 28K option of [DECODER.PLD](GAL/Decoder/DECODER.PLD).
+
+| Address | Use |
+|---|---|
+| 0000H - 000FH | Virtual registers, a convention of the assembly programs |
+| 0010H - 00FFH | Fast variables. `LDA s.`, `STA s.` and `LDX s.` reach page 0 with a one-byte address |
+| 0100H - 01FFH | Stack, 256 bytes |
+| 0200H - 02EBH | Reserved for future CPU registers |
+| 02ECH - 02FFH | CPU registers, see below |
+| 0300H - 03FFH | Normal variables |
+| 0400H - 6FFFH | Programs and arrays, 27,648 bytes |
+| 7000H - 73FFH | Unused |
+| 7400H - 7407H | UART 16550 |
+| 7800H | LED port |
+| 7C00H - 7C01H | LCD |
+| 8000H - FFFFH | EEPROM for the loader or another application program |
+
+The microcode keeps these registers in RAM.
+
+| Address | Name | Register |
+|---|---|---|
+| 02ECH - 02EFH | TEMP0-3 | Scratch bytes of the microcode |
+| 02F0H | SP | Stack Pointer, 8 bits. The stack is always in page 1 |
+| 02F1H | JSH | Temporary storage for the JSR address, MSB |
+| 02F2H | JSL | Temporary storage for the JSR address, LSB |
+| 02F3H | XH | Index Register MSB |
+| 02F4H | XL | Index Register LSB |
+| 02FAH | E | Equal status, bit 0 |
+| 02FBH | C | Carry status, bit 0 |
+| 02FCH | A | Register A |
+| 02FEH | IPH | Instruction Pointer MSB |
+| 02FFH | IPL | Instruction Pointer LSB |
+
+The earlier microcode had its stack at 00A0H - 00FFH and its registers at 1FECH - 1FFFH, in the middle of the RAM. Moving them down leaves one free block for programs. Assembly programs written for the old map need their addresses changed.
 
 ---
 
@@ -233,7 +274,7 @@ Original board memory map (see the loader guide for the expansion configuration)
 ### Top-Level Architecture Diagram  
 ![MyCPU datapath showing how the one-bit ALU builds an eight-bit XOR result in Q](datapath.svg)
 
-In the [XORA microcode](uCodeAssembler/urom.src#L818-L840), R0 holds the immediate byte and R1 holds a copy of the accumulator from RAM. The one-bit A latch holds just one operand bit. Each XOR writes one position in Q. After eight positions, the CPU copies Q into R0 and writes the result back to the accumulator through DATA.
+In the [XORA microcode](uCodeAssembler/urom.src#L819-L841), R0 holds the immediate byte and R1 holds a copy of the accumulator from RAM. The one-bit A latch holds just one operand bit. Each XOR writes one position in Q. After eight positions, the CPU copies Q into R0 and writes the result back to the accumulator through DATA.
 
 [View the original hand-drawn diagram](topDiagram.jpg).
 
@@ -321,10 +362,16 @@ This document describes the instruction set of the **MyCPU homebrew processor**.
 | LDA 0x**** | 0x2A | 2 | Hex | - | Load A from memory (absolute) |
 | LDA @ | 0x2A | 2 | Symbol | - | Load A from memory (symbolic) |
 | LDA (X) | 0x0A | 0 | Hex | - | Load A from memory indexed by X |
+| LDA s.0x** | 0x37 | 1 | Hex | - | Load A from an address in page 0 |
+| LDA s.@ | 0x37 | 1 | Symbol | - | Load A from a symbolic address in page 0 |
 | STA 0x**** | 0x31 | 2 | Hex | - | Store A into memory (absolute) |
 | STA @ | 0x31 | 2 | Symbol | - | Store A into memory (symbolic) |
+| STA s.0x** | 0x38 | 1 | Hex | - | Store A to an address in page 0 |
+| STA s.@ | 0x38 | 1 | Symbol | - | Store A to a symbolic address in page 0 |
 | LDX 0x**** | 0x34 | 2 | Hex | - | Load X from memory |
 | LDX @ | 0x34 | 2 | Symbol | - | Load X from symbolic address |
+| LDX s.0x** | 0x1B | 1 | Hex | - | Load X from an address in page 0 |
+| LDX s.@ | 0x1B | 1 | Symbol | - | Load X from a symbolic address in page 0 |
 | STX 0x**** | 0x16 | 2 | Hex | - | Store X into memory |
 | STX @ | 0x16 | 2 | Symbol | - | Store X into memory |
 

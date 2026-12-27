@@ -4,10 +4,10 @@ IER       EQU 0x7401
 FCR       EQU 0x7402
 LCR       EQU 0x7403
 LSR       EQU 0x7405
-COUNT     EQU 0x0200
-TEMP      EQU 0x0201
-FAST      EQU 0x0203
-DELAY     EQU 0x0202
+COUNT     EQU 0x0300
+TEMP      EQU 0x0301
+FAST      EQU 0x0303
+DELAY     EQU 0x0302
 LCD_CMD   EQU 0x7C00
 LCD_DATA  EQU 0x7C01
 
@@ -43,19 +43,19 @@ SYNC
           JEQ NEGOTIATE
           TEQA #0x3F
           JNE SYNC
-          ; Show loading before M1, while the host waits. X is free here.
+          ; Show loading before M4, while the host waits. X is free here.
           LDX #LOAD_MSG
           JSR NOTICE
           LDA #0x4D
           JSR SEND
-          LDA #0x31
+          LDA #0x34
           JSR SEND
           LDX #0x0400
 NEXT
           JSR RECEIVE
           TEQA #0x42
           JNE ABORT
-          TEQX #0x17E0
+          TEQX #0x7000
           JEQ ABORT
           LDA #0x10
           STA COUNT
@@ -139,7 +139,8 @@ COMMAND
           JEQ NEXT
           JMP ABORT
 NEGOTIATE
-          ; A v1.1 ROM ignores ~ and answers the following ? with M1.
+          ; M3 (fast) and M4 also tell the host that the RAM map is the 1.4 one:
+          ; stack at 0x0100, CPU registers in page 2, programs from 0x0400 to 0x6FFF.
           JSR RECEIVE
           TEQA #0x3F
           JNE SYNC
@@ -147,7 +148,7 @@ NEGOTIATE
           JSR STATUS
           LDA #0x4D
           JSR SEND
-          LDA #0x32
+          LDA #0x33
           JSR SEND
           JSR WAIT_TX
           LDA #0x80
@@ -248,10 +249,10 @@ LCD_PRINT_DONE
           RTS
 
 BOOT_MSG
-          .ASCII "MyCPU Loader 1.3"
+          .ASCII "MyCPU Loader 1.4"
           .ASCII " Hello Sylvain! "
 READY_MSG
-          .ASCII "MyCPU Loader 1.3"
+          .ASCII "MyCPU Loader 1.4"
           .ASCII "Ready for upload"
 LOAD_MSG
           .ASCII "Loading program "
@@ -271,3 +272,4 @@ ERR_MSG
           ORG/0xFFFE
           DB 0x80
           DB 0x00
+

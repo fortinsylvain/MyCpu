@@ -4,7 +4,7 @@
 ; Based on: MyCpu_Tetris_V6_FastLineAI.asm
 ; AI skips empty rows and scores from cached row counts.
 ; Hardware: 16550 UART base 0x7400; LEDs 0x7800; LCD commands 0x7C00, data 0x7C01.
-; Board: 10 columns x 12 rows, stored at 0x0200 with 16-byte row stride.
+; Board: 10 columns x 12 rows, stored at 0x0300 with 16-byte row stride.
 ; AI: 2 rotations x 10 columns, score row completion and row density.
 ; The graphical viewer requests divisor 1 with B, then incremental frames with G.
 ; Immediate numeric values (e.g. #0x04) remain where assembler lacks
@@ -18,75 +18,75 @@
 ; -----------------------------------------------------------------------------
 ; RAM VARIABLES - ascending address order
 ; -----------------------------------------------------------------------------
-FIRST_ROW        EQU 0x013E
-STARTY           EQU 0x013F
-STARTBASE        EQU 0x0140
-COUNT_HI         EQU 0x013C
-COUNT_LO         EQU 0x013D
-BASE             EQU 0x0133
-OFF0             EQU 0x0134
-YOFF0            EQU 0x0138
-OFF1             EQU 0x0135
-YOFF1            EQU 0x0139
-OFF2             EQU 0x0136
-YOFF2            EQU 0x013A
-OFF3             EQU 0x0137
-YOFF3            EQU 0x013B
-GRAPHICS         EQU 0x0141  ; nonzero after G from the graphical viewer
-SNAPSHOT         EQU 0x0142  ; next update includes the locked board
-SPEED            EQU 0x0130  ; AI only: 0 normal, 1 fast, 2 turbo
-MANUAL           EQU 0x0131
-OLDX             EQU 0x0132
-OLDROT           EQU 0x012E
-POSX             EQU 0x0100  ; Falling/candidate piece X position
-POSY             EQU 0x0101  ; Falling/candidate piece Y position
-COL              EQU 0x0102  ; Board column index
-ROW              EQU 0x0103  ; Board row index
-TMP              EQU 0x0104  ; General scratch byte
-IDX              EQU 0x0105  ; General loop/index byte
-VAL              EQU 0x0106  ; General scratch value
-LINES            EQU 0x0107  ; Total cleared rows
-TYPE             EQU 0x0108  ; Piece type 0..6
-ROT              EQU 0x0109  ; Rotation index
-CANDX            EQU 0x010A  ; Candidate X under evaluation
-CANDROT          EQU 0x010B  ; Candidate rotation under evaluation
-BESTX            EQU 0x010C  ; Chosen candidate X
-BESTROT          EQU 0x010D  ; Chosen rotation
-BESTY            EQU 0x010E  ; Chosen landing Y
-FOUND            EQU 0x010F  ; 1 when a legal candidate was found
-SHAPEPTR         EQU 0x0110  ; Big-endian pointer to RAM shape data
-SHAPE_LO         EQU 0x0111  ; Low byte of SHAPEPTR
-BLOCKS           EQU 0x0112  ; Remaining shape blocks to process
-DX               EQU 0x0113  ; Block horizontal offset
-DY               EQU 0x0114  ; Block vertical offset
-CELLX            EQU 0x0115  ; Cell X scratch
-CELLY            EQU 0x0116  ; Cell Y scratch
-SAVEA            EQU 0x0117  ; Save accumulator
-DIGIT            EQU 0x0118  ; Decimal digit scratch
-TENS             EQU 0x0119  ; Decimal tens scratch
-CURCOLOR         EQU 0x011A  ; Current ANSI foreground color
-LCDTMP           EQU 0x011B  ; LCD temporary byte
-LEDPAT           EQU 0x011C  ; LED activity pattern
-SCORE            EQU 0x011D  ; Current candidate score
-BESTSCORE        EQU 0x011E  ; Best score so far
-SAVEROW          EQU 0x011F  ; Row scan scratch (reserved)
-ROWCOUNT         EQU 0x0120  ; Number of occupied cells in evaluated row
-TOTAL_LO         EQU 0x0121  ; Cumulative lines, low byte (base 256)
-TOTAL_HI         EQU 0x0122  ; Cumulative lines, high byte
-GAMES_LO         EQU 0x0123  ; Completed games, low byte
-GAMES_HI         EQU 0x0124  ; Completed games, high byte
-BEST_LINES       EQU 0x0125  ; Maximum lines completed in one game
-ADDR_HI          EQU 0x0126  ; Fast board pointer: high byte (BOARD page)
-ADDR_LO          EQU 0x0127  ; Fast board pointer: low byte = ROW*16+COL
-DEC_HI           EQU 0x0128  ; Decimal conversion: remaining high byte
-DEC_LO           EQU 0x0129  ; Decimal conversion: remaining low byte
-DEC_DIGIT        EQU 0x012A  ; Decimal digit being calculated
-RNG_STATE        EQU 0x012B  ; Nonzero 8-bit LFSR state
+FIRST_ROW        EQU 0x004E
+STARTY           EQU 0x004F
+STARTBASE        EQU 0x0050
+COUNT_HI         EQU 0x004C
+COUNT_LO         EQU 0x004D
+BASE             EQU 0x0043
+OFF0             EQU 0x0044
+YOFF0            EQU 0x0048
+OFF1             EQU 0x0045
+YOFF1            EQU 0x0049
+OFF2             EQU 0x0046
+YOFF2            EQU 0x004A
+OFF3             EQU 0x0047
+YOFF3            EQU 0x004B
+GRAPHICS         EQU 0x0051  ; nonzero after G from the graphical viewer
+SNAPSHOT         EQU 0x0052  ; next update includes the locked board
+SPEED            EQU 0x0040  ; AI only: 0 normal, 1 fast, 2 turbo
+MANUAL           EQU 0x0041
+OLDX             EQU 0x0042
+OLDROT           EQU 0x003E
+POSX             EQU 0x0010  ; Falling/candidate piece X position
+POSY             EQU 0x0011  ; Falling/candidate piece Y position
+COL              EQU 0x0012  ; Board column index
+ROW              EQU 0x0013  ; Board row index
+TMP              EQU 0x0014  ; General scratch byte
+IDX              EQU 0x0015  ; General loop/index byte
+VAL              EQU 0x0016  ; General scratch value
+LINES            EQU 0x0017  ; Total cleared rows
+TYPE             EQU 0x0018  ; Piece type 0..6
+ROT              EQU 0x0019  ; Rotation index
+CANDX            EQU 0x001A  ; Candidate X under evaluation
+CANDROT          EQU 0x001B  ; Candidate rotation under evaluation
+BESTX            EQU 0x001C  ; Chosen candidate X
+BESTROT          EQU 0x001D  ; Chosen rotation
+BESTY            EQU 0x001E  ; Chosen landing Y
+FOUND            EQU 0x001F  ; 1 when a legal candidate was found
+SHAPEPTR         EQU 0x0020  ; Big-endian pointer to RAM shape data
+SHAPE_LO         EQU 0x0021  ; Low byte of SHAPEPTR
+BLOCKS           EQU 0x0022  ; Remaining shape blocks to process
+DX               EQU 0x0023  ; Block horizontal offset
+DY               EQU 0x0024  ; Block vertical offset
+CELLX            EQU 0x0025  ; Cell X scratch
+CELLY            EQU 0x0026  ; Cell Y scratch
+SAVEA            EQU 0x0027  ; Save accumulator
+DIGIT            EQU 0x0028  ; Decimal digit scratch
+TENS             EQU 0x0029  ; Decimal tens scratch
+CURCOLOR         EQU 0x002A  ; Current ANSI foreground color
+LCDTMP           EQU 0x002B  ; LCD temporary byte
+LEDPAT           EQU 0x002C  ; LED activity pattern
+SCORE            EQU 0x002D  ; Current candidate score
+BESTSCORE        EQU 0x002E  ; Best score so far
+SAVEROW          EQU 0x002F  ; Row scan scratch (reserved)
+ROWCOUNT         EQU 0x0030  ; Number of occupied cells in evaluated row
+TOTAL_LO         EQU 0x0031  ; Cumulative lines, low byte (base 256)
+TOTAL_HI         EQU 0x0032  ; Cumulative lines, high byte
+GAMES_LO         EQU 0x0033  ; Completed games, low byte
+GAMES_HI         EQU 0x0034  ; Completed games, high byte
+BEST_LINES       EQU 0x0035  ; Maximum lines completed in one game
+ADDR_HI          EQU 0x0036  ; Fast board pointer: high byte (BOARD page)
+ADDR_LO          EQU 0x0037  ; Fast board pointer: low byte = ROW*16+COL
+DEC_HI           EQU 0x0038  ; Decimal conversion: remaining high byte
+DEC_LO           EQU 0x0039  ; Decimal conversion: remaining low byte
+DEC_DIGIT        EQU 0x003A  ; Decimal digit being calculated
+RNG_STATE        EQU 0x003B  ; Nonzero 8-bit LFSR state
 
 ; -----------------------------------------------------------------------------
 ; GAME BOARD - RAM
 ; -----------------------------------------------------------------------------
-BOARD            EQU 0x0200  ; First byte of the Tetris board in RAM
+BOARD            EQU 0x0300  ; First byte of the Tetris board in RAM
 
 ; -----------------------------------------------------------------------------
 ; MEMORY-MAPPED HARDWARE
@@ -117,16 +117,16 @@ SHAPES           EQU 0x1100  ; RAM table: tetromino shape coordinates
 START
           JSR HIDE_CURSOR
           CLRA
-          STA MANUAL
-          STA SPEED
-          STA GRAPHICS
-          STA TOTAL_LO       ; CPU reset: clear persistent counters once
-          STA TOTAL_HI
-          STA GAMES_LO
-          STA GAMES_HI
-          STA BEST_LINES
+          STA s.MANUAL
+          STA s.SPEED
+          STA s.GRAPHICS
+          STA s.TOTAL_LO       ; CPU reset: clear persistent counters once
+          STA s.TOTAL_HI
+          STA s.GAMES_LO
+          STA s.GAMES_HI
+          STA s.BEST_LINES
           LDA #0xA5         ; Fixed nonzero seed: no timer/input entropy is exposed
-          STA RNG_STATE
+          STA s.RNG_STATE
           LDX #BOARD
           STX ADDR_HI      ; Initialize the 16-bit pointer in RAM once
           JMP RESET_GAME
@@ -134,12 +134,12 @@ START
 ; RESET_GAME clears only the current game; persistent counters survive.
 RESET_GAME
           CLRA
-          STA LINES
-          STA TYPE
+          STA s.LINES
+          STA s.TYPE
           JSR CLEAR_BOARD
           JSR LCD_INIT
           JSR LCD_STATUS
-          LDA GRAPHICS
+          LDA s.GRAPHICS
           TEQA #0x00
           JNE NEW_PIECE
 TERMINAL_TITLE
@@ -157,16 +157,16 @@ TERMINAL_TITLE
 ; -----------------------------------------------------------------------------
 NEW_PIECE
           LDA #0x01
-          STA SNAPSHOT
-          LDA MANUAL
+          STA s.SNAPSHOT
+          LDA s.MANUAL
           TEQA #0x00
           JEQ AUTO_PLAY
           JSR NEXT_PIECE_TYPE
           CLRA
-          STA POSY
-          STA ROT
+          STA s.POSY
+          STA s.ROT
           LDA #0x03
-          STA POSX
+          STA s.POSX
           JSR CHECK_PIECE
           TEQA #0x00
           JEQ GAME_END
@@ -177,32 +177,32 @@ AUTO_PLAY
           JSR NEXT_PIECE_TYPE
           JSR FIND_BEST
           JSR LCD_STATUS
-          LDA FOUND
+          LDA s.FOUND
           TEQA #0x00
           JEQ GAME_END
-          LDA BESTX
-          STA POSX
-          LDA BESTROT
-          STA ROT
-          LDA SPEED
+          LDA s.BESTX
+          STA s.POSX
+          LDA s.BESTROT
+          STA s.ROT
+          LDA s.SPEED
           TEQA #0x02
           JNE SPAWN_TOP
           ; Turbo draws just the landing, using the last legal AI position.
-          LDA BESTY
-          STA POSY
+          LDA s.BESTY
+          STA s.POSY
           JMP FALL_LOOP
 SPAWN_TOP
           CLRA
-          STA POSY
+          STA s.POSY
 
 ; -----------------------------------------------------------------------------
 ; FALL_LOOP: Display the board and advance the piece by one row.
 ; -----------------------------------------------------------------------------
 FALL_LOOP
-          LDA POSY
+          LDA s.POSY
           NOTA              ; LED port is active-low: invert the displayed row
           STA LEDPORT
-          LDA GRAPHICS
+          LDA s.GRAPHICS
           TEQA #0x00
           JNE GRAPH_FRAME
           ; Only legal positions reach FALL_LOOP. Game over bypasses this
@@ -233,15 +233,15 @@ READ_KEY
           JEQ FAST_MODE
           TEQA #0x54
           JEQ TURBO_MODE
-          STA TMP
-          LDA MANUAL
+          STA s.TMP
+          LDA s.MANUAL
           TEQA #0x00
           JEQ STEP_PIECE
-          LDA POSX
-          STA OLDX
-          LDA ROT
-          STA OLDROT
-          LDA TMP
+          LDA s.POSX
+          STA s.OLDX
+          LDA s.ROT
+          STA s.OLDROT
+          LDA s.TMP
           TEQA #0x41
           JEQ MOVE_LEFT
           TEQA #0x44
@@ -262,9 +262,9 @@ EXIT_GAME
           RTS
 PLAYER_MODE
           CLRA
-          STA SPEED
+          STA s.SPEED
           LDA #0x01
-          STA MANUAL
+          STA s.MANUAL
           JMP RESET_GAME
 DEMO_MODE
           CLRA
@@ -275,52 +275,52 @@ FAST_MODE
 TURBO_MODE
           LDA #0x02
 SET_SPEED
-          STA SPEED
+          STA s.SPEED
           ; Keep the board between AI modes. Manual has no valid BESTY.
-          LDA MANUAL
+          LDA s.MANUAL
           TEQA #0x00
           JEQ STEP_PIECE
           CLRA
-          STA MANUAL
+          STA s.MANUAL
           JMP RESET_GAME
 MOVE_LEFT
-          LDA POSX
+          LDA s.POSX
           TEQA #0x00
           JEQ STEP_PIECE
           DECA
-          STA POSX
+          STA s.POSX
           JMP VALIDATE
 MOVE_RIGHT
-          LDA POSX
+          LDA s.POSX
           INCA
-          STA POSX
+          STA s.POSX
           JMP VALIDATE
 TURN
-          LDA ROT
+          LDA s.ROT
           INCA
           ANDA #0x03
-          STA ROT
+          STA s.ROT
 VALIDATE
           JSR CHECK_PIECE
           TEQA #0x00
           JNE STEP_PIECE
-          LDA OLDX
-          STA POSX
-          LDA OLDROT
-          STA ROT
+          LDA s.OLDX
+          STA s.POSX
+          LDA s.OLDROT
+          STA s.ROT
 STEP_PIECE
-          LDA SPEED
+          LDA s.SPEED
           TEQA #0x01
           JEQ DROP
           TEQA #0x02
           JNE ADVANCE
-          LDA BESTY
-          STA POSY
+          LDA s.BESTY
+          STA s.POSY
           JMP COMMIT
 ADVANCE
-          LDA POSY
+          LDA s.POSY
           INCA
-          STA POSY
+          STA s.POSY
           JSR CHECK_PIECE
           TEQA #0x00
           JEQ LOCK_PIECE
@@ -330,9 +330,9 @@ ADVANCE
 ; LOCK_PIECE: Commit landed piece to RAM board and remove completed rows.
 ; -----------------------------------------------------------------------------
 LOCK_PIECE
-          LDA POSY
+          LDA s.POSY
           DECA
-          STA POSY
+          STA s.POSY
 COMMIT
           LDA #0xFF     ; All eight LEDs on when a piece locks
           NOTA          ; Active-low LEDs: output 0x00 to turn all on
@@ -342,28 +342,28 @@ COMMIT
           JSR SHAPE_START
           INCX
           LDA (X)
-          STA YOFF0
+          STA s.YOFF0
           INCX
           INCX
           LDA (X)
-          STA YOFF1
+          STA s.YOFF1
           INCX
           INCX
           LDA (X)
-          STA YOFF2
+          STA s.YOFF2
           INCX
           INCX
           LDA (X)
-          STA YOFF3
+          STA s.YOFF3
           INCX
           JSR ADD_COUNTS
           JSR CLEAR_LINES
           JSR LCD_STATUS
           JMP NEW_PIECE
 DROP
-          LDA POSY
+          LDA s.POSY
           INCA
-          STA POSY
+          STA s.POSY
           JSR CHECK_PIECE
           TEQA #0x00
           JEQ LOCK_PIECE
@@ -381,12 +381,12 @@ DROP
 ; -----------------------------------------------------------------------------
 NEXT_PIECE_TYPE
 LFSR_STEP
-          LDA RNG_STATE
+          LDA s.RNG_STATE
           SLLA
           JRNC LFSR_NO_TAP
           XORA #0x1D
 LFSR_NO_TAP
-          STA RNG_STATE
+          STA s.RNG_STATE
           CMPA #0xFD
           JRUGE LFSR_STEP
           DECA              ; Map accepted states 1..252 to values 0..251
@@ -396,7 +396,7 @@ LFSR_MOD7
           ADDA #0xF9        ; Add -7 modulo 256
           JMP LFSR_MOD7
 LFSR_DONE
-          STA TYPE
+          STA s.TYPE
           RTS
 
 ; -----------------------------------------------------------------------------
@@ -405,7 +405,7 @@ LFSR_DONE
 GAME_END
           JSR RECORD_GAME     ; Update best score and completed-game count
           JSR LCD_GAMEOVER
-          LDA GRAPHICS
+          LDA s.GRAPHICS
           TEQA #0x00
           JNE RESET_GAME
           JSR DRAW_BOARD
@@ -417,21 +417,21 @@ GAME_END
 ; BEST_LINES is an unsigned 8-bit value, matching LINES.
 ; GAMES_HI:GAMES_LO is a 16-bit count of completed games.
 RECORD_GAME
-          LDA LINES
+          LDA s.LINES
           CMPA BEST_LINES
           JRUGE RECORD_BEST
           JMP RECORD_COUNT
 RECORD_BEST
-          STA BEST_LINES
+          STA s.BEST_LINES
 RECORD_COUNT
-          LDA GAMES_LO
+          LDA s.GAMES_LO
           INCA
-          STA GAMES_LO
+          STA s.GAMES_LO
           TEQA #0x00         ; Increment high byte on low-byte overflow
           JNE RECORD_DONE
-          LDA GAMES_HI
+          LDA s.GAMES_HI
           INCA
-          STA GAMES_HI
+          STA s.GAMES_HI
 RECORD_DONE
           RTS
 
@@ -443,19 +443,19 @@ RECORD_DONE
 ; -----------------------------------------------------------------------------
 FIND_BEST
           CLRA
-          STA FOUND
-          STA CANDROT
+          STA s.FOUND
+          STA s.CANDROT
           ; Count empty rows from the top once per piece.
-          STA FIRST_ROW
-          LDX #0x0300
+          STA s.FIRST_ROW
+          LDX #0x6F00
 FIND_TOP
           LDA (X)
           TEQA #0x00
           JNE SEARCH_ROT
           INCX
-          LDA FIRST_ROW
+          LDA s.FIRST_ROW
           INCA
-          STA FIRST_ROW
+          STA s.FIRST_ROW
           TEQA #0x0C
           JNE FIND_TOP
 
@@ -464,79 +464,79 @@ FIND_TOP
 ; -----------------------------------------------------------------------------
 SEARCH_ROT
           ; Resolve four byte offsets once for all ten columns.
-          LDA CANDROT
-          STA ROT
+          LDA s.CANDROT
+          STA s.ROT
           JSR SHAPE_START
           LDA (X)
-          STA DX
+          STA s.DX
           INCX
           LDA (X)
-          STA YOFF0
+          STA s.YOFF0
           SLLA
           SLLA
           SLLA
           SLLA
           ADDA DX
-          STA OFF0
+          STA s.OFF0
           INCX
           LDA (X)
-          STA DX
+          STA s.DX
           INCX
           LDA (X)
-          STA YOFF1
+          STA s.YOFF1
           SLLA
           SLLA
           SLLA
           SLLA
           ADDA DX
-          STA OFF1
+          STA s.OFF1
           INCX
           LDA (X)
-          STA DX
+          STA s.DX
           INCX
           LDA (X)
-          STA YOFF2
+          STA s.YOFF2
           SLLA
           SLLA
           SLLA
           SLLA
           ADDA DX
-          STA OFF2
+          STA s.OFF2
           INCX
           LDA (X)
-          STA DX
+          STA s.DX
           INCX
           LDA (X)
-          STA YOFF3
+          STA s.YOFF3
           SLLA
           SLLA
           SLLA
           SLLA
           ADDA DX
-          STA OFF3
+          STA s.OFF3
           ; Deepest occupied offset sets the first landing worth testing.
           ; All earlier origins fit vertically, and X is checked on that probe.
-          LDA YOFF0
+          LDA s.YOFF0
           CMPA YOFF1
           JRUGE MAX_TWO
-          LDA YOFF1
+          LDA s.YOFF1
 MAX_TWO
           CMPA YOFF2
           JRUGE MAX_THREE
-          LDA YOFF2
+          LDA s.YOFF2
 MAX_THREE
           CMPA YOFF3
           JRUGE MAX_FOUR
-          LDA YOFF3
+          LDA s.YOFF3
 MAX_FOUR
-          STA TMP
-          LDA FIRST_ROW
+          STA s.TMP
+          LDA s.FIRST_ROW
           CMPA TMP
           JRUGE SUB_HEIGHT
           CLRA
           JMP SKIP_READY
 SUB_HEIGHT
-          LDA TMP
+          LDA s.TMP
           NOTA
           ADDA FIRST_ROW
           CMPA #0xFF
@@ -545,80 +545,80 @@ SUB_HEIGHT
 AT_TOP
           CLRA
 SKIP_READY
-          STA STARTY
+          STA s.STARTY
           SLLA
           SLLA
           SLLA
           SLLA
-          STA STARTBASE
+          STA s.STARTBASE
           CLRA
-          STA CANDX
+          STA s.CANDX
 SEARCH_X
-          LDA CANDX
+          LDA s.CANDX
           ADDA STARTBASE
-          STA BASE
-          LDA CANDX
+          STA s.BASE
+          LDA s.CANDX
           ORA #0x80
           NOTA
           STA LEDPORT
-          LDA STARTY
-          STA POSY
+          LDA s.STARTY
+          STA s.POSY
 TRY_DOWN
           ; The right wall and floor are nonzero sentinels. Probe the same
           ; four cells as CHECK_PIECE, including at spawn and under overhangs.
-          LDA BASE
+          LDA s.BASE
           ADDA OFF0
-          STA ADDR_LO
-          LDX ADDR_HI
+          STA s.ADDR_LO
+          LDX s.ADDR_HI
           LDA (X)
           TEQA #0x00
           JNE CAND_LANDED
-          LDA BASE
+          LDA s.BASE
           ADDA OFF1
-          STA ADDR_LO
-          LDX ADDR_HI
+          STA s.ADDR_LO
+          LDX s.ADDR_HI
           LDA (X)
           TEQA #0x00
           JNE CAND_LANDED
-          LDA BASE
+          LDA s.BASE
           ADDA OFF2
-          STA ADDR_LO
-          LDX ADDR_HI
+          STA s.ADDR_LO
+          LDX s.ADDR_HI
           LDA (X)
           TEQA #0x00
           JNE CAND_LANDED
-          LDA BASE
+          LDA s.BASE
           ADDA OFF3
-          STA ADDR_LO
-          LDX ADDR_HI
+          STA s.ADDR_LO
+          LDX s.ADDR_HI
           LDA (X)
           TEQA #0x00
           JNE CAND_LANDED
-          LDA BASE
+          LDA s.BASE
           ADDA #0x10
-          STA BASE
-          LDA POSY
+          STA s.BASE
+          LDA s.POSY
           INCA
-          STA POSY
+          STA s.POSY
           JMP TRY_DOWN
 CAND_LANDED
-          LDA POSY
+          LDA s.POSY
           TEQA STARTY
           JEQ NEXT_X
           DECA
-          STA POSY
+          STA s.POSY
           JSR SCORE_CANDIDATE
-          LDA FOUND
+          LDA s.FOUND
           TEQA #0x00
           JEQ NEW_BEST
-          LDA SCORE
+          LDA s.SCORE
           CMPA BESTSCORE
           JRUGE SCORE_GE
           JMP NEXT_X
 SCORE_GE
           TEQA BESTSCORE
           JNE NEW_BEST
-          LDA POSY
+          LDA s.POSY
           CMPA BESTY
           JRUGE NEW_BEST
           JMP NEXT_X
@@ -628,44 +628,44 @@ SCORE_GE
 ; -----------------------------------------------------------------------------
 NEW_BEST
           LDA #0x01
-          STA FOUND
-          LDA SCORE
-          STA BESTSCORE
-          LDA POSY
-          STA BESTY
-          LDA CANDX
-          STA BESTX
-          LDA CANDROT
-          STA BESTROT
+          STA s.FOUND
+          LDA s.SCORE
+          STA s.BESTSCORE
+          LDA s.POSY
+          STA s.BESTY
+          LDA s.CANDX
+          STA s.BESTX
+          LDA s.CANDROT
+          STA s.BESTROT
 
 ; -----------------------------------------------------------------------------
 ; NEXT_X: Move to the next column; then the next rotation.
 ; -----------------------------------------------------------------------------
 NEXT_X
-          LDA CANDX
+          LDA s.CANDX
           INCA
-          STA CANDX
+          STA s.CANDX
           TEQA #0x0A
           JNE SEARCH_X
-          LDA CANDROT
+          LDA s.CANDROT
           INCA
-          STA CANDROT
+          STA s.CANDROT
           TEQA #0x02
           JEQ SEARCH_DONE
           JMP SEARCH_ROT
 SEARCH_DONE
           RTS
-; Row totals live at $0300..$030B. Temporarily count all four blocks,
+; Row totals live at $6F00..$6F0B, the row is the low address byte. Temporarily count all four blocks,
 ; then award 32 for a full row or 4 for 8-9 cells, once per block.
 ; Equal Y offsets deliberately share a counter. Restore before returning.
 SCORE_CANDIDATE
-          LDA POSY
-          STA SCORE
+          LDA s.POSY
+          STA s.SCORE
           JSR ADD_COUNTS
-          LDA POSY
+          LDA s.POSY
           ADDA YOFF0
-          STA COUNT_LO
-          LDX COUNT_HI
+          STA s.COUNT_LO
+          LDX s.COUNT_HI
           LDA (X)
           TEQA #0x0A
           JEQ FULL0
@@ -673,19 +673,19 @@ SCORE_CANDIDATE
           JRUGE NEAR0
           JMP SCORED0
 FULL0
-          LDA SCORE
+          LDA s.SCORE
           ADDA #0x20
-          STA SCORE
+          STA s.SCORE
           JMP SCORED0
 NEAR0
-          LDA SCORE
+          LDA s.SCORE
           ADDA #0x04
-          STA SCORE
+          STA s.SCORE
 SCORED0
-          LDA POSY
+          LDA s.POSY
           ADDA YOFF1
-          STA COUNT_LO
-          LDX COUNT_HI
+          STA s.COUNT_LO
+          LDX s.COUNT_HI
           LDA (X)
           TEQA #0x0A
           JEQ FULL1
@@ -693,19 +693,19 @@ SCORED0
           JRUGE NEAR1
           JMP SCORED1
 FULL1
-          LDA SCORE
+          LDA s.SCORE
           ADDA #0x20
-          STA SCORE
+          STA s.SCORE
           JMP SCORED1
 NEAR1
-          LDA SCORE
+          LDA s.SCORE
           ADDA #0x04
-          STA SCORE
+          STA s.SCORE
 SCORED1
-          LDA POSY
+          LDA s.POSY
           ADDA YOFF2
-          STA COUNT_LO
-          LDX COUNT_HI
+          STA s.COUNT_LO
+          LDX s.COUNT_HI
           LDA (X)
           TEQA #0x0A
           JEQ FULL2
@@ -713,19 +713,19 @@ SCORED1
           JRUGE NEAR2
           JMP SCORED2
 FULL2
-          LDA SCORE
+          LDA s.SCORE
           ADDA #0x20
-          STA SCORE
+          STA s.SCORE
           JMP SCORED2
 NEAR2
-          LDA SCORE
+          LDA s.SCORE
           ADDA #0x04
-          STA SCORE
+          STA s.SCORE
 SCORED2
-          LDA POSY
+          LDA s.POSY
           ADDA YOFF3
-          STA COUNT_LO
-          LDX COUNT_HI
+          STA s.COUNT_LO
+          LDX s.COUNT_HI
           LDA (X)
           TEQA #0x0A
           JEQ FULL3
@@ -733,70 +733,70 @@ SCORED2
           JRUGE NEAR3
           JMP SCORED3
 FULL3
-          LDA SCORE
+          LDA s.SCORE
           ADDA #0x20
-          STA SCORE
+          STA s.SCORE
           JMP SCORED3
 NEAR3
-          LDA SCORE
+          LDA s.SCORE
           ADDA #0x04
-          STA SCORE
+          STA s.SCORE
 SCORED3
-          LDA POSY
+          LDA s.POSY
           ADDA YOFF0
-          STA COUNT_LO
-          LDX COUNT_HI
+          STA s.COUNT_LO
+          LDX s.COUNT_HI
           LDA (X)
           DECA
           STA (X)
-          LDA POSY
+          LDA s.POSY
           ADDA YOFF1
-          STA COUNT_LO
-          LDX COUNT_HI
+          STA s.COUNT_LO
+          LDX s.COUNT_HI
           LDA (X)
           DECA
           STA (X)
-          LDA POSY
+          LDA s.POSY
           ADDA YOFF2
-          STA COUNT_LO
-          LDX COUNT_HI
+          STA s.COUNT_LO
+          LDX s.COUNT_HI
           LDA (X)
           DECA
           STA (X)
-          LDA POSY
+          LDA s.POSY
           ADDA YOFF3
-          STA COUNT_LO
-          LDX COUNT_HI
+          STA s.COUNT_LO
+          LDX s.COUNT_HI
           LDA (X)
           DECA
           STA (X)
           RTS
 ADD_COUNTS
-          LDA POSY
+          LDA s.POSY
           ADDA YOFF0
-          STA COUNT_LO
-          LDX COUNT_HI
+          STA s.COUNT_LO
+          LDX s.COUNT_HI
           LDA (X)
           INCA
           STA (X)
-          LDA POSY
+          LDA s.POSY
           ADDA YOFF1
-          STA COUNT_LO
-          LDX COUNT_HI
+          STA s.COUNT_LO
+          LDX s.COUNT_HI
           LDA (X)
           INCA
           STA (X)
-          LDA POSY
+          LDA s.POSY
           ADDA YOFF2
-          STA COUNT_LO
-          LDX COUNT_HI
+          STA s.COUNT_LO
+          LDX s.COUNT_HI
           LDA (X)
           INCA
           STA (X)
-          LDA POSY
+          LDA s.POSY
           ADDA YOFF3
-          STA COUNT_LO
-          LDX COUNT_HI
+          STA s.COUNT_LO
+          LDX s.COUNT_HI
           LDA (X)
           INCA
           STA (X)
@@ -806,28 +806,28 @@ ADD_COUNTS
 ERASE_PIECE
           JSR SHAPE_START
           LDA #0x04
-          STA BLOCKS
+          STA s.BLOCKS
 ERASE_BLOCK
-          LDX SHAPEPTR
+          LDX s.SHAPEPTR
           LDA (X)
-          STA DX
+          STA s.DX
           INCX
           LDA (X)
-          STA DY
+          STA s.DY
           INCX
           STX SHAPEPTR
-          LDA POSX
+          LDA s.POSX
           ADDA DX
-          STA COL
-          LDA POSY
+          STA s.COL
+          LDA s.POSY
           ADDA DY
-          STA ROW
+          STA s.ROW
           JSR CELL_ADDRESS
           CLRA
           STA (X)
-          LDA BLOCKS
+          LDA s.BLOCKS
           DECA
-          STA BLOCKS
+          STA s.BLOCKS
           JNE ERASE_BLOCK
           RTS
 ; Each shape consists of 4 blocks, each with X,Y offsets.
@@ -841,16 +841,16 @@ SHAPE_START
           ; SHAPES is page aligned at $1100. Max offset (6*4+3)*8 = 216.
           ; All 224 coordinate bytes fit within the same 256-byte page.
           LDA #0x11
-          STA SHAPEPTR
-          LDA TYPE
+          STA s.SHAPEPTR
+          LDA s.TYPE
           SLLA
           SLLA
           ADDA ROT
           SLLA
           SLLA
           SLLA
-          STA SHAPE_LO
-          LDX SHAPEPTR
+          STA s.SHAPE_LO
+          LDX s.SHAPEPTR
           RTS
 ; Check current shape at POSX,POSY. Return A=1 valid, 0 blocked.
 
@@ -860,28 +860,28 @@ SHAPE_START
 CHECK_PIECE
           JSR SHAPE_START
           LDA #0x04
-          STA BLOCKS
+          STA s.BLOCKS
 CHECK_BLOCK
-          LDX SHAPEPTR
+          LDX s.SHAPEPTR
           LDA (X)
-          STA DX
+          STA s.DX
           INCX
           LDA (X)
-          STA DY
+          STA s.DY
           INCX
           STX SHAPEPTR
-          LDA POSX
+          LDA s.POSX
           ADDA DX
-          STA COL
-          LDA POSY
+          STA s.COL
+          LDA s.POSY
           ADDA DY
-          STA ROW
+          STA s.ROW
           JSR GET_CELL
           TEQA #0x00
           JEQ PIECE_BLOCKED
-          LDA BLOCKS
+          LDA s.BLOCKS
           DECA
-          STA BLOCKS
+          STA s.BLOCKS
           JNE CHECK_BLOCK
           LDA #0x01
           RTS
@@ -895,29 +895,29 @@ PIECE_BLOCKED
 PUT_PIECE
           JSR SHAPE_START
           LDA #0x04
-          STA BLOCKS
+          STA s.BLOCKS
 PUT_BLOCK
-          LDX SHAPEPTR
+          LDX s.SHAPEPTR
           LDA (X)
-          STA DX
+          STA s.DX
           INCX
           LDA (X)
-          STA DY
+          STA s.DY
           INCX
           STX SHAPEPTR
-          LDA POSX
+          LDA s.POSX
           ADDA DX
-          STA COL
-          LDA POSY
+          STA s.COL
+          LDA s.POSY
           ADDA DY
-          STA ROW
+          STA s.ROW
           JSR CELL_ADDRESS
-          LDA TYPE
+          LDA s.TYPE
           INCA
           STA (X)
-          LDA BLOCKS
+          LDA s.BLOCKS
           DECA
-          STA BLOCKS
+          STA s.BLOCKS
           JNE PUT_BLOCK
           RTS
 
@@ -925,10 +925,10 @@ PUT_BLOCK
 ; GET_CELL: Read a board cell, accounting for board bounds.
 ; -----------------------------------------------------------------------------
 GET_CELL
-          LDA ROW
+          LDA s.ROW
           CMPA #0x0C
           JRUGE CELL_BLOCKED
-          LDA COL
+          LDA s.COL
           CMPA #0x0A
           JRUGE CELL_BLOCKED
           JSR CELL_ADDRESS
@@ -946,21 +946,21 @@ CELL_BLOCKED
 ;
 ; Input: ROW (0..11), COL (0..9).
 ; Output: X = BOARD + ROW*16 + COL.
-; Board is 0x0200..0x02BF, so the high address byte stays 0x02.
+; Board is 0x0300..0x03BF, so the high address byte stays 0x03.
 ; ADDR_HI:ADDR_LO was initialized by STX #BOARD in START.
 ; No loop and no repeated INCX instructions: four shifts + one add.
 ; X is loaded from the two consecutive RAM bytes of the pointer.
 ; The caller must ensure ROW and COL are within the board.
 ; -----------------------------------------------------------------------------
 CELL_ADDRESS
-          LDA ROW
+          LDA s.ROW
           SLLA              ; Multiply row by 2
           SLLA              ; Multiply row by 4
           SLLA              ; Multiply row by 8
           SLLA              ; Multiply row by 16 (ROW_STRIDE)
           ADDA COL          ; Add column offset; max result = 185
-          STA ADDR_LO       ; Update low byte of board pointer
-          LDX ADDR_HI       ; Load complete 16-bit pointer into X
+          STA s.ADDR_LO       ; Update low byte of board pointer
+          LDX s.ADDR_HI       ; Load complete 16-bit pointer into X
           RTS
 
 ; -----------------------------------------------------------------------------
@@ -969,82 +969,82 @@ CELL_ADDRESS
 CLEAR_BOARD
           LDX #BOARD      ; Board base address, defined once in EQU section
           LDA #0xC0
-          STA IDX
+          STA s.IDX
 CLEAR_BOARD_LOOP
           CLRA
           STA (X)
           INCX
-          LDA IDX
+          LDA s.IDX
           DECA
-          STA IDX
+          STA s.IDX
           JNE CLEAR_BOARD_LOOP
           ; Padded row stride allows three wall bytes; no shape is wider
           ; than four cells. Each orientation touches every intermediate row.
           LDA #0xFF
-          STA 0x020A
-          STA 0x020B
-          STA 0x020C
-          STA 0x021A
-          STA 0x021B
-          STA 0x021C
-          STA 0x022A
-          STA 0x022B
-          STA 0x022C
-          STA 0x023A
-          STA 0x023B
-          STA 0x023C
-          STA 0x024A
-          STA 0x024B
-          STA 0x024C
-          STA 0x025A
-          STA 0x025B
-          STA 0x025C
-          STA 0x026A
-          STA 0x026B
-          STA 0x026C
-          STA 0x027A
-          STA 0x027B
-          STA 0x027C
-          STA 0x028A
-          STA 0x028B
-          STA 0x028C
-          STA 0x029A
-          STA 0x029B
-          STA 0x029C
-          STA 0x02AA
-          STA 0x02AB
-          STA 0x02AC
-          STA 0x02BA
-          STA 0x02BB
-          STA 0x02BC
-          STA 0x02C0
-          STA 0x02C1
-          STA 0x02C2
-          STA 0x02C3
-          STA 0x02C4
-          STA 0x02C5
-          STA 0x02C6
-          STA 0x02C7
-          STA 0x02C8
-          STA 0x02C9
-          STA 0x02CA
-          STA 0x02CB
-          STA 0x02CC
-          LDA #0x03
-          STA COUNT_HI
-          CLRA
-          STA 0x0300
-          STA 0x0301
-          STA 0x0302
-          STA 0x0303
-          STA 0x0304
-          STA 0x0305
-          STA 0x0306
-          STA 0x0307
-          STA 0x0308
-          STA 0x0309
           STA 0x030A
           STA 0x030B
+          STA 0x030C
+          STA 0x031A
+          STA 0x031B
+          STA 0x031C
+          STA 0x032A
+          STA 0x032B
+          STA 0x032C
+          STA 0x033A
+          STA 0x033B
+          STA 0x033C
+          STA 0x034A
+          STA 0x034B
+          STA 0x034C
+          STA 0x035A
+          STA 0x035B
+          STA 0x035C
+          STA 0x036A
+          STA 0x036B
+          STA 0x036C
+          STA 0x037A
+          STA 0x037B
+          STA 0x037C
+          STA 0x038A
+          STA 0x038B
+          STA 0x038C
+          STA 0x039A
+          STA 0x039B
+          STA 0x039C
+          STA 0x03AA
+          STA 0x03AB
+          STA 0x03AC
+          STA 0x03BA
+          STA 0x03BB
+          STA 0x03BC
+          STA 0x03C0
+          STA 0x03C1
+          STA 0x03C2
+          STA 0x03C3
+          STA 0x03C4
+          STA 0x03C5
+          STA 0x03C6
+          STA 0x03C7
+          STA 0x03C8
+          STA 0x03C9
+          STA 0x03CA
+          STA 0x03CB
+          STA 0x03CC
+          LDA #0x6F
+          STA s.COUNT_HI
+          CLRA
+          STA 0x6F00
+          STA 0x6F01
+          STA 0x6F02
+          STA 0x6F03
+          STA 0x6F04
+          STA 0x6F05
+          STA 0x6F06
+          STA 0x6F07
+          STA 0x6F08
+          STA 0x6F09
+          STA 0x6F0A
+          STA 0x6F0B
           RTS
 
 ; -----------------------------------------------------------------------------
@@ -1052,81 +1052,81 @@ CLEAR_BOARD_LOOP
 ; -----------------------------------------------------------------------------
 CLEAR_LINES
           LDA #0x0B
-          STA ROW
+          STA s.ROW
 SCAN_ROW
-          LDA ROW
-          STA COUNT_LO
-          LDX COUNT_HI
+          LDA s.ROW
+          STA s.COUNT_LO
+          LDX s.COUNT_HI
           LDA (X)
           TEQA #0x0A
           JEQ ROW_FULL
-          LDA ROW
+          LDA s.ROW
           TEQA #0x00
           JEQ CLEAR_DONE
           DECA
-          STA ROW
+          STA s.ROW
           JMP SCAN_ROW
 ROW_FULL
-          LDA LINES
+          LDA s.LINES
           INCA
-          STA LINES
-          LDA TOTAL_LO      ; Count every completed row across all games
+          STA s.LINES
+          LDA s.TOTAL_LO      ; Count every completed row across all games
           INCA
-          STA TOTAL_LO
+          STA s.TOTAL_LO
           TEQA #0x00        ; Carry into the high byte on wraparound
           JNE SHIFT_ROW
-          LDA TOTAL_HI
+          LDA s.TOTAL_HI
           INCA
-          STA TOTAL_HI
+          STA s.TOTAL_HI
 SHIFT_ROW
-          LDA ROW
+          LDA s.ROW
           TEQA #0x00
           JEQ ZERO_TOP
           DECA
-          STA COUNT_LO
-          LDX COUNT_HI
+          STA s.COUNT_LO
+          LDX s.COUNT_HI
           LDA (X)
           INCX
           STA (X)
           CLRA
-          STA COL
+          STA s.COL
 SHIFT_COL
-          LDA ROW
+          LDA s.ROW
           DECA
-          STA ROW
+          STA s.ROW
           JSR CELL_ADDRESS
           LDA (X)
-          STA VAL
-          LDA ROW
+          STA s.VAL
+          LDA s.ROW
           INCA
-          STA ROW
+          STA s.ROW
           JSR CELL_ADDRESS
-          LDA VAL
+          LDA s.VAL
           STA (X)
-          LDA COL
+          LDA s.COL
           INCA
-          STA COL
+          STA s.COL
           TEQA #0x0A
           JNE SHIFT_COL
-          LDA ROW
+          LDA s.ROW
           DECA
-          STA ROW
+          STA s.ROW
           JMP SHIFT_ROW
 ZERO_TOP
           CLRA
-          STA 0x0300
-          STA COL
+          STA 0x6F00
+          STA s.COL
 ZERO_COL
           JSR CELL_ADDRESS
           CLRA
           STA (X)
-          LDA COL
+          LDA s.COL
           INCA
-          STA COL
+          STA s.COL
           TEQA #0x0A
           JNE ZERO_COL
           LDA #0x0B
-          STA ROW
+          STA s.ROW
           JMP SCAN_ROW
 CLEAR_DONE
           RTS
@@ -1137,16 +1137,16 @@ CLEAR_DONE
 DRAW_BOARD
           JSR ANSI_BOARD_POS
           LDA #0xFF
-          STA CURCOLOR
+          STA s.CURCOLOR
           CLRA
           JSR SET_COLOR_A
           CLRA
-          STA ROW
+          STA s.ROW
 DRAW_ROW
           LDA #0x7C
           JSR UART_TX
           CLRA
-          STA COL
+          STA s.COL
           JSR CELL_ADDRESS  ; Resolve the 16-byte stride once per row.
 DRAW_COL
           ; SET_COLOR_A and UART_TX preserve X.
@@ -1163,9 +1163,9 @@ DRAW_COLORED
           JSR UART_TX
 DRAW_NEXT
           INCX
-          LDA COL
+          LDA s.COL
           INCA
-          STA COL
+          STA s.COL
           TEQA #0x0A
           JNE DRAW_COL
           CLRA
@@ -1173,9 +1173,9 @@ DRAW_NEXT
           LDA #0x7C
           JSR UART_TX
           JSR UART_NEWLINE
-          LDA ROW
+          LDA s.ROW
           INCA
-          STA ROW
+          STA s.ROW
           TEQA #0x0C
           JNE DRAW_ROW
           LDX #STATUS_TEXT
@@ -1183,27 +1183,27 @@ DRAW_NEXT
           JSR UART_NEWLINE
           LDX #LINES_TEXT
           JSR UART_PRINT
-          LDA LINES
-          STA DIGIT
+          LDA s.LINES
+          STA s.DIGIT
           CLRA
-          STA TENS
+          STA s.TENS
 LINE_TENS_LOOP
-          LDA DIGIT
+          LDA s.DIGIT
           CMPA #0x0A
           JRUGE LINE_SUB_TEN
           JMP LINE_DIGITS
 LINE_SUB_TEN
           ADDA #0xF6
-          STA DIGIT
-          LDA TENS
+          STA s.DIGIT
+          LDA s.TENS
           INCA
-          STA TENS
+          STA s.TENS
           JMP LINE_TENS_LOOP
 LINE_DIGITS
-          LDA TENS
+          LDA s.TENS
           ADDA #0x30
           JSR UART_TX
-          LDA DIGIT
+          LDA s.DIGIT
           ADDA #0x30
           JSR UART_TX
           CLRA
@@ -1224,24 +1224,24 @@ LINE_DIGITS
 DRAW_STATS
           LDX #STATS_TOTAL_TEXT
           JSR UART_PRINT
-          LDA TOTAL_HI
-          STA DEC_HI
-          LDA TOTAL_LO
-          STA DEC_LO
+          LDA s.TOTAL_HI
+          STA s.DEC_HI
+          LDA s.TOTAL_LO
+          STA s.DEC_LO
           JSR UART_DEC16
           LDX #STATS_GAMES_TEXT
           JSR UART_PRINT
-          LDA GAMES_HI
-          STA DEC_HI
-          LDA GAMES_LO
-          STA DEC_LO
+          LDA s.GAMES_HI
+          STA s.DEC_HI
+          LDA s.GAMES_LO
+          STA s.DEC_LO
           JSR UART_DEC16
           LDX #STATS_BEST_TEXT
           JSR UART_PRINT
           CLRA
-          STA DEC_HI
-          LDA BEST_LINES
-          STA DEC_LO
+          STA s.DEC_HI
+          LDA s.BEST_LINES
+          STA s.DEC_LO
           JSR UART_DEC16
           JSR UART_NEWLINE
           RTS
@@ -1260,39 +1260,39 @@ UART_DEC16
 ; Decimal place 10000: compare remaining value, subtract while >= 10000.
 DEC_PLACE_10000
           CLRA
-          STA DEC_DIGIT
+          STA s.DEC_DIGIT
 DEC_10000_LOOP
-          LDA DEC_HI
+          LDA s.DEC_HI
           CMPA #0x27       ; High byte of 10000
           JRUGE DEC_10000_HI_OK
           JMP DEC_10000_PRINT
 DEC_10000_HI_OK
           TEQA #0x27
           JNE DEC_10000_SUB
-          LDA DEC_LO
+          LDA s.DEC_LO
           CMPA #0x10       ; Low byte of 10000
           JRUGE DEC_10000_SUB
           JMP DEC_10000_PRINT
 DEC_10000_SUB
-          LDA DEC_LO
+          LDA s.DEC_LO
           CMPA #0x10       ; Detect low-byte borrow
           JRUGE DEC_10000_NO_BORROW
-          LDA DEC_HI
+          LDA s.DEC_HI
           DECA
-          STA DEC_HI
+          STA s.DEC_HI
 DEC_10000_NO_BORROW
-          LDA DEC_LO
+          LDA s.DEC_LO
           ADDA #0xF0       ; Subtract low byte, modulo 256
-          STA DEC_LO
-          LDA DEC_HI
+          STA s.DEC_LO
+          LDA s.DEC_HI
           ADDA #0xD9       ; Subtract high byte
-          STA DEC_HI
-          LDA DEC_DIGIT
+          STA s.DEC_HI
+          LDA s.DEC_DIGIT
           INCA
-          STA DEC_DIGIT
+          STA s.DEC_DIGIT
           JMP DEC_10000_LOOP
 DEC_10000_PRINT
-          LDA DEC_DIGIT
+          LDA s.DEC_DIGIT
           ADDA #0x30       ; ASCII '0'
           JSR UART_TX
           RTS
@@ -1300,39 +1300,39 @@ DEC_10000_PRINT
 ; Decimal place 1000: compare remaining value, subtract while >= 1000.
 DEC_PLACE_1000
           CLRA
-          STA DEC_DIGIT
+          STA s.DEC_DIGIT
 DEC_1000_LOOP
-          LDA DEC_HI
+          LDA s.DEC_HI
           CMPA #0x03       ; High byte of 1000
           JRUGE DEC_1000_HI_OK
           JMP DEC_1000_PRINT
 DEC_1000_HI_OK
           TEQA #0x03
           JNE DEC_1000_SUB
-          LDA DEC_LO
+          LDA s.DEC_LO
           CMPA #0xE8       ; Low byte of 1000
           JRUGE DEC_1000_SUB
           JMP DEC_1000_PRINT
 DEC_1000_SUB
-          LDA DEC_LO
+          LDA s.DEC_LO
           CMPA #0xE8       ; Detect low-byte borrow
           JRUGE DEC_1000_NO_BORROW
-          LDA DEC_HI
+          LDA s.DEC_HI
           DECA
-          STA DEC_HI
+          STA s.DEC_HI
 DEC_1000_NO_BORROW
-          LDA DEC_LO
+          LDA s.DEC_LO
           ADDA #0x18       ; Subtract low byte, modulo 256
-          STA DEC_LO
-          LDA DEC_HI
+          STA s.DEC_LO
+          LDA s.DEC_HI
           ADDA #0xFD       ; Subtract high byte
-          STA DEC_HI
-          LDA DEC_DIGIT
+          STA s.DEC_HI
+          LDA s.DEC_DIGIT
           INCA
-          STA DEC_DIGIT
+          STA s.DEC_DIGIT
           JMP DEC_1000_LOOP
 DEC_1000_PRINT
-          LDA DEC_DIGIT
+          LDA s.DEC_DIGIT
           ADDA #0x30       ; ASCII '0'
           JSR UART_TX
           RTS
@@ -1340,39 +1340,39 @@ DEC_1000_PRINT
 ; Decimal place 100: compare remaining value, subtract while >= 100.
 DEC_PLACE_100
           CLRA
-          STA DEC_DIGIT
+          STA s.DEC_DIGIT
 DEC_100_LOOP
-          LDA DEC_HI
+          LDA s.DEC_HI
           CMPA #0x00       ; High byte of 100
           JRUGE DEC_100_HI_OK
           JMP DEC_100_PRINT
 DEC_100_HI_OK
           TEQA #0x00
           JNE DEC_100_SUB
-          LDA DEC_LO
+          LDA s.DEC_LO
           CMPA #0x64       ; Low byte of 100
           JRUGE DEC_100_SUB
           JMP DEC_100_PRINT
 DEC_100_SUB
-          LDA DEC_LO
+          LDA s.DEC_LO
           CMPA #0x64       ; Detect low-byte borrow
           JRUGE DEC_100_NO_BORROW
-          LDA DEC_HI
+          LDA s.DEC_HI
           DECA
-          STA DEC_HI
+          STA s.DEC_HI
 DEC_100_NO_BORROW
-          LDA DEC_LO
+          LDA s.DEC_LO
           ADDA #0x9C       ; Subtract low byte, modulo 256
-          STA DEC_LO
-          LDA DEC_HI
+          STA s.DEC_LO
+          LDA s.DEC_HI
           ADDA #0x00       ; Subtract high byte
-          STA DEC_HI
-          LDA DEC_DIGIT
+          STA s.DEC_HI
+          LDA s.DEC_DIGIT
           INCA
-          STA DEC_DIGIT
+          STA s.DEC_DIGIT
           JMP DEC_100_LOOP
 DEC_100_PRINT
-          LDA DEC_DIGIT
+          LDA s.DEC_DIGIT
           ADDA #0x30       ; ASCII '0'
           JSR UART_TX
           RTS
@@ -1380,39 +1380,39 @@ DEC_100_PRINT
 ; Decimal place 10: compare remaining value, subtract while >= 10.
 DEC_PLACE_10
           CLRA
-          STA DEC_DIGIT
+          STA s.DEC_DIGIT
 DEC_10_LOOP
-          LDA DEC_HI
+          LDA s.DEC_HI
           CMPA #0x00       ; High byte of 10
           JRUGE DEC_10_HI_OK
           JMP DEC_10_PRINT
 DEC_10_HI_OK
           TEQA #0x00
           JNE DEC_10_SUB
-          LDA DEC_LO
+          LDA s.DEC_LO
           CMPA #0x0A       ; Low byte of 10
           JRUGE DEC_10_SUB
           JMP DEC_10_PRINT
 DEC_10_SUB
-          LDA DEC_LO
+          LDA s.DEC_LO
           CMPA #0x0A       ; Detect low-byte borrow
           JRUGE DEC_10_NO_BORROW
-          LDA DEC_HI
+          LDA s.DEC_HI
           DECA
-          STA DEC_HI
+          STA s.DEC_HI
 DEC_10_NO_BORROW
-          LDA DEC_LO
+          LDA s.DEC_LO
           ADDA #0xF6       ; Subtract low byte, modulo 256
-          STA DEC_LO
-          LDA DEC_HI
+          STA s.DEC_LO
+          LDA s.DEC_HI
           ADDA #0x00       ; Subtract high byte
-          STA DEC_HI
-          LDA DEC_DIGIT
+          STA s.DEC_HI
+          LDA s.DEC_DIGIT
           INCA
-          STA DEC_DIGIT
+          STA s.DEC_DIGIT
           JMP DEC_10_LOOP
 DEC_10_PRINT
-          LDA DEC_DIGIT
+          LDA s.DEC_DIGIT
           ADDA #0x30       ; ASCII '0'
           JSR UART_TX
           RTS
@@ -1420,39 +1420,39 @@ DEC_10_PRINT
 ; Decimal place 1: compare remaining value, subtract while >= 1.
 DEC_PLACE_1
           CLRA
-          STA DEC_DIGIT
+          STA s.DEC_DIGIT
 DEC_1_LOOP
-          LDA DEC_HI
+          LDA s.DEC_HI
           CMPA #0x00       ; High byte of 1
           JRUGE DEC_1_HI_OK
           JMP DEC_1_PRINT
 DEC_1_HI_OK
           TEQA #0x00
           JNE DEC_1_SUB
-          LDA DEC_LO
+          LDA s.DEC_LO
           CMPA #0x01       ; Low byte of 1
           JRUGE DEC_1_SUB
           JMP DEC_1_PRINT
 DEC_1_SUB
-          LDA DEC_LO
+          LDA s.DEC_LO
           CMPA #0x01       ; Detect low-byte borrow
           JRUGE DEC_1_NO_BORROW
-          LDA DEC_HI
+          LDA s.DEC_HI
           DECA
-          STA DEC_HI
+          STA s.DEC_HI
 DEC_1_NO_BORROW
-          LDA DEC_LO
+          LDA s.DEC_LO
           ADDA #0xFF       ; Subtract low byte, modulo 256
-          STA DEC_LO
-          LDA DEC_HI
+          STA s.DEC_LO
+          LDA s.DEC_HI
           ADDA #0x00       ; Subtract high byte
-          STA DEC_HI
-          LDA DEC_DIGIT
+          STA s.DEC_HI
+          LDA s.DEC_DIGIT
           INCA
-          STA DEC_DIGIT
+          STA s.DEC_DIGIT
           JMP DEC_1_LOOP
 DEC_1_PRINT
-          LDA DEC_DIGIT
+          LDA s.DEC_DIGIT
           ADDA #0x30       ; ASCII '0'
           JSR UART_TX
           RTS
@@ -1460,13 +1460,13 @@ DEC_1_PRINT
 ; UART_HEX_BYTE: print A as two hexadecimal digits.
 ; LCDTMP holds the original byte while the high nibble is printed.
 UART_HEX_BYTE
-          STA LCDTMP
+          STA s.LCDTMP
           SRLA
           SRLA
           SRLA
           SRLA
           JSR UART_HEX_DIGIT
-          LDA LCDTMP
+          LDA s.LCDTMP
           JSR UART_HEX_DIGIT
           RTS
 
@@ -1486,21 +1486,21 @@ UART_HEX_LETTER
 ; SET_COLOR_A: Set ANSI color only when different from current color.
 ; -----------------------------------------------------------------------------
 SET_COLOR_A
-          STA SAVEA
+          STA s.SAVEA
           TEQA CURCOLOR
           JEQ COLOR_DONE
-          LDA SAVEA
-          STA CURCOLOR
+          LDA s.SAVEA
+          STA s.CURCOLOR
           LDA #0x1B
           JSR UART_TX
           LDA #0x5B
           JSR UART_TX
-          LDA SAVEA
+          LDA s.SAVEA
           TEQA #0x00
           JEQ COLOR_DEFAULT
           LDA #0x33
           JSR UART_TX
-          LDA SAVEA
+          LDA s.SAVEA
           ADDA #0x30
           JSR UART_TX
           JMP COLOR_END
@@ -1641,13 +1641,13 @@ LCD_HEX_LETTER
           STA LCD_DATA
           RTS
 LCD_HEX_BYTE
-          STA LCDTMP
+          STA s.LCDTMP
           SRLA
           SRLA
           SRLA
           SRLA
           JSR LCD_HEX_DIGIT
-          LDA LCDTMP
+          LDA s.LCDTMP
           JSR LCD_HEX_DIGIT
           RTS
 ; Show current piece number 0..6 and total lines as two hex digits.
@@ -1659,13 +1659,13 @@ LCD_STATUS
           JSR LCD_ROW1
           LDX #LCD_PIECE_TEXT
           JSR LCD_PRINT
-          LDA TYPE
+          LDA s.TYPE
           ADDA #0x31
           STA LCD_DATA
           JSR LCD_ROW2
           LDX #LCD_LINES_TEXT
           JSR LCD_PRINT
-          LDA LINES
+          LDA s.LINES
           JSR LCD_HEX_BYTE
           LDX #LCD_SUFFIX_TEXT
           JSR LCD_PRINT
@@ -2004,7 +2004,7 @@ WAIT_VIEW
 RESTORE_BAUD
           LDA #0x06
 SET_BAUD
-          STA TMP
+          STA s.TMP
 TX_DRAIN
           LDA UART_LSR
           ANDA #0x40
@@ -2012,7 +2012,7 @@ TX_DRAIN
           JEQ TX_DRAIN
           LDA #0x80
           STA UART_LCR
-          LDA TMP
+          LDA s.TMP
           STA UART_DLL
           LDA #0x03
           STA UART_LCR
@@ -2022,37 +2022,37 @@ TX_DRAIN
 CONNECT_ANSI
           JSR RESTORE_BAUD
           CLRA
-          STA GRAPHICS
+          STA s.GRAPHICS
           JMP FALL_LOOP
 CONNECT_VIEW
           LDA #0x01
-          STA GRAPHICS
-          STA SNAPSHOT
+          STA s.GRAPHICS
+          STA s.SNAPSHOT
 GRAPH_FRAME
           ; 0 = moving piece only. For snapshots send 1 + leading empty
           ; rows. Manual mode does not run the AI height scan.
-          LDA SNAPSHOT
+          LDA s.SNAPSHOT
           TEQA #0x00
           JEQ SEND_HEADER
-          LDA MANUAL
+          LDA s.MANUAL
           TEQA #0x00
           JNE SEND_HEADER
-          LDA FIRST_ROW
+          LDA s.FIRST_ROW
           INCA
-          STA SNAPSHOT
+          STA s.SNAPSHOT
 SEND_HEADER
           ; FF FE, snapshot flag, zero-based type, X, Y, 4 pairs of DX/DY.
           LDA #0xFF
           JSR UART_TX
           LDA #0xFE
           JSR UART_TX
-          LDA SNAPSHOT
+          LDA s.SNAPSHOT
           JSR UART_TX
-          LDA TYPE
+          LDA s.TYPE
           JSR UART_TX
-          LDA POSX
+          LDA s.POSX
           JSR UART_TX
-          LDA POSY
+          LDA s.POSY
           JSR UART_TX
           JSR SHAPE_START
           LDA (X)
@@ -2079,29 +2079,29 @@ SEND_HEADER
           LDA (X)
           JSR UART_TX
           INCX
-          LDA SNAPSHOT
+          LDA s.SNAPSHOT
           TEQA #0x00
           JEQ READ_KEY
           ; Counters and the locked board change only between pieces.
-          LDA LINES
+          LDA s.LINES
           JSR UART_TX
-          LDA TOTAL_HI
+          LDA s.TOTAL_HI
           JSR UART_TX
-          LDA TOTAL_LO
+          LDA s.TOTAL_LO
           JSR UART_TX
-          LDA GAMES_HI
+          LDA s.GAMES_HI
           JSR UART_TX
-          LDA GAMES_LO
+          LDA s.GAMES_LO
           JSR UART_TX
-          LDA BEST_LINES
+          LDA s.BEST_LINES
           JSR UART_TX
-          LDA SNAPSHOT
+          LDA s.SNAPSHOT
           DECA
-          STA ROW
+          STA s.ROW
           TEQA #0x0C
           JEQ SNAP_DONE
           CLRA
-          STA COL
+          STA s.COL
 SNAP_ROW
           JSR CELL_ADDRESS
           LDA (X)
@@ -2134,15 +2134,15 @@ SNAP_ROW
           LDA (X)
           JSR UART_TX
           INCX
-          LDA ROW
+          LDA s.ROW
           INCA
-          STA ROW
+          STA s.ROW
           TEQA #0x0C
           JNE SNAP_ROW
 SNAP_DONE
           ; Manual play keeps full snapshots for its keyboard input cadence.
-          LDA MANUAL
-          STA SNAPSHOT
+          LDA s.MANUAL
+          STA s.SNAPSHOT
           JMP READ_KEY
 LCD_PIECE_TEXT
           .ASCII "PIECE: "
@@ -2154,3 +2154,8 @@ LCD_SEARCH_TEXT
           .ASCII "AI SEARCH...    "
 LCD_OVER_TEXT
           .ASCII "GAME OVER       "
+
+
+
+
+

@@ -3,7 +3,7 @@
 ; Based on: MyCpu_Tetris_V6_FastLineAI.asm
 ; Improved AI search and faster row scoring; hardware timing not yet tested.
 ; Hardware: UART 0x7400; LEDs 0x7800; LCD commands 0x7C00, data 0x7C01.
-; Board: 10 columns x 12 rows, stored at 0x0200 with 16-byte row stride.
+; Board: 10 columns x 12 rows, stored at 0x0300 with 16-byte row stride.
 ; AI: 2 rotations x 10 columns, score row completion and row density.
 ; V11 changes board addressing and decimal display; test on physical MyCpu.
 ; Immediate numeric values (e.g. #0x04) remain where assembler lacks
@@ -17,56 +17,56 @@
 ; -----------------------------------------------------------------------------
 ; RAM VARIABLES - ascending address order
 ; -----------------------------------------------------------------------------
-POSX             EQU 0x0100  ; Falling/candidate piece X position
-POSY             EQU 0x0101  ; Falling/candidate piece Y position
-COL              EQU 0x0102  ; Board column index
-ROW              EQU 0x0103  ; Board row index
-TMP              EQU 0x0104  ; General scratch byte
-IDX              EQU 0x0105  ; General loop/index byte
-VAL              EQU 0x0106  ; General scratch value
-LINES            EQU 0x0107  ; Total cleared rows
-TYPE             EQU 0x0108  ; Piece type 0..6
-ROT              EQU 0x0109  ; Rotation index
-CANDX            EQU 0x010A  ; Candidate X under evaluation
-CANDROT          EQU 0x010B  ; Candidate rotation under evaluation
-BESTX            EQU 0x010C  ; Chosen candidate X
-BESTROT          EQU 0x010D  ; Chosen rotation
-BESTY            EQU 0x010E  ; Chosen landing Y
-FOUND            EQU 0x010F  ; 1 when a legal candidate was found
-SHAPEPTR         EQU 0x0110  ; Pointer to ROM shape data
-BLOCKS           EQU 0x0112  ; Remaining shape blocks to process
-DX               EQU 0x0113  ; Block horizontal offset
-DY               EQU 0x0114  ; Block vertical offset
-CELLX            EQU 0x0115  ; Cell X scratch
-CELLY            EQU 0x0116  ; Cell Y scratch
-SAVEA            EQU 0x0117  ; Save accumulator
-DIGIT            EQU 0x0118  ; Decimal digit scratch
-TENS             EQU 0x0119  ; Decimal tens scratch
-CURCOLOR         EQU 0x011A  ; Current ANSI foreground color
-LCDTMP           EQU 0x011B  ; LCD temporary byte
-LEDPAT           EQU 0x011C  ; LED activity pattern
-SCORE            EQU 0x011D  ; Current candidate score
-BESTSCORE        EQU 0x011E  ; Best score so far
-SAVEROW          EQU 0x011F  ; Row scan scratch (reserved)
-ROWCOUNT         EQU 0x0120  ; Number of occupied cells in evaluated row
-TOTAL_LO         EQU 0x0121  ; Cumulative lines, low byte (base 256)
-TOTAL_HI         EQU 0x0122  ; Cumulative lines, high byte
-GAMES_LO         EQU 0x0123  ; Completed games, low byte
-GAMES_HI         EQU 0x0124  ; Completed games, high byte
-BEST_LINES       EQU 0x0125  ; Maximum lines completed in one game
-ADDR_HI          EQU 0x0126  ; Fast board pointer: high byte (BOARD page)
-ADDR_LO          EQU 0x0127  ; Fast board pointer: low byte = ROW*16+COL
-DEC_HI           EQU 0x0128  ; Decimal conversion: remaining high byte
-DEC_LO           EQU 0x0129  ; Decimal conversion: remaining low byte
-DEC_DIGIT        EQU 0x012A  ; Decimal digit being calculated
-RNG_STATE        EQU 0x012B  ; Nonzero 8-bit LFSR state
-DLYOUT           EQU 0x01D0  ; Outer delay counter
-DLYIN            EQU 0x01D1  ; Inner delay counter
+POSX             EQU 0x0010  ; Falling/candidate piece X position
+POSY             EQU 0x0011  ; Falling/candidate piece Y position
+COL              EQU 0x0012  ; Board column index
+ROW              EQU 0x0013  ; Board row index
+TMP              EQU 0x0014  ; General scratch byte
+IDX              EQU 0x0015  ; General loop/index byte
+VAL              EQU 0x0016  ; General scratch value
+LINES            EQU 0x0017  ; Total cleared rows
+TYPE             EQU 0x0018  ; Piece type 0..6
+ROT              EQU 0x0019  ; Rotation index
+CANDX            EQU 0x001A  ; Candidate X under evaluation
+CANDROT          EQU 0x001B  ; Candidate rotation under evaluation
+BESTX            EQU 0x001C  ; Chosen candidate X
+BESTROT          EQU 0x001D  ; Chosen rotation
+BESTY            EQU 0x001E  ; Chosen landing Y
+FOUND            EQU 0x001F  ; 1 when a legal candidate was found
+SHAPEPTR         EQU 0x0020  ; Pointer to ROM shape data
+BLOCKS           EQU 0x0022  ; Remaining shape blocks to process
+DX               EQU 0x0023  ; Block horizontal offset
+DY               EQU 0x0024  ; Block vertical offset
+CELLX            EQU 0x0025  ; Cell X scratch
+CELLY            EQU 0x0026  ; Cell Y scratch
+SAVEA            EQU 0x0027  ; Save accumulator
+DIGIT            EQU 0x0028  ; Decimal digit scratch
+TENS             EQU 0x0029  ; Decimal tens scratch
+CURCOLOR         EQU 0x002A  ; Current ANSI foreground color
+LCDTMP           EQU 0x002B  ; LCD temporary byte
+LEDPAT           EQU 0x002C  ; LED activity pattern
+SCORE            EQU 0x002D  ; Current candidate score
+BESTSCORE        EQU 0x002E  ; Best score so far
+SAVEROW          EQU 0x002F  ; Row scan scratch (reserved)
+ROWCOUNT         EQU 0x0030  ; Number of occupied cells in evaluated row
+TOTAL_LO         EQU 0x0031  ; Cumulative lines, low byte (base 256)
+TOTAL_HI         EQU 0x0032  ; Cumulative lines, high byte
+GAMES_LO         EQU 0x0033  ; Completed games, low byte
+GAMES_HI         EQU 0x0034  ; Completed games, high byte
+BEST_LINES       EQU 0x0035  ; Maximum lines completed in one game
+ADDR_HI          EQU 0x0036  ; Fast board pointer: high byte (BOARD page)
+ADDR_LO          EQU 0x0037  ; Fast board pointer: low byte = ROW*16+COL
+DEC_HI           EQU 0x0038  ; Decimal conversion: remaining high byte
+DEC_LO           EQU 0x0039  ; Decimal conversion: remaining low byte
+DEC_DIGIT        EQU 0x003A  ; Decimal digit being calculated
+RNG_STATE        EQU 0x003B  ; Nonzero 8-bit LFSR state
+DLYOUT           EQU 0x00D0  ; Outer delay counter
+DLYIN            EQU 0x00D1  ; Inner delay counter
 
 ; -----------------------------------------------------------------------------
 ; GAME BOARD - RAM
 ; -----------------------------------------------------------------------------
-BOARD            EQU 0x0200  ; First byte of the Tetris board in RAM
+BOARD            EQU 0x0300  ; First byte of the Tetris board in RAM
 
 ; -----------------------------------------------------------------------------
 ; MEMORY-MAPPED HARDWARE
@@ -619,7 +619,7 @@ CELL_BLOCKED
 ;
 ; Input: ROW (0..11), COL (0..9).
 ; Output: X = BOARD + ROW*16 + COL.
-; Board is 0x0200..0x02BF, so the high address byte stays 0x02.
+; Board is 0x0300..0x03BF, so the high address byte stays 0x02.
 ; ADDR_HI:ADDR_LO was initialized by STX #BOARD in START.
 ; No loop and no repeated INCX instructions: four shifts + one add.
 ; X is loaded from the two consecutive RAM bytes of the pointer.

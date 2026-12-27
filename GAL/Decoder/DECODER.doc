@@ -3,13 +3,13 @@
                                     DECODER
 *******************************************************************************
 
-CUPL(WM)        5.0a Serial# 60008009
+CUPL(WM)        5.0a Serial# MW-10400000
 Device          g22v10  Library DLIB-h-40-1
-Created         Fri Nov 06 17:53:51 2026
+Created         Sat Dec 26 22:40:31 2026
 Name            DECODER
 Partno          1
 Revision        1.0
-Date            11/01/26
+Date            12/26/26
 Designer        Sylvain Fortin
 Company         YourCompany
 Assembly        Home
@@ -20,7 +20,7 @@ Location        Montreal
 ===============================================================================
 
 !DEC0_CS_N =>
-    A10 & !A11 & A12 & A13 & A14 & !A15 & !E_N
+    A10 & !A11 & A12 & A13 & A14 & !A15
 
 !DEC1_CS_N =>
     A10 & A11 & A12 & A13 & A14 & !A15 & !E_N
@@ -32,8 +32,12 @@ Location        Montreal
     !A10 & A11 & A12 & A13 & A14 & !A15 & !E_N
 
 !RAM_CS_N =>
-    !A13 & !A14 & !A15 & RW
-  # !A13 & !A14 & !A15 & !E_N & !RW
+    !A14 & !A15 & RW
+  # !A12 & !A15 & RW
+  # !A13 & !A15 & RW
+  # !A14 & !A15 & !E_N & !RW
+  # !A13 & !A15 & !E_N & !RW
+  # !A12 & !A15 & !E_N & !RW
 
 DEC0_CS_N.oe  =>
     1 
@@ -72,7 +76,7 @@ Pol   Name              Ext     Pin     Type     Used   Pterms  Level
     EEPROM_CS_N                 14       V        1       8       1     
     E_N                         8        V        -       -       -     
     LED_PORT_CLK                15       V        1       10      1     
-    RAM_CS_N                    19       V        2       16      1     
+    RAM_CS_N                    19       V        6       16      1     
     RW                          11       V        -       -       -     
     DEC0_CS_N           oe      23       D        1       1       0     
     DEC1_CS_N           oe      22       D        1       1       0     
@@ -99,7 +103,7 @@ AR
 
 Pin #23  05808 Mode  x- 
  00044 -------------------------------------------- 
- 00088 ----x----x--x---x---x----x---x-------------- 
+ 00088 ----x----x--x---x---x----x------------------ 
  00132 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 
  00176 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 
  00220 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 
@@ -151,12 +155,12 @@ Pin #20  05814 Mode  xx
  02112 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 
 Pin #19  05816 Mode  x- 
  02156 -------------------------------------------- 
- 02200 -----------------x---x---x--------------x--- 
- 02244 -----------------x---x---x---x-----------x-- 
- 02288 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 
- 02332 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 
- 02376 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 
- 02420 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 
+ 02200 ---------------------x---x--------------x--- 
+ 02244 -------------x-----------x--------------x--- 
+ 02288 -----------------x-------x--------------x--- 
+ 02332 ---------------------x---x---x-----------x-- 
+ 02376 -----------------x-------x---x-----------x-- 
+ 02420 -------------x-----------x---x-----------x-- 
  02464 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 
  02508 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 
  02552 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 

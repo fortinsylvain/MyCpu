@@ -42,6 +42,43 @@ has an odd number. Try changing the height from 32 to 16 or 8. The star
 counts are 243, 81 and 27. At height 32 use a terminal at least 65 columns
 wide. The board computes each position using a byte mask.
 
+## Play Snake written in C
+
+Double-click [Start-MyCPU-Snake.cmd](../Start-MyCPU-Snake.cmd) with the
+loader ready and COM4 free. To play without the board, run
+
+    .venv\Scripts\python.exe tools\c_snake.py --sim
+
+[snake.c](examples/snake.c) runs the whole game on MyCPU: movement,
+collisions, food, speed and score. The PC draws the cells it is told about
+and sends keys. The 16 x 16 board has 256 cells, so one byte names a cell
+and a 256-byte ring holds the body. The LCD shows the score.
+
+## List prime numbers
+
+    .\mycc.cmd MyCCompiler\examples\primes.c --run --idle 4
+
+[primes.c](examples/primes.c) prints the 550 primes below 4000 using
+16-bit variables and a 2000-byte array.
+
+    .\mycc.cmd MyCCompiler\examples\sieve.c --run --idle 8
+
+[sieve.c](examples/sieve.c) finds the 4288 primes below 40960 in about 35
+seconds with a 20 KB array. It needs the 28K option of DECODER.PLD in U30.
+
+## Draw the Mandelbrot set
+
+Double-click [Start-MyCPU-Mandelbrot-C.cmd](../Start-MyCPU-Mandelbrot-C.cmd)
+with the loader ready and COM4 free. Without the board, run
+
+    .venv\Scripts\python.exe tools\c_mandelbrot.py --sim
+
+[mandelbrot.c](examples/mandelbrot.c) uses int16_t fixed-point numbers,
+where 256 stands for 1.0, and a table of squares instead of
+multiplication. A rough picture appears first and gets sharper in four
+passes. The whole picture takes 3 minutes 19 seconds on the board.
+`tools\check_mandelbrot.py sim` compares every point with Python.
+
 ## Write your own functions
 
 [functions.c](examples/functions.c) computes rectangle perimeters. With
@@ -75,7 +112,7 @@ loader and built-ins.
 
 Double-click [Start-MyCPU-Cube.cmd](../Start-MyCPU-Cube.cmd) with the
 loader ready and COM4 available. This viewer needs Pillow as well as
-pyserial. Both are included in `tools/requirements.txt`.
+pyserial. Install it with .venv\Scripts\python.exe -m pip install Pillow if missing.
 Drag the cube or use the arrow keys to steer. Space toggles automatic
 rotation, W switches to wireframe and Escape returns to the loader.
 
@@ -118,51 +155,110 @@ assemblies used by opCodeAssembler.
 ## Supported subset
 
 * One int main(void) or int main() function. Falling off the end returns 0.
-* Define helpers with `uint8_t` or `void` results and zero or more named
-  `uint8_t` parameters. Definitions can precede or follow main. Put global
+* Define helpers with `uint8_t`, `uint16_t`, `int16_t` or `void` results
+  and zero or more named parameters of the three number types. Definitions can precede or follow main. Put global
   tables before all functions. Separate prototypes are unsupported.
-  Byte functions must return a value on every path. Void functions can
+  Functions with a result must return one on every path. Void functions can
   use `return;` or fall through. Calls may be nested in expressions.
-* uint8_t locals, declarations with optional initialization, assignments,
-  decimal and hexadecimal literals from 0 to 255, parentheses, + and -.
-  Arithmetic wraps at eight bits, including intermediate expressions.
-  Use decimal literals without leading zeros. There are no C integer promotions.
-* Braced if statements with an optional braced else. A nonzero byte is
-  true. Bitwise & binds less tightly than addition and subtraction.
-  MyCPU has immediate AND only, so a variable mask uses a shared RAM
-  routine whose immediate operand is written before each call.
-* Counted loops of the form for (uint8_t i = 0; i < n; i++) { ... }.
-  The bound must be a byte literal or initialized byte variable. Nested
-  loops are allowed. Choose distinct names for active variables.
+* uint8_t (0 to 255), uint16_t (0 to 65535) and int16_t (-32768 to 32767)
+  locals, declarations with optional initialization, assignments, decimal, hexadecimal and character
+  literals, parentheses. Use decimal literals without leading zeros.
+* Operators + - * / % & | ^ ~ << >> == != < > <= >= && || ! and unary
+  minus, with the C precedence. The statements ++ -- += -= *= /= %= &= |=
+  ^= <<= and >>= work on variables and array elements. Comparisons and
+  logic give 0 or 1. && and || skip the right side when the left side
+  decides.
+* Calculations with an int16_t are signed: / rounds toward zero, % has the
+  sign of the left side and >> keeps the sign. < > <= >= / and % refuse to
+  mix int16_t and uint16_t. Cast one side, for example (int16_t)count.
+  Bytes work with both. A calculation with bytes only is unsigned, so with
+  uint8_t a and b, a - b < 0 is never true. Write (int16_t)a - b < 0.
+* A calculation uses 16 bits when its destination or any operand is
+  uint16_t or int16_t, otherwise 8 bits. With uint8_t a = 200 and b = 100,
+  uint16_t sum = a + b; is 300, but uint8_t half = (a + b) / 2; is 22
+  because the sum wraps to 44 first, and a + b > 250 is false. Write
+  (uint16_t)a + b to force 16 bits. This is where the compiler differs from
+  standard C, which would calculate both in a wider int.
+* Storing a 16-bit value in a uint8_t keeps the low byte. value >> 8 is
+  the high byte and costs nothing extra on a variable.
+* Constant expressions such as 60 * 60 are calculated exactly by the compiler
+  and may reach 65535. Shifting by the width or more gives 0. Dividing by a
+  variable that is zero gives a meaningless result.
+* Braced if, else if and else. Braced while and for loops with break and
+  continue. Every part of for (init; condition; step) is optional.
+  Choose distinct names for active variables.
+* Global uint8_t, uint16_t and int16_t variables and arrays. Write them before
+  the functions. Arrays and the program share 27648 bytes. Those of
+  up to 256 bytes are fastest.
+  An array of at most 256 elements uses the low byte of its index. They start at zero unless given values, for example
+  uint8_t list[4] = {1, 2};. An array with values lives in the program image
+  and is only reset when the program is uploaded again. Global const tables
+  may leave the size out. A constant index is checked by the compiler. A
+  computed index is not, so an index past the end changes other data.
+* #define NAME value for constants. // and /* */ comments.
 * uart_print("text"), uart_putc(byte), uart_print_uint(byte),
   lcd_clear() and lcd_print("text"). Strings support printable ASCII,
   escaped double quote, backslash, tab, carriage return and newline.
   The loader initializes the LCD. Use up to 16 characters for one row.
-* Braced while loops, blocking uart_getc() expressions and global
-  const uint8_t lookup tables of exactly 256 literal bytes. Subscripts
-  use byte arithmetic. The compiler reserves $03F4 and $03F5 for indexing.
+* uart_print_uint also prints uint16_t values. uart_print_int prints an
+  int16_t with its minus sign.
+* uart_getc() waits for a byte. uart_ready() is 1 when a byte is waiting.
+  lcd_goto(position) moves the LCD cursor, 0 for the first row and 0x40 for
+  the second. lcd_putc(byte) writes one character there.
 * The exact include lines in examples/hello.c are built-in declarations.
-  There is no general preprocessor, linker, recursion,
-  wide arithmetic, multiply, divide, pointers or writable arrays yet.
+  There is no general preprocessor, linker, recursion, 32-bit
+  arithmetic, pointers or local arrays yet.
+* Errors name the source line.
 
 ## Follow the generated program
 
 The lexer produces tokens and Parser.ParseProgram builds an abstract syntax
-tree. RamCodeGen emits MyCPU assembly. In hello.asm, total lives at $0300
-and i at $0301. The loop compares i with 11 and branches to BODY0 when
+tree. RamCodeGen emits MyCPU assembly. In hello.asm, total lives at $0026
+and i at $0027. The loop compares i with 11 and branches to BODY0 when
 i is smaller. ADDA adds i into total. PRINTDEC converts the accumulator
 to decimal digits and TX polls UART status before sending each character.
 
-The RAM target reserves $0300 through $03EF for parameters, locals and expression
-temporaries and $03F0 through $03F3 for output routines. Code and strings
-start at $0400. The assembler enforces the loader limit of $17DF. The
-application returns a byte in A and leaves the loader's return address
-on the stack for RTS.
+The program starts at $0400 and may reach $6FFF, together with its arrays.
+The compiler uses $0010 through $0025 for multiplication, division, output
+and indexing. Parameters, locals and expression temporaries follow from
+$0026, then the global variables that still fit in page 0, where LDA, STA
+and LDX use the short one-byte address. The other globals use $0300 through
+$03FF. A program with more than 218 bytes of locals gets $0300 through $03FF
+for them, or the last pages of the RAM. The stack is $0100 through $01FF
+and page 2 belongs to the CPU.
+
+Arrays without initial values are placed from $6FFF down. The comments at
+the top of the .asm file show where everything went. Arrays of up to 256
+bytes stay inside one page. Clearing 27 KB of arrays at the start of a
+program takes a little over one second. 16-bit values are stored high byte
+first. The application returns a byte in A and leaves the loader's return
+address on the stack for RTS.
+
+## Speed
+
+Typical times at 5 MHz for variables, from the simulator.
+
+| Operation | 8-bit | 16-bit |
+|---|---|---|
+| a + b | 0.12 ms | 0.25 ms |
+| a * 10 | 0.18 ms | 1.0 ms |
+| a * b | 1.5 ms | 4.8 ms |
+| a / b or a % b | 4.2 ms | 7 to 9 ms |
+
+Multiplying, dividing or taking the remainder by 2, 4, 8 and so on uses
+shifts and masks, which are much faster.
 
 ## Tests
 
     .venv\Scripts\python.exe tools\check_mycc.py
     .venv\Scripts\python.exe tools\check_mycc.py --hardware
+
+The first command runs every program in the simulator in tools/mycpu_sim,
+tries each operator on 6900 number pairs,
+then compares random C programs with a Python interpreter.
+`tools\check_mycc_random.py 60 7` runs more of them, for 60 seconds from
+seed 7. `tools\check_snake.py rules` checks Snake byte by byte against a
+second implementation of its rules.
 
 The second command overwrites the RAM program on COM4. It compares all
 nested calls, rectangle perimeters, 256 decimal outputs, nested loops, zero-trip loops and byte arithmetic,

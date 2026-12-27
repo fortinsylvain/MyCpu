@@ -18,7 +18,7 @@ class Program
                 throw new Exception("Expected .c input and .asm output");
             var lexer = new Lexer(File.ReadAllText(args[1]));
             var program = new Parser(lexer.Tokenize()).ParseProgram();
-            File.WriteAllText(args[2], new RamCodeGen().Generate(program));
+            File.WriteAllText(args[2], RamCodeGen.Compile(program));
             return 0;
         }
         catch (Exception error)

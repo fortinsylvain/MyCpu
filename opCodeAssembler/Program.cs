@@ -53,12 +53,33 @@ namespace Assembler
     {
         public string Symbol { get; set; }
         public int Address { get; set; }
+        public UInt32 Line { get; set; }    // Source line that defines the symbol
     }
 
     class Program
     {
         // Declare symbolTable as a static member
         private static Dictionary<string, SymbolTableEntry> symbolTable = new Dictionary<string, SymbolTableEntry>();
+
+        // Pass 1 registers a symbol. Pass 1 also reports a second definition,
+        // and pass 2 repeats the message in the listing.
+        static void DefineSymbol(string sSymbol, int iAddress, UInt32 LineCounter, int iPass, StreamWriter lstFile, ref int iErrorNumber)
+        {
+            if (!symbolTable.TryGetValue(sSymbol, out SymbolTableEntry entry))
+            {
+                symbolTable[sSymbol] = new SymbolTableEntry { Symbol = sSymbol, Address = iAddress, Line = LineCounter };
+                return;
+            }
+            if (entry.Line == LineCounter)
+                return;
+
+            string sErrorMsg = $"{new string(' ', 7)}****** ERROR @ line {LineCounter}, Symbol {sSymbol} is already defined at line {entry.Line} ******";
+            Console.WriteLine(sErrorMsg);
+            if (iPass == 1)
+                iErrorNumber++;
+            else
+                lstFile.WriteLine(sErrorMsg);
+        }
 
         // Function to check if a string is a valid hexadecimal value
         static bool IsHex(string hexValue)
@@ -213,7 +234,7 @@ namespace Assembler
             // Reserve space for one 2864 EEPROM
             // we have 12 bit address (A12-A0)
             //const int iEpromSize = 8192;
-            int iEpromSize = ram ? 0x17E0 - iAddressEepromBegin : 32768;
+            int iEpromSize = ram ? 0x7000 - iAddressEepromBegin : 32768;
 
             int[] aEeprom = new int[iEpromSize];
             bool[] aEepromUsed = new bool[iEpromSize];
@@ -337,14 +358,7 @@ namespace Assembler
 
                                     if (!string.IsNullOrEmpty(sSymbolOnly))
                                     {
-                                        // Register symbol in PASS 1
-                                        if (iPass == 1)
-                                        {
-                                            if (!symbolTable.ContainsKey(sSymbolOnly))
-                                            {
-                                                symbolTable[sSymbolOnly] = new SymbolTableEntry { Symbol = sSymbolOnly, Address = iAddress };
-                                            }
-                                        }
+                                        DefineSymbol(sSymbolOnly, iAddress, LineCounter, iPass, lstFile, ref iErrorNumber);
                                     }
 
                                     // In PASS 2 print label-only lines aligned with listing and skip assembly
@@ -365,14 +379,7 @@ namespace Assembler
 
                                 if (!string.IsNullOrWhiteSpace(sSymbol))
                                 {
-                                    // Register symbol in PASS 1
-                                    if (iPass == 1)
-                                    {
-                                        if (!symbolTable.ContainsKey(sSymbol))
-                                        {
-                                            symbolTable[sSymbol] = new SymbolTableEntry { Symbol = sSymbol, Address = iAddress };
-                                        }
-                                    }
+                                    DefineSymbol(sSymbol, iAddress, LineCounter, iPass, lstFile, ref iErrorNumber);
                                 }
 
                                 // Find start of mnemonic (skip spaces after the symbol)
@@ -554,6 +561,13 @@ namespace Assembler
                                                     }
                                                     else
                                                     {
+                                                        if (symbolAddress < 0 || symbolAddress > 0xFF)
+                                                        {
+                                                            string sRangeMsg = $"{new string(' ', 7)}****** ERROR @ line {LineCounter} address 0x{iAddress:X4}, {sSymbol} is 0x{symbolAddress:X4}, s. needs an address from 0x0000 to 0x00FF ******";
+                                                            Console.WriteLine(sRangeMsg);
+                                                            lstFile.WriteLine(sRangeMsg);
+                                                            iErrorNumber++;
+                                                        }
                                                         iOpData[1] = symbolAddress & 0xFF;
                                                     }
                                                 }
@@ -1174,6 +1188,10 @@ namespace Assembler
                 new InstrTable { StringValue = "TEQX #@",        OpCode = 0x1A, NbByte = 2, Sym = OperandMode.Symbol,   Offset = 6, Operation = "E <- (X == symbol)",           Flags = "E",   Desc = "Compare X with symbolic value"                       },
                 new InstrTable { StringValue = "LDX s.0x**",     OpCode = 0x1B, NbByte = 1, Sym = OperandMode.Hex,      Offset = 8, Operation = "X <- MEM[addr8]",              Flags = "-",   Desc = "Load X from 8-bit absolute address"                  },
                 new InstrTable { StringValue = "LDX s.@",        OpCode = 0x1B, NbByte = 1, Sym = OperandMode.Symbol,   Offset = 6, Operation = "X <- MEM[symbol8]",            Flags = "-",   Desc = "Load X from symbolic 8-bit address"                  },
+                new InstrTable { StringValue = "LDA s.0x**",     OpCode = 0x37, NbByte = 1, Sym = OperandMode.Hex,      Offset = 8, Operation = "A <- MEM[addr8]",              Flags = "-",   Desc = "Load A from 8-bit absolute address"                  },
+                new InstrTable { StringValue = "LDA s.@",        OpCode = 0x37, NbByte = 1, Sym = OperandMode.Symbol,   Offset = 6, Operation = "A <- MEM[symbol8]",            Flags = "-",   Desc = "Load A from symbolic 8-bit address"                  },
+                new InstrTable { StringValue = "STA s.0x**",     OpCode = 0x38, NbByte = 1, Sym = OperandMode.Hex,      Offset = 8, Operation = "MEM[addr8] <- A",              Flags = "-",   Desc = "Store A to 8-bit absolute address"                   },
+                new InstrTable { StringValue = "STA s.@",        OpCode = 0x38, NbByte = 1, Sym = OperandMode.Symbol,   Offset = 6, Operation = "MEM[symbol8] <- A",            Flags = "-",   Desc = "Store A to symbolic 8-bit address"                   },
                 new InstrTable { StringValue = "LDA (0x****,X)", OpCode = 0x1C, NbByte = 2, Sym = OperandMode.Hex,      Offset = 7, Operation = "A <- MEM[addr + X]",           Flags = "-",   Desc = "Load A using indexed addressing (base + X)"          },
                 new InstrTable { StringValue = "LDA (@,X)",      OpCode = 0x1C, NbByte = 2, Sym = OperandMode.Symbol,   Offset = 5, Operation = "A <- MEM[symbol + X]",         Flags = "-",   Desc = "Load A using indexed symbolic addressing (base + X)" },
                 new InstrTable { StringValue = "STA (0x****,X)", OpCode = 0x1D, NbByte = 2, Sym = OperandMode.Hex,      Offset = 7, Operation = "MEM[addr + X] <- A",           Flags = "-",   Desc = "Store A using indexed addressing (base + X)"         },

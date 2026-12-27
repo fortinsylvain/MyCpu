@@ -1,6 +1,6 @@
 # Mandelbrot explorer
 
-The [449-byte program](../opCodeAssembler/examples/RamMandel.asm) runs on
+The [373-byte program](../opCodeAssembler/examples/RamMandel.asm) runs on
 MyCPU. The [desktop viewer](ram_mandel.py) sends scanline requests and
 colors the escape counts it receives over the UART.
 
@@ -11,7 +11,8 @@ colors the escape counts it receives over the UART.
 37 rows of 104 bytes, including the real axis. The grid starts at
 `(-560/256, 288/256)` with a spacing of `8/256` in each direction.
 The capture took 97.75 seconds including serial transfer and reference
-checks, after the board finished building its table.
+checks, after the board finished building its table. It was made with an
+earlier 449-byte version of the program.
 
 ## Run on MyCPU
 

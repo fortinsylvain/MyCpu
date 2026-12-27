@@ -8,26 +8,27 @@
 ; -----------------------------------------------------------------
 ; RAM / EEPROM address constants (plain addresses only; no UH/UL)
 ; -----------------------------------------------------------------
-RAM_START     EQU 0000H ; 0000H - 17FFH Total RAM space
-RAM_END       EQU 17FFH ; End of RAM space
-STACK_START   EQU 00A0H ; 00A0H - 00FFH Stack
-STACK_END     EQU 00FFH ; End of stack
-RAM_FREE      EQU 0100H ; 0100H - 17EBH Free for application
-RAM_FREE_END  EQU 17EBH ; End of application RAM
-TEMP0         EQU 1FECH ; Temporary storage 0
-TEMP1         EQU 1FEDH ; Temporary storage 1
-TEMP2         EQU 1FEEH ; Temporary storage 2
-TEMP3         EQU 1FEFH ; Temporary storage 3
-SP            EQU 1FF0H ; Stack Pointer 8-bit
-JSH           EQU 1FF1H ; Temporary storage for JSR MSB address
-JSL           EQU 1FF2H ; Temporary storage for JSR LSB address
-X_MSB         EQU 1FF3H ; X register MSB
-X_LSB         EQU 1FF4H ; X register LSB
-E_FLAG        EQU 1FFAH ; bit<0> Equal flag
-C_FLAG        EQU 1FFBH ; bit<0> Carry flag
-A_REG         EQU 1FFCH ; A register
-IPH           EQU 1FFEH ; Instruction Pointer MSB
-IPL           EQU 1FFFH ; Instruction Pointer LSB
+RAM_START     EQU 0000H ; 0000H - 6FFFH Total RAM space (00H-0FH virtual registers, 10H-FFH fast variables)
+RAM_END       EQU 6FFFH ; End of RAM space
+STACK_START   EQU 0100H ; 0100H - 01FFH Stack, must start on a page
+STACK_END     EQU 01FFH ; End of stack
+RAM_FREE      EQU 0300H ; 0300H - 03FFH variables, 0400H - 6FFFH programs
+RAM_FREE_END  EQU 6FFFH ; End of application RAM
+; 0200H - 02EBH reserved for future CPU registers
+TEMP0         EQU 02ECH ; Temporary storage 0
+TEMP1         EQU 02EDH ; Temporary storage 1
+TEMP2         EQU 02EEH ; Temporary storage 2
+TEMP3         EQU 02EFH ; Temporary storage 3
+SP            EQU 02F0H ; Stack Pointer 8-bit
+JSH           EQU 02F1H ; Temporary storage for JSR MSB address
+JSL           EQU 02F2H ; Temporary storage for JSR LSB address
+X_MSB         EQU 02F3H ; X register MSB
+X_LSB         EQU 02F4H ; X register LSB
+E_FLAG        EQU 02FAH ; bit<0> Equal flag
+C_FLAG        EQU 02FBH ; bit<0> Carry flag
+A_REG         EQU 02FCH ; A register
+IPH           EQU 02FEH ; Instruction Pointer MSB
+IPL           EQU 02FFH ; Instruction Pointer LSB
 LED_PORT      EQU C000H ; LED port
 APP_EEPROM    EQU E000H ; EEPROM for application program
 RESET_MSB     EQU FFFEH ; Reset vector MSB
@@ -40,8 +41,8 @@ Reset:
 00H>R1
 00H>R0                  ; Dummy Instruction
 STACK_START.LSB>R0      ; Stack Pointer Init
-SP.MSB>AH               ; Stack Start : 00A0H
-SP.LSB>AL               ; Stack Max   : 00FFH
+SP.MSB>AH               ; Stack Start : 0100H
+SP.LSB>AL               ; Stack Max   : 01FFH
 R0>DATA
 RESET_MSB.MSB>AH        ; Get [FFFE] MSB Start Vector
 RESET_MSB.LSB>AL
@@ -219,12 +220,12 @@ JsrRetAddr.UH>R4        ;          | R4 R5 Add. Return for uProgram
 JsrRetAddr.UL>R5
 JMP
 JsrRetAddr:
-SP.MSB>AH               ; Read STACK POINTER Register (SP) (8bit LSB) MSB=0H Always
+SP.MSB>AH               ; Read STACK POINTER Register (SP) (8bit LSB) MSB=STACK_START.MSB Always
 SP.LSB>AL
 DATA>R0
 IPH.LSB>AL              ; Read IPH Return Adress
 DATA>R1
-00H>AH                  ; Put in STACK
+STACK_START.MSB>AH ; Put in STACK
 R0>AL
 R1>DATA
 SP.MSB>AH 
@@ -238,7 +239,7 @@ JMP
 R0>DATA                 ; Put Result in SP Register
 IPL.LSB>AL              ; Read IPL for subroutine return
 DATA>R1
-00H>AH                  ; Put value of SP on address bus
+STACK_START.MSB>AH ; Put value of SP on address bus
 R0>AL                   
 R1>DATA                 ; Store IPL return on Stack
 IncrementR0.UH>UH       ; Increment R0 containing SP value
@@ -272,7 +273,7 @@ RtsLowReturn.UH>R6      ;          | ADD. return
 RtsLowReturn.UL>R7      ; Decrementing the Stack Pointer Register
 JMP
 RtsLowReturn:
-00H>AH                  ; Read from Stack return address IPL
+STACK_START.MSB>AH ; Read from Stack return address IPL
 R0>AL
 DATA>R1
 IPL.MSB>AH              ; Store in IPL Register
@@ -285,7 +286,7 @@ DecRoutine.UL>UL        ; SP-1     |
 JMP
 SP.LSB>AL               ; Store in SP register
 R0>DATA
-00H>AH                  ; Read from Stack return address IPH
+STACK_START.MSB>AH ; Read from Stack return address IPH
 R0>AL
 DATA>R1
 IPH.MSB>AH              ; Store in IPH Register
@@ -1384,12 +1385,12 @@ Jra.UH>UH               ; Do the JRA
 Jra.UL>UL
 JMP                     ; ***************************************************
 ORG/1200H               ; OP.24 PSHA  Put value of A register on stack. A -> (SP), SP+1 -> SP
-SP.MSB>AH               ; Read STACK POINTER Register (SP) (8bit LSB) MSB=0H Always
+SP.MSB>AH               ; Read STACK POINTER Register (SP) (8bit LSB) MSB=STACK_START.MSB Always
 SP.LSB>AL
 DATA>R0
 A_REG.LSB>AL            ; Read A
 DATA>R1
-00H>AH                  ; Put in STACK
+STACK_START.MSB>AH ; Put in STACK
 R0>AL
 R1>DATA
 SP.MSB>AH               ; Read SP Register
@@ -1416,7 +1417,7 @@ PopaReturn.UL>R7        ; Decrementing the Stack Pointer Register
 JMP
 PopaReturn:
 R0>DATA                 ; Store result in SP
-00H>AH                  ; Read byte pointed by SP and put in register A
+STACK_START.MSB>AH ; Read byte pointed by SP and put in register A
 R0>AL
 DATA>R1
 A_REG.MSB>AH            ; Store in A Register
@@ -1448,7 +1449,7 @@ LdaStackReturn.UH>R6    ; Cout>R2-0 | RETURN ADDRESS
 LdaStackReturn.UL>R7
 JMP
 LdaStackReturn:
-00H>AH                  ; Read pointed byte (SP-Offset)
+STACK_START.MSB>AH ; Read pointed byte (SP-Offset)
 R0>AL
 DATA>R0
 A_REG.MSB>AH            ; Store in A Register
@@ -1946,11 +1947,25 @@ R1>AL
 Jra.UH>UH               ; Do the JRA
 Jra.UL>UL
 JMP                     ; ***************************************************
-ORG/1B80H               ; OP.37
+ORG/1B80H               ; OP.37 LDA s.**H  LOAD A FROM SPECIFIED 8 BIT ADDRESS
+DATA>R0                 ; READ LSB ADDRESS
+00H>AH
+R0>AL
+DATA>R1                 ; READ POINTED BYTE
+A_REG.MSB>AH            ; PUT IN REGISTER A
+A_REG.LSB>AL
+R1>DATA
 NextOpExec.UH>UH        ; NEXT OP.    
 NextOpExec.UL>UL
 JMP                     ; ***************************************************
-ORG/1C00H               ; OP.38
+ORG/1C00H               ; OP.38 STA s.**H  STORE A TO SPECIFIED 8 BIT ADDRESS
+DATA>R0                 ; READ LSB ADDRESS
+A_REG.MSB>AH            ; READ REGISTER A
+A_REG.LSB>AL
+DATA>R1
+00H>AH
+R0>AL
+R1>DATA                 ; STORE IT AT POINTED ADDRESS
 NextOpExec.UH>UH        ; NEXT OP.    
 NextOpExec.UL>UL
 JMP                     ; ***************************************************

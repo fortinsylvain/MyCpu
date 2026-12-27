@@ -1,9 +1,9 @@
 ; 16x2 LCD flyby. CGRAM slots 1,2 = exhaust, 3,4 = rocket.
 LCD_CMD   EQU 0x7C00
 LCD_DATA  EQU 0x7C01
-LAPS      EQU 0x0210
-TICKS     EQU 0x0211
-POS       EQU 0x0212
+LAPS      EQU 0x0310
+TICKS     EQU 0x0311
+POS       EQU 0x0312
           ORG/0x0400
           JSR LCD_INIT
           LDA #0x48

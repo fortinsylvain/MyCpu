@@ -30,7 +30,7 @@ class Board:
         a = x = z = 0
         lcd = bytearray(b" " * 128)
         cursor = 0
-        for _ in range(1000000):
+        for _ in range(3000000):
             if pc == 0x0400:
                 assert cursor == 0 and lcd == b" " * 128, "LCD not clear at app entry"
             op = m[pc]
@@ -49,7 +49,7 @@ class Board:
             elif op == 7: pc = stack.pop()
             elif op == 10: a = m[x]
             elif op == 11:
-                assert 0x400 <= x < 0x17e0
+                assert 0x400 <= x < 0x7000
                 m[x] = a ^ self.corrupt
             elif op == 0x1a: z = x == arg
             elif op == 0x20:
@@ -92,9 +92,9 @@ if __name__ == "__main__":
     for data in (hello, hello + bytes(range(256)), hello.ljust(LIMIT, b"X")):
         upload(board, data)
         assert board.screens[-4:] == [
-            ("MyCPU Loader 1.3", " Hello Sylvain!") if len(board.screens) == 4 else
+            ("MyCPU Loader 1.4", " Hello Sylvain!") if len(board.screens) == 4 else
             ("Program stopped", "Back to loader"),
-            ("MyCPU Loader 1.3", "Ready for upload"),
+            ("MyCPU Loader 1.4", "Ready for upload"),
             ("Loading program", "UART 115200 baud"),
             ("Program running", "RAM at $0400"),
         ], board.screens

@@ -60,6 +60,6 @@ sustained run checks occupancy against four blocks per piece and ten per
 cleared row until the end of the sample.
 
 The AI tests the same candidate order and scoring as the original. It
-uses row counts at $0300-$030B, a padded board with collision sentinels,
+uses row counts at $6F00-$6F0B, a padded board with collision sentinels,
 and the first occupied row to skip empty air. All decisions, collisions,
 line clearing and scores run on MyCPU. The PC displays the result.

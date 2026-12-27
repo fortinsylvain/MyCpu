@@ -1,166 +1,155 @@
-using System;
-using System.Collections.Generic;
+using System.Text;
 
-public class Lexer
+public class Lexer(string source)
 {
-    private string src;
-    private int pos;
+    static readonly string[] Symbols =
+        ["<<=", ">>=", "<<", ">>", "==", "!=", "<=", ">=", "&&", "||", "++", "--",
+         "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=",
+         "<", ">", "!", "&", "|", "^", "~", "+", "-", "*", "/", "%",
+         "=", ";", ",", "(", ")", "{", "}", "[", "]"];
 
-    public Lexer(string source)
+    int pos, line = 1;
+    readonly Dictionary<string, List<Token>> defines = new();
+
+    char Peek(int ahead = 0) => pos + ahead < source.Length ? source[pos + ahead] : '\0';
+
+    char Next()
     {
-        src = source;
-        pos = 0;
+        char c = Peek();
+        pos++;
+        if (c == '\n') line++;
+        return c;
     }
 
-    private char Peek()
-    {
-        if (pos >= src.Length) return '\0';
-        return src[pos];
-    }
+    Exception Error(string text) => new($"line {line}: {text}");
 
-    private char Next()
-    {
-        if (pos >= src.Length) return '\0';
-        return src[pos++];
-    }
-
-    private bool IsHexDigit(char c)
-    {
-        if (c == '\0') return false;
-        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-    }
+    static bool WordChar(char c) => char.IsAsciiLetterOrDigit(c) || c == '_';
 
     public List<Token> Tokenize()
     {
-        List<Token> tokens = new();
+        var tokens = new List<Token>();
+        while (true)
+        {
+            SkipSpace(true);
+            if (Peek() == '\0')
+            {
+                tokens.Add(new Token(TokenType.End, "end of file", line));
+                return tokens;
+            }
+            if (Peek() == '#') Directive();
+            else Read(tokens);
+        }
+    }
 
+    // Skips blanks and comments, and line ends unless reading a directive.
+    void SkipSpace(bool lines)
+    {
         while (true)
         {
             char c = Peek();
-
-            if (c == '\0')
+            if (c == '\n' && !lines) return;
+            if (c != '\0' && char.IsWhiteSpace(c)) Next();
+            else if (c == '/' && Peek(1) == '/')
+                while (Peek() is not ('\n' or '\0')) Next();
+            else if (c == '/' && Peek(1) == '*')
             {
-                tokens.Add(new Token(TokenType.End, ""));
-                break;
+                Next(); Next();
+                while (!(Peek() == '*' && Peek(1) == '/'))
+                    if (Next() == '\0') throw Error("Unterminated comment");
+                Next(); Next();
             }
-
-            if (char.IsWhiteSpace(c))
-            {
-                Next();
-                continue;
-            }
-
-            if (char.IsLetter(c) || c == '_')
-            {
-                string id = "";
-                while (char.IsLetterOrDigit(Peek()) || Peek() == '_')
-                    id += Next();
-
-                if (id == "return")
-                    tokens.Add(new Token(TokenType.Return, id));
-                else
-                    tokens.Add(new Token(TokenType.Identifier, id));
-
-                continue;
-            }
-
-            if (char.IsDigit(c))
-            {
-                string num = "";
-                // handle hex: 0x.....
-                if (c == '0' && pos + 1 < src.Length && (src[pos + 1] == 'x' || src[pos + 1] == 'X'))
-                {
-                    // consume '0'
-                    num += Next();
-                    // consume 'x' or 'X'
-                    num += Next();
-                    while (IsHexDigit(Peek()))
-                        num += Next();
-                    tokens.Add(new Token(TokenType.Number, num));
-                    continue;
-                }
-
-                while (char.IsDigit(Peek()))
-                    num += Next();
-
-                tokens.Add(new Token(TokenType.Number, num));
-                continue;
-            }
-
-            switch (c)
-            {
-                case '[': Next(); tokens.Add(new Token(TokenType.LBracket, "[")); break;
-                case ']': Next(); tokens.Add(new Token(TokenType.RBracket, "]")); break;
-                case '&': Next(); tokens.Add(new Token(TokenType.Ampersand, "&")); break;
-                case '#':
-                    // These two headers describe built-in types and board I/O.
-                    int start = pos;
-                    while (Peek() != '\n' && Peek() != '\0') Next();
-                    string directive = src[start..pos].Trim();
-                    if (directive != "#include <stdint.h>" && directive != "#include <mycpu.h>")
-                        throw new Exception("Unsupported directive " + directive);
-                    continue;
-                case '<': Next(); tokens.Add(new Token(TokenType.Less, "<")); break;
-                case '"':
-                    Next();
-                    var text = new System.Text.StringBuilder();
-                    while (Peek() != '"')
-                    {
-                        char ch = Next();
-                        if (ch == '\\')
-                            ch = Next() switch {
-                                'r' => '\r', 'n' => '\n', 't' => '\t', '"' => '"', '\\' => '\\',
-                                _ => throw new Exception("Unsupported string escape")
-                            };
-                        else if (ch < 32 || ch > 126)
-                            throw new Exception("Expected a closed ASCII string");
-                        text.Append(ch);
-                    }
-                    Next();
-                    tokens.Add(new Token(TokenType.String, text.ToString()));
-                    continue;
-                case '/':
-                    // handle comments: '//' line comments and '/* ... */' block comments
-                    Next();
-                    if (Peek() == '/')
-                    {
-                        // line comment - consume until end of line
-                        Next();
-                        while (Peek() != '\n' && Peek() != '\0') Next();
-                        continue;
-                    }
-                    else if (Peek() == '*')
-                    {
-                        // block comment - consume until '*/'
-                        Next();
-                        while (true)
-                        {
-                            char p = Next();
-                            if (p == '\0') throw new Exception("Unterminated comment");
-                            if (p == '*' && Peek() == '/') { Next(); break; }
-                        }
-                        continue;
-                    }
-                    else
-                    {
-                        // not a comment - treat as unknown for now
-                        throw new Exception("Unknown char: /");
-                    }
-
-                case '+': Next(); tokens.Add(new Token(TokenType.Plus, "+")); break;
-                case '-': Next(); tokens.Add(new Token(TokenType.Minus, "-")); break;
-                case '=': Next(); tokens.Add(new Token(TokenType.Equals, "=")); break;
-                case ';': Next(); tokens.Add(new Token(TokenType.Semicolon, ";")); break;
-                case '(' : Next(); tokens.Add(new Token(TokenType.LParen, "(")); break;
-                case ')' : Next(); tokens.Add(new Token(TokenType.RParen, ")")); break;
-                case ',' : Next(); tokens.Add(new Token(TokenType.Comma, ",")); break;
-                case '{' : Next(); tokens.Add(new Token(TokenType.LBrace, "{")); break;
-                case '}' : Next(); tokens.Add(new Token(TokenType.RBrace, "}")); break;
-                default:
-                    throw new Exception("Unknown char: " + c);
-            }
+            else return;
         }
+    }
 
-        return tokens;
+    // The two headers describe built-in types and board I/O.
+    // #define NAME replaces a name with the rest of its line.
+    void Directive()
+    {
+        Next();
+        string word = "";
+        while (WordChar(Peek())) word += Next();
+        if (word == "define")
+        {
+            SkipSpace(false);
+            string name = "";
+            while (WordChar(Peek())) name += Next();
+            if (name == "" || char.IsAsciiDigit(name[0])) throw Error("Expected a name after #define");
+            if (Peek() == '(') throw Error("#define with parameters is unsupported");
+            var value = new List<Token>();
+            for (SkipSpace(false); Peek() is not ('\n' or '\0'); SkipSpace(false)) Read(value);
+            if (!defines.TryAdd(name, value)) throw Error("Duplicate #define " + name);
+            return;
+        }
+        int start = pos;
+        while (Peek() is not ('\n' or '\0')) Next();
+        string rest = source[start..pos].Split("//")[0].Trim();
+        if (word != "include" || rest is not ("<stdint.h>" or "<mycpu.h>"))
+            throw Error($"Unsupported directive #{word} {rest}");
+    }
+
+    void Read(List<Token> tokens)
+    {
+        char c = Peek();
+        if (char.IsAsciiLetter(c) || c == '_')
+        {
+            string id = "";
+            while (WordChar(Peek())) id += Next();
+            if (defines.TryGetValue(id, out var value))
+                foreach (var token in value) tokens.Add(token with { Line = line });
+            else tokens.Add(new Token(TokenType.Identifier, id, line));
+            return;
+        }
+        if (char.IsAsciiDigit(c))
+        {
+            string text = "";
+            while (WordChar(Peek())) text += Next();
+            bool hex = text.StartsWith("0x", StringComparison.OrdinalIgnoreCase);
+            if (!hex && text.Length > 1 && text[0] == '0') throw Error("Write decimal numbers without leading zeros");
+            int number;
+            try { number = hex ? Convert.ToInt32(text[2..], 16) : int.Parse(text); }
+            catch (Exception) { throw Error("Invalid number " + text); }
+            tokens.Add(new Token(TokenType.Number, number.ToString(), line));
+            return;
+        }
+        if (c == '\'')
+        {
+            Next();
+            if (Peek() == '\'') throw Error("Empty character");
+            char value = Character();
+            if (Next() != '\'') throw Error("Expected one character between quotes");
+            tokens.Add(new Token(TokenType.Number, ((int)value).ToString(), line));
+            return;
+        }
+        if (c == '"')
+        {
+            Next();
+            var text = new StringBuilder();
+            while (Peek() != '"') text.Append(Character());
+            Next();
+            tokens.Add(new Token(TokenType.String, text.ToString(), line));
+            return;
+        }
+        foreach (string symbol in Symbols)
+            if (string.CompareOrdinal(source, pos, symbol, 0, symbol.Length) == 0)
+            {
+                pos += symbol.Length;
+                tokens.Add(new Token(TokenType.Symbol, symbol, line));
+                return;
+            }
+        throw Error($"Unsupported character '{c}'");
+    }
+
+    char Character()
+    {
+        char c = Next();
+        if (c == '\\')
+            return Next() switch
+            {
+                'r' => '\r', 'n' => '\n', 't' => '\t', '"' => '"', '\'' => '\'', '\\' => '\\',
+                _ => throw Error("Unsupported escape")
+            };
+        if (c < 32 || c > 126) throw Error("Expected closed ASCII text");
+        return c;
     }
 }

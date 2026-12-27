@@ -13,7 +13,7 @@
 ;     8-bit interface, 2 lines, 5x8 font, standard 16x2 DDRAM mapping.
 ;   - LED port is writable at 0x7800.
 ;   - LCD and LED I/O are memory-mapped as described in diag.asm.
-;   - RAM 0x0200-0x0207 is available.
+;   - RAM 0x0300-0x0307 is available.
 ;   - The CPU reset/startup mechanism initializes the stack sufficiently
 ;     for JSR/RTS, as assumed by diag.asm.
 ;
@@ -27,14 +27,14 @@ LCD_DATA      EQU 0x7C01
 LEDPORT       EQU 0x7800
 
 ; RAM variables (keep clear of the stack and MyCPU reserved registers)
-HEADCOL       EQU 0x0200   ; Head column, constrained to 3..12
-ROW           EQU 0x0201   ; Snake row: 0 or 1
-DIR           EQU 0x0202   ; 1 = moving right, 0 = moving left
-CURROW        EQU 0x0203   ; Temporary LCD cursor row
-CURCOL        EQU 0x0204   ; Temporary LCD cursor column
-FOODROW       EQU 0x0205   ; Food is displayed on the opposite row
-DLYOUT        EQU 0x0206   ; Outer frame-delay counter
-DLYIN         EQU 0x0207   ; Inner frame-delay counter
+HEADCOL       EQU 0x0300   ; Head column, constrained to 3..12
+ROW           EQU 0x0301   ; Snake row: 0 or 1
+DIR           EQU 0x0302   ; 1 = moving right, 0 = moving left
+CURROW        EQU 0x0303   ; Temporary LCD cursor row
+CURCOL        EQU 0x0304   ; Temporary LCD cursor column
+FOODROW       EQU 0x0305   ; Food is displayed on the opposite row
+DLYOUT        EQU 0x0306   ; Outer frame-delay counter
+DLYIN         EQU 0x0307   ; Inner frame-delay counter
 
          ORG/0x8000
 

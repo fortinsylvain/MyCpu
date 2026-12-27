@@ -46,7 +46,7 @@ def run(data, fifo=0xc1, lcr=3, error=0, *, following=None):
                 if not reports:assert lcd[:14]==b'RX READY 19200'
                 if idle:
                     assert lcd[:16]==first and lcd[64:80]==second
-                    assert m[0x201]==reads and m[0x202]==error
+                    assert m[0x301]==reads and m[0x302]==error
                     idle-=1
                     if idle:
                         a=0x60
@@ -71,11 +71,11 @@ def run(data, fifo=0xc1, lcr=3, error=0, *, following=None):
             if arg==0x7c00:cursor=0 if a<128 else a&127
             elif arg==0x7c01:lcd[cursor]=a;cursor+=1
             elif 0x7400<=arg<=0x7407:writes.append((arg&7,a))
-            elif repeat and arg==0x208 and reads:
+            elif repeat and arg==0x308 and reads:
                 reports+=1
                 assert a==reports%256 and not stack
                 m[arg]=a
-                assert reads==len(data)==m[0x201] and m[0x211:0x211+2*reads:2]==data
+                assert reads==len(data)==m[0x301] and m[0x311:0x311+2*reads:2]==data
                 first=f'RX:{reads:02X} E:{error:02X} F:C0 '.encode()
                 second=data.ljust(16,b' ')
                 assert lcd[:16]==first and lcd[64:80]==second
@@ -92,7 +92,7 @@ def run(data, fifo=0xc1, lcr=3, error=0, *, following=None):
     elif lcr!=3:assert lcd.startswith(b'LCR CHECK FAIL')
     else:
         if repeat:assert reports==1+len(following)
-        assert reads==len(data)==m[0x201] and m[0x211:0x211+2*reads:2]==data
+        assert reads==len(data)==m[0x301] and m[0x311:0x311+2*reads:2]==data
         assert lcd[:15]==f'RX:{reads:02X} E:{error:02X} F:C0'.encode()
         assert lcd[64:64+reads]==data
     print(lcd[:16].decode(),lcd[64:80].decode())

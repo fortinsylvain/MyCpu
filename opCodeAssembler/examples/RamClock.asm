@@ -1,7 +1,7 @@
 ; PC sends T or B followed by 16 display bytes. Q returns to loader.
 LCD_CMD   EQU 0x7C00
 LCD_DATA  EQU 0x7C01
-COUNT     EQU 0x0210
+COUNT     EQU 0x0310
           ORG/0x0400
           JSR LCD_INIT
           JSR ACK
