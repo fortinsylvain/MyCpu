@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Course</title>
+<!-- Built by build.py from race.template.html. Edit the template, not Course.html. -->
+<style>
+  :root { --bg: #0d1624; --panel: #1d3044; --text: #eef4fb; --muted: #9fb3c8; --gold: #ffd23f; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); overflow: hidden;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  canvas { display: block; border-radius: 10px; touch-action: none; }
+  #help { color: var(--muted); font-size: 14px; text-align: center; padding: 0 12px; }
+  kbd { font: inherit; font-weight: 600; color: var(--text); background: var(--panel); border-radius: 4px; padding: 1px 7px; }
+  button { font: inherit; font-weight: 700; color: var(--text); background: var(--panel); border: 2px solid #35506b;
+    touch-action: none; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  #corner { position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 8px; z-index: 2; }
+  #corner button { width: 44px; height: 44px; border-radius: 10px; font-size: 18px; padding: 0; }
+  .pad { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); display: none; gap: 14px; z-index: 2; }
+  .touch .pad { display: flex; }
+  .touch #help { display: none; }
+  #left { left: calc(14px + env(safe-area-inset-left)); }
+  #right { right: calc(14px + env(safe-area-inset-right)); }
+  .pad button { width: 76px; height: 76px; border-radius: 50%; font-size: 26px; opacity: .92; }
+  .pad button.down { background: #40688f; border-color: var(--text); }
+  #a { background: #b3261e; border-color: #ef6a5f; }
+  #b { align-self: end; }
+  .touch.portrait { justify-content: flex-start; padding-top: calc(62px + env(safe-area-inset-top)); }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Jeu de course vu du dessus" role="img"></canvas>
+<p id="help" style="margin:0"><kbd>◀</kbd> <kbd>▶</kbd> tourner &nbsp; <kbd>▲</kbd> accélérer &nbsp; <kbd>▼</kbd> freiner &nbsp; <kbd>Entrée</kbd> choisir, pause &nbsp; <kbd>M</kbd> son</p>
+<div id="corner"><button id="pause" aria-label="Pause">II</button><button id="sound" aria-label="Son">♪</button></div>
+<div id="left" class="pad"><button data-key="2" aria-label="Gauche">◀</button><button data-key="1" aria-label="Droite">▶</button></div>
+<div id="right" class="pad"><button id="b" data-key="64" aria-label="B, freiner">B</button><button id="a" data-key="128" aria-label="A, accélérer">A</button></div>
+<script>
+'use strict';
+/*RULES*/
+// The rules of MyCCompiler/examples/race.c, 20 ticks per second. check.py compares the two tick by tick.
+const LENGTH = 600, ROAD = 112, AHEAD = 14, GRASS_SPEED = 40, TRAFFIC = 4, PLAYER_Y = 40, TICKS = 20, PRIZE = 20,
+      JUMP = 14, JUMP_SPEED = 60, TRUCK = 4;
+const GARAGE = 0, RACING = 1, PAUSED = 3, FINISHED = 4;
+const PRICE = [0, 30, 80, 150, 200, 250], TOP_SPEED = [120, 128, 136, 146, 136, 160], MODELS = PRICE.length;
+const RIGHT = 0x01, LEFT = 0x02, START = 0x10, BRAKE = 0x40, GAS = 0x80;
+
+class Game {
+  constructor(save, dice) {
+    Object.assign(this, { money: save.money, owned: save.owned | 1, model: save.model, best: save.best, dice, held: 255 });
+    this.newRace();
+  }
+  roll() {
+    this.dice = this.dice * 5 + 0x3619 & 0xFFFF;
+    return this.dice >> 8;
+  }
+  newRace() {
+    this.edge = {};
+    for (let n = -4; n <= AHEAD; n++) this.edge[n] = 72;
+    this.carY = [0, 0, 0]; this.carLane = this.carLane || [0, 0, 0];
+    this.coinY = [0, 0]; this.coinLane = this.coinLane || [0, 0]; this.diamond = this.diamond || [0, 0];
+    Object.assign(this, { newest: 72, x: 114, speed: 0, part: 0, pos: 0, crash: 0, gap: 20, coinGap: 10, bend: 0, bendLeft: 6,
+      segment: 0, ticks: 0, lead: 0, rivalX: 98, rivalLane: 3, rivalSpeed: 0, rivalPart: 0, rivalDone: 0, rivalCrash: 0,
+      rivalAir: 0, air: 0, touch: 0, dents: 0, bumpY: 0, bumpLane: 0, bumpGap: 50, state: GARAGE });
+  }
+  newSegment() {
+    if (this.bendLeft === 0) {
+      this.bend = this.roll() & 3;
+      this.bendSize = 1 + (this.roll() & 3);
+      this.bendLeft = 5 + (this.roll() & 15);
+    }
+    this.bendLeft--;
+    if (this.bend === 1) { if (this.newest > 12) this.newest -= this.bendSize; else this.bendLeft = 0; }
+    if (this.bend === 2) { if (this.newest < 132) this.newest += this.bendSize; else this.bendLeft = 0; }
+    this.edge[this.segment + AHEAD] = this.newest;
+  }
+  finish() {
+    this.state = FINISHED;
+    this.speed = 0;
+    if (this.ticks < this.best) this.best = this.ticks;
+    if (!this.rivalDone && this.money < 9000) this.money += PRIZE;
+  }
+  playerCrash() {
+    this.crash = TICKS;
+    this.speed = 0;
+    this.money = this.money > 3 ? this.money - 3 : 0;
+  }
+  traffic(step, side) {
+    if (this.gap) this.gap--;
+    for (let k = 0; k < 3; k++) {
+      let y = this.carY[k];
+      if (y === 0) {
+        if (this.gap === 0 && step > TRAFFIC) {
+          y = 246;
+          this.carLane[k] = this.roll() & 3;
+          this.gap = 12 + (this.roll() & 15);
+        }
+      } else if (y > 248 || y + TRAFFIC < step + 6) y = 0;
+      else {
+        y += TRAFFIC - step;
+        if (this.air === 0 && y > PLAYER_Y - 24 && y < PLAYER_Y + 24 && Math.abs(this.x - middle(side, this.carLane[k])) < 14) {
+          this.playerCrash();
+          y = 0;
+        }
+      }
+      this.carY[k] = y;
+    }
+  }
+  bumps(step, side) {
+    if (this.bumpY === 0) {
+      if (this.bumpGap) this.bumpGap--;
+      else if (step) {
+        this.bumpY = 246;
+        this.bumpLane = this.roll() & 3;
+        if (this.bumpLane === 3) this.bumpLane = 1;
+        this.bumpGap = 40 + (this.roll() & 63);
+      }
+    } else if (this.bumpY < step + 6) this.bumpY = 0;
+    else {
+      this.bumpY -= step;
+      const from = side + 28 * this.bumpLane;
+      if (this.air === 0 && Math.abs(this.bumpY - PLAYER_Y) < 6 && this.x >= from && this.x <= from + 56) {
+        if (this.speed >= JUMP_SPEED) this.air = JUMP;
+        else if (this.speed > 24) this.speed -= 4;
+      }
+    }
+  }
+  coins(step, side) {
+    if (this.coinGap) this.coinGap--;
+    for (let n = 0; n < 2; n++) {
+      let y = this.coinY[n];
+      if (y === 0) {
+        if (this.coinGap === 0 && step) {
+          y = 246;
+          this.coinLane[n] = this.roll() & 3;
+          this.diamond[n] = (this.roll() & 15) === 0 ? 1 : 0;
+          this.coinGap = 6 + (this.roll() & 7);
+        }
+      } else if (y < step + 6) y = 0;
+      else {
+        y -= step;
+        if (y > PLAYER_Y - 20 && y < PLAYER_Y + 20 && Math.abs(this.x - middle(side, this.coinLane[n])) < 15) {
+          y = 0;
+          if (this.money < 9000) this.money += this.diamond[n] ? 10 : 1;
+        }
+      }
+      this.coinY[n] = y;
+    }
+  }
+  blocked(lane, y, side) {
+    const inTheWay = c => c > y ? c - y < 75 : y - c < 28;
+    for (let b = 0; b < 3; b++) if (this.carY[b] && this.carLane[b] === lane && inTheWay(this.carY[b])) return true;
+    return Math.abs(this.x - middle(side, lane)) < 20 && inTheWay(PLAYER_Y);
+  }
+  rival(step, side) {
+    let limit = TOP_SPEED[this.model] - 14;
+    if (this.lead > 150) limit -= 40;
+    if (this.lead < -300) limit += 12;
+    if (this.lead > -36 && this.lead < 206) {
+      const y = this.lead + PLAYER_Y;
+      if (this.blocked(this.rivalLane, y, side)) {
+        if (this.rivalLane > 0 && !this.blocked(this.rivalLane - 1, y, side)) this.rivalLane--;
+        else if (this.rivalLane < 3 && !this.blocked(this.rivalLane + 1, y, side)) this.rivalLane++;
+        else limit = 50;
+      }
+      if (this.rivalAir === 0 && this.bumpY && Math.abs(this.bumpY - y) < 6) {
+        const r = 28 * this.bumpLane;
+        if (this.rivalX >= r && this.rivalX <= r + 56 && this.rivalSpeed >= JUMP_SPEED) this.rivalAir = JUMP;
+      }
+      const mine = side + this.rivalX;
+      if (Math.abs(this.lead) < 26 && this.air === 0 && this.rivalAir === 0 && Math.abs(this.x - mine) < 15) {
+        if (this.lead >= 18) {                  // the player drove into the rival
+          if (this.crash === 0) this.playerCrash();
+          this.lead += 12;
+        } else if (this.lead <= -18) {          // the rival drove into the player
+          this.rivalCrash = TICKS;
+          this.rivalSpeed = 0;
+          this.lead -= 12;
+        } else {                                // side by side: both bounce away
+          this.touch = 1;
+          if (++this.dents === 4) {
+            this.dents = 0;
+            this.rivalCrash = TICKS;
+            this.rivalSpeed = 0;
+          }
+          if (this.speed > 40) this.speed -= 8;
+          if (this.rivalSpeed > 40) this.rivalSpeed -= 8;
+          if (this.x < mine) {
+            if (this.x > 20) this.x -= 8;
+            this.rivalX = this.rivalX < 90 ? this.rivalX + 8 : 98;
+          } else {
+            if (this.x < 236) this.x += 8;
+            this.rivalX = this.rivalX > 22 ? this.rivalX - 8 : 14;
+          }
+        }
+      }
+    }
+    if (this.rivalAir) this.rivalAir--;
+    if (this.rivalCrash) this.rivalCrash--;
+    else if (this.rivalSpeed > limit + 6) this.rivalSpeed -= 6;
+    else if (this.rivalSpeed < limit) this.rivalSpeed += 2;
+
+    const goal = middle(0, this.rivalLane);
+    if (this.rivalX > goal + 2) this.rivalX -= 3;
+    else if (this.rivalX + 2 < goal) this.rivalX += 3;
+    this.rivalPart += this.rivalSpeed;
+    this.lead += (this.rivalPart >> 4) - step;
+    this.rivalPart &= 15;
+    if (this.segment * 16 + this.pos + this.lead >= LENGTH * 16) this.rivalDone = 1;
+  }
+  drive(now) {
+    this.ticks++;
+    this.touch = 0;
+    if (this.crash) { this.crash--; now = 0; }
+    if (this.air) this.air--;
+    else if (now & BRAKE) this.speed = this.speed > 6 ? this.speed - 6 : 0;
+    else if (now & GAS) { if (this.speed < TOP_SPEED[this.model]) this.speed += 2; }
+    else if (this.speed) this.speed--;
+    if (this.speed >= 16) {
+      if (now & LEFT) { if (this.x > 14) this.x -= 4; }
+      else if (now & RIGHT) { if (this.x < 242) this.x += 4; }
+    }
+    const side = this.edge[this.segment + (this.pos >= 8 ? 1 : 0)];
+    if (this.model !== TRUCK && this.air === 0 && this.speed > GRASS_SPEED && (this.x < side + 6 || this.x > side + ROAD - 6)) this.speed -= 6;
+    this.part += this.speed;
+    const step = this.part >> 4;
+    this.part &= 15;
+    this.pos += step;
+    if (this.pos >= 16) {
+      this.pos -= 16;
+      this.segment++;
+      this.newSegment();
+      if (this.segment >= LENGTH) this.finish();
+    }
+    this.bumps(step, side);
+    this.traffic(step, side);
+    this.coins(step, side);
+    if (this.state === RACING) this.rival(step, side);
+  }
+  garage(fresh) {
+    this.dice = this.dice + 1 & 0xFFFF;
+    if (fresh & LEFT) this.model = this.model ? this.model - 1 : MODELS - 1;
+    else if (fresh & RIGHT) this.model = (this.model + 1) % MODELS;
+    else if (fresh & (GAS | START)) {
+      const bit = 1 << this.model;
+      if (this.owned & bit) this.state = RACING;
+      else if (this.money >= PRICE[this.model]) { this.money -= PRICE[this.model]; this.owned |= bit; }
+    }
+  }
+  tick(now) {
+    const fresh = now & ~this.held;
+    this.held = now;
+    if (this.state === RACING) { if (fresh & START) this.state = PAUSED; else this.drive(now); }
+    else if (this.state === GARAGE) this.garage(fresh);
+    else if (fresh & START) { if (this.state === PAUSED) this.state = RACING; else this.newRace(); }
+  }
+}
+const middle = (side, lane) => side + 14 + 28 * lane;
+/*END RULES*/
+
+const PICTURES = /*PICTURES*/{};
+const CARS = [['La Rouge', '#ff4d5a', 'Ta première voiture'], ['Le Taxi', '#ffc93c', 'Un peu plus rapide'], ['La Police', '#6ea3ff', 'Rapide'],
+  ['La Formule 1', '#ff8a2b', 'Très rapide'], ['Le Monster Truck', '#5fd068', 'L’herbe ne le ralentit pas'], ['La Fusée', '#c77dff', 'La plus rapide de toutes !']];
+// ground, second ground, road, border, second border, name
+const WORLDS = [['#4fa34a', '#479642', '#555b66', '#f4f4f4', '#e5484d', 'La campagne'], ['#8b909a', '#828791', '#3c4049', '#ffcf40', '#3c4049', 'La ville'],
+  ['#120f2e', '#171338', '#3b2f73', '#4deeea', '#3b2f73', 'L’espace']];
+const GOLD = '#ffd23f', INK = '#0d1624', TEXT = '#eef4fb', MUTED = '#9fb3c8', GREEN = '#3dff8f';
+const W = 256, H = 232, TOP = 17;                       // units: play field, and the line of numbers above it
+
+const $ = id => document.getElementById(id);
+const canvas = $('view'), ctx = canvas.getContext('2d');
+const images = {};
+for (const [name, data] of Object.entries(PICTURES)) { images[name] = new Image(); images[name].src = data; }
+
+// Savings ---------------------------------------------------------------
+const KEY = 'course-mycpu';
+const whole = (v, low, high, other) => Number.isInteger(v) && v >= low && v <= high ? v : other;
+const clean = s => ({ money: whole(s.money, 0, 9999, 0), owned: whole(s.owned, 0, 63, 1) | 1, model: whole(s.model, 0, 5, 0), best: whole(s.best, 1, 65535, 65535) });
+function load() {
+  let save = {};
+  try { save = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { }
+  // Course.html#money=80&owned=15&model=3&best=1298 takes over the savings of the MyCPU version, once.
+  if (location.hash.includes('owned=')) {
+    if (save.owned === undefined) save = Object.fromEntries([...new URLSearchParams(location.hash.slice(1))].map(([k, v]) => [k, Number(v)]));
+    try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) { }
+  }
+  return clean(save);
+}
+let saved = '';
+function store() {
+  if (game.state === RACING) return;
+  const now = JSON.stringify({ money: game.money, owned: game.owned, model: game.model, best: game.best });
+  if (now === saved) return;
+  saved = now;
+  try { localStorage.setItem(KEY, now); } catch (e) { }
+}
+
+// Sound -----------------------------------------------------------------
+const sound = {
+  on: true, ctx: null,
+  wake() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    const c = this.ctx = new Audio();
+    this.out = c.createGain(); this.out.gain.value = this.on ? .5 : 0; this.out.connect(c.destination);
+    this.motor = c.createOscillator(); this.motor.type = 'sawtooth'; this.motor.frequency.value = 45;
+    this.motor2 = c.createOscillator(); this.motor2.type = 'square'; this.motor2.frequency.value = 23;
+    this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.frequency.value = 300;
+    this.volume = c.createGain(); this.volume.gain.value = 0;
+    this.motor.connect(this.tone); this.motor2.connect(this.tone); this.tone.connect(this.volume); this.volume.connect(this.out);
+    this.motor.start(); this.motor2.start();
+    this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    const d = this.noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  },
+  engine(speed, model, air) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, f = ([46, 44, 48, 72, 32, 60][model] + speed * .95) * (air ? 1.15 : 1);
+    this.motor.frequency.setTargetAtTime(f, t, .05);
+    this.motor2.frequency.setTargetAtTime(f / 2, t, .05);
+    this.tone.frequency.setTargetAtTime(260 + speed * 7, t, .05);
+    this.volume.gain.setTargetAtTime(.1 + speed / 2200, t, .06);
+  },
+  quiet() { if (this.ctx) this.volume.gain.setTargetAtTime(0, this.ctx.currentTime, .05); },
+  note(f, at, length, type = 'square', level = .16, to = f) {
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + length);
+    g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(.001, t + length);
+    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + length);
+  },
+  hiss(length, from, to, level) {
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; f.type = 'lowpass'; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + length);
+    g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(.001, t + length);
+    s.connect(f); f.connect(g); g.connect(this.out); s.start(t); s.stop(t + length);
+  },
+  play(name) {
+    const tune = (notes, gap, type) => notes.forEach((f, i) => this.note(f, i * gap, gap * 1.7, type));
+    ({ coin: () => { this.note(988, 0, .08); this.note(1319, .07, .22); },
+       diamond: () => tune([1047, 1319, 1568, 2093], .07, 'triangle'),
+       crash: () => { this.hiss(.7, 2600, 90, .9); this.note(150, 0, .5, 'sawtooth', .3, 35); },
+       rivalCrash: () => this.hiss(.5, 1600, 90, .5),
+       rub: () => { this.hiss(.16, 3500, 700, .4); this.note(220, 0, .1, 'square', .14, 110); },
+       jump: () => this.note(240, 0, .45, 'triangle', .35, 760),
+       land: () => this.hiss(.18, 500, 80, .6),
+       select: () => this.note(520, 0, .07, 'triangle', .2),
+       nope: () => { this.note(180, 0, .14); this.note(140, .13, .22); },
+       buy: () => tune([659, 784, 988, 1319], .09),
+       go: () => tune([392, 523, 784], .08),
+       win: () => tune([523, 659, 784, 1047, 784, 1047], .13),
+       lose: () => tune([440, 392, 349, 294], .16, 'triangle') })[name]();
+  },
+  toggle() {
+    this.on = !this.on;
+    if (this.ctx) this.out.gain.value = this.on ? .5 : 0;
+    try { localStorage.setItem(KEY + '-son', this.on ? '1' : '0'); } catch (e) { }
+    this.label();
+  },
+  label() { $('sound').style.opacity = this.on ? 1 : .4; $('sound').setAttribute('aria-label', this.on ? 'Couper le son' : 'Remettre le son'); }
+};
+try { sound.on = localStorage.getItem(KEY + '-son') !== '0'; } catch (e) { }
+sound.label();
+
+// Keys, touch, controller -------------------------------------------------
+const MAP = { ArrowLeft: LEFT, ArrowRight: RIGHT, ArrowUp: GAS, ArrowDown: BRAKE, KeyA: GAS, KeyB: BRAKE, Space: GAS, Enter: START, NumpadEnter: START, KeyP: START };
+const keys = new Set(), fingers = new Map();
+let tapped = 0;                                          // short presses between two ticks
+const press = bit => { tapped |= bit; sound.wake(); };
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.code === 'KeyM' && !e.repeat) return sound.toggle();
+  if (e.code === 'Escape' && !e.repeat) return pause();
+  const bit = MAP[e.code];
+  if (!bit) return;
+  e.preventDefault();
+  if (!e.repeat) { keys.add(e.code); press(bit); }
+});
+addEventListener('keyup', e => keys.delete(e.code));
+for (const b of document.querySelectorAll('[data-key]')) {
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    b.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId, b);
+    b.classList.add('down');
+    press(Number(b.dataset.key));
+  });
+  // A finger may slide between two neighbours, as on a real cross.
+  b.addEventListener('pointermove', e => {
+    if (!fingers.has(e.pointerId)) return;
+    const over = document.elementFromPoint(e.clientX, e.clientY), old = fingers.get(e.pointerId);
+    if (over && over.dataset.key && over !== old && over.parentNode === old.parentNode) {
+      old.classList.remove('down'); over.classList.add('down');
+      fingers.set(e.pointerId, over);
+    }
+  });
+  for (const end of ['pointerup', 'pointercancel']) b.addEventListener(end, e => {
+    if (fingers.has(e.pointerId)) fingers.get(e.pointerId).classList.remove('down');
+    fingers.delete(e.pointerId);
+  });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+function pause() {
+  sound.wake();
+  if (game.state === RACING || game.state === PAUSED) tapped |= START;
+}
+$('pause').addEventListener('click', e => { pause(); e.currentTarget.blur(); });
+$('sound').addEventListener('click', e => { sound.wake(); sound.toggle(); e.currentTarget.blur(); });
+canvas.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch') touch();
+  const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  if (game.state === GARAGE) press(x < .25 ? LEFT : x > .75 ? RIGHT : START);
+  else if (game.state === PAUSED && y > .62) leave();
+  else if (game.state !== RACING) press(START);
+  else sound.wake();
+});
+function leave() { game.newRace(); before = after = look(); sound.play('select'); }
+function release() { keys.clear(); fingers.clear(); document.querySelectorAll('.down').forEach(b => b.classList.remove('down')); if (game.state === RACING) game.state = PAUSED; }
+addEventListener('blur', release);
+document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
+function controller() {
+  let bits = 0;
+  for (const p of navigator.getGamepads ? navigator.getGamepads() : []) {
+    if (!p) continue;
+    const on = i => p.buttons[i] && p.buttons[i].pressed, usual = p.mapping === 'standard';
+    if (p.axes[0] < -.5 || usual && on(14)) bits |= LEFT;
+    if (p.axes[0] > .5 || usual && on(15)) bits |= RIGHT;
+    if (usual ? on(0) || on(7) : on(1)) bits |= GAS;
+    if (usual ? on(1) || on(2) || on(6) : on(0) || on(2)) bits |= BRAKE;
+    if (on(9)) bits |= START;
+  }
+  return bits;
+}
+let padBefore = 0;
+function held() {
+  let bits = controller();
+  tapped |= bits & ~padBefore;
+  padBefore = bits;
+  for (const k of keys) bits |= MAP[k];
+  for (const b of fingers.values()) bits |= Number(b.dataset.key);
+  return bits;
+}
+
+// Screen ------------------------------------------------------------------
+let scale = 3;
+function touch() { if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); fit(); } }
+function fit() {
+  const b = document.body.classList, tall = innerHeight > innerWidth;
+  b.toggle('portrait', tall);
+  const fits = room => Math.max(Math.min(innerWidth / W, (innerHeight - room) / (H + TOP)), .8);
+  let css = fits(b.contains('touch') ? (tall ? 62 + 120 : 8) : 48);
+  // The corner buttons need room beside the game, or above it.
+  const above = !(b.contains('touch') && tall) && (innerWidth - W * css) / 2 < 112;
+  if (above) css = fits(62 + (b.contains('touch') ? 0 : 56));
+  document.body.style.paddingTop = above ? '58px' : '';
+  const ratio = Math.min(devicePixelRatio || 1, 3);
+  canvas.style.width = W * css + 'px'; canvas.style.height = (H + TOP) * css + 'px';
+  canvas.width = Math.round(W * css * ratio); canvas.height = Math.round((H + TOP) * css * ratio);
+  scale = canvas.width / W;
+}
+addEventListener('resize', fit);
+
+const Y = y => TOP + H - y;                              // heights grow upwards, as in the rules
+const snap = y => TOP + H - Math.round(Y(y) * scale) / scale;   // whole pixels, no thin lines between segments
+function poly(points, color) {
+  ctx.fillStyle = color; ctx.beginPath();
+  for (const [x, y] of points) ctx.lineTo(x, Y(y));
+  ctx.fill();
+}
+function box(x, y, w, h, color, r = 0) { ctx.fillStyle = color; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, Y(y) - h / 2, w, h, r); else ctx.rect(x - w / 2, Y(y) - h / 2, w, h); ctx.fill(); }
+function text(s, x, y, size, color = TEXT, align = 'center', weight = 700) {
+  ctx.font = `${weight} ${size}px "Segoe UI", system-ui, -apple-system, Roboto, sans-serif`;
+  ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(s, x, Y(y));
+}
+function picture(name, x, y, z = 1) {
+  const i = images[name];
+  if (i && i.complete && i.naturalWidth) ctx.drawImage(i, x - 14 * z, Y(y) - 23 * z, 28 * z, 46 * z);
+}
+function flying(name, x, y, air) {
+  const up = air ? Math.sin(Math.PI * air / JUMP) : 0;
+  if (up) picture('shadow', x + 9 * up, y - 9 * up);
+  picture(name, x, y + 5 * up, 1 + .24 * up);
+}
+const comma = n => n.toFixed(1).replace('.', ',');
+
+/** What the screen needs of one tick. */
+function look() {
+  const g = game;
+  return { state: g.state, dist: g.segment * 16 + g.pos, x: g.x, lead: g.lead, rivalX: g.rivalX, cars: g.carY.map((y, i) => [y, g.carLane[i]]),
+    coins: g.coinY.map((y, i) => [y, g.coinLane[i], g.diamond[i]]), bump: g.bumpY, air: g.air, rivalAir: g.rivalAir, edge: g.edge };
+}
+/** The scene at a moment between two ticks. */
+function between(a, b, t) {
+  if (a.state !== RACING || a.edge !== b.edge) return b;
+  const mix = (p, q) => p + (q - p) * t, road = b.dist - a.dist;
+  // Something that is gone in the next tick keeps its place on the road.
+  const fall = (p, q) => p && q && q >= p - 12 && q <= p + 6 ? mix(p, q) : p && p - road * t;
+  return { ...a, dist: mix(a.dist, b.dist), x: mix(a.x, b.x), lead: mix(a.lead, b.lead), rivalX: mix(a.rivalX, b.rivalX),
+    cars: a.cars.map((c, i) => [fall(c[0], b.cars[i][0]), c[1]]), coins: a.coins.map((c, i) => [fall(c[0], b.coins[i][0]), c[1], c[2]]),
+    bump: fall(a.bump, b.bump), air: Math.max(a.air - t, 0), rivalAir: Math.max(a.rivalAir - t, 0) };
+}
+function edgeAt(v, y) {
+  const d = v.dist + y - PLAYER_Y, n = Math.floor(d / 16), a = v.edge[n] ?? game.newest, b = v.edge[n + 1] ?? a;
+  return a + (b - a) * (d - n * 16) / 16;
+}
+function decor(n, y, left, world) {
+  let h = (n * 40503 ^ n * 977 >> 3) & 0xFFFF;
+  for (const side of [0, 1]) {
+    h = h * 25173 + 13849 & 0xFFFF;
+    const room = side ? W - left - ROAD - 14 : left - 14;
+    if (room < 10 || (h >> 8 & 3) === 3 && world !== 2) continue;
+    let x = (h & 255) / 255 * (room - 6) + 3;
+    if (side) x = W - x;
+    if (world === 0) picture('tree' + (h >> 10 & 1), x, y);
+    else if (world === 1) picture('building' + (h >> 10) % 3, x, y);
+    else if ((h >> 9 & 7) === 0) picture('planet' + (h >> 12 & 1), x, y);
+    else { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, Y(y), .6 + (h >> 13) / 9, 0, 7); ctx.fill(); }
+  }
+}
+function drawRace(v) {
+  const base = v.dist - PLAYER_Y, first = Math.floor(base / 16), things = [];
+  for (let n = first; n < first + 17; n++) {
+    const y0 = snap(n * 16 - base), y1 = snap(n * 16 + 16 - base), a = v.edge[n] ?? game.newest, b = v.edge[n + 1] ?? a;
+    const world = Math.min(Math.floor(Math.max(n, 0) * 3 / LENGTH), 2), [ground, second, road, border, border2] = WORLDS[world];
+    poly([[0, y0], [W, y0], [W, y1], [0, y1]], n >> 1 & 1 ? ground : second);
+    poly([[a - 4, y0], [a + ROAD + 4, y0], [b + ROAD + 4, y1], [b - 4, y1]], n & 1 ? border : border2);
+    poly([[a, y0], [a + ROAD, y0], [b + ROAD, y1], [b, y1]], road);
+    if (n & 1) for (const l of [28, 56, 84]) poly([[a + l - .9, y0], [a + l + .9, y0], [b + l + .9, y1], [b + l - .9, y1]], '#e8ebf0');
+    if (n === LENGTH || n === LENGTH + 1) for (let i = 0; i < 28; i++) box(a + (i % 14) * 8 + 4, y0 + (i < 14 ? 4 : 12), 8, 8, (i + (i / 14 | 0)) & 1 ? '#fff' : '#111');
+    if (!(n & 1)) things.push([n, y0 + 8, Math.min(a, b), world]);
+  }
+  for (const t of things.reverse()) decor(...t);
+  if (v.bump) {
+    const y = v.bump, a = edgeAt(v, y - 6) + 28 * game.bumpLane, b = edgeAt(v, y + 6) + 28 * game.bumpLane;
+    poly([[a + 2, y - 8], [a + 58, y - 8], [b + 58, y + 4], [b + 2, y + 4]], 'rgba(0,0,0,.45)');
+    for (let i = 0; i < 8; i++) poly([[a + i * 7, y - 6], [a + i * 7 + 7.1, y - 6], [b + i * 7 + 7.1, y + 6], [b + i * 7, y + 6]], i & 1 ? '#ffcf40' : '#23262e');
+    poly([[b, y + 4], [b + 56, y + 4], [b + 56, y + 6], [b, y + 6]], '#fff3c4');
+    poly([[a, y - 6], [a + 56, y - 6], [a + 56, y - 4.5], [a, y - 4.5]], '#8a6a12');
+  }
+  for (const [y, lane, diamond] of v.coins) if (y) picture(diamond ? 'diamond' : 'coin', middle(edgeAt(v, y), lane), y);
+  v.cars.forEach(([y, lane], i) => { if (y) picture('other' + i, middle(edgeAt(v, y), lane), y); });
+  const ry = PLAYER_Y + v.lead;
+  if (ry > -30 && ry < H + 30) {
+    const rx = edgeAt(v, ry) + v.rivalX;
+    flying('rival', rx, ry, v.rivalAir);
+    if (game.rivalCrash) picture('boom', rx, ry + 8);
+    text('IA', rx, ry + (v.rivalAir ? 28 : 21), 6, GREEN);
+    if (game.touch) picture('boom', (rx + v.x) / 2, PLAYER_Y + v.lead / 2);
+  }
+  flying('car' + game.model, v.x, PLAYER_Y, v.air);
+  if (game.crash) picture('boom', v.x, PLAYER_Y + 10);
+  // Progress along the top.
+  box(W / 2, H - 6, 202, 5, INK, 2.5);
+  const done = Math.min(v.dist / (LENGTH * 16), 1) * 200, there = Math.min(Math.max((v.dist + v.lead) / (LENGTH * 16), 0), 1) * 200;
+  if (done > 1) box(28 + done / 2, H - 6, done, 3.4, GOLD, 1.7);
+  ctx.fillStyle = GREEN; ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(28 + there, Y(H - 6), 3, 0, 7); ctx.fill(); ctx.stroke();
+  for (let n = 0; n < 3; n++) if (game.segment >= n * LENGTH / 3 && game.segment < n * LENGTH / 3 + 16 && game.state === RACING) {
+    text(WORLDS[n][5], W / 2 + .6, H - 26.6, 14, INK); text(WORLDS[n][5], W / 2, H - 26, 14, GOLD);
+  }
+  if (game.state === PAUSED) sign('Pause', ['Entrée pour continuer'], 'Retour au garage');
+  else if (game.state === FINISHED) sign(game.rivalDone ? '2e ! La rivale a gagné' : `Tu as gagné ! +${PRIZE} pièces`,
+    [(game.ticks === game.best ? 'Nouveau record !  ' : '') + `${comma(game.ticks / TICKS)} s    ${game.money} pièces`, 'Entrée pour aller au garage']);
+  else if (game.crash) sign('BOUM !', ['Tu perds 3 pièces']);
+}
+function sign(title, lines, button) {
+  const h = 30 + lines.length * 11;
+  box(W / 2, 134, 194, h, 'rgba(13,22,36,.93)', 6);
+  text(title, W / 2, 134 + h / 2 - 14, 14, GOLD);
+  lines.forEach((s, i) => text(document.body.classList.contains('touch') ? s.replace('Entrée', 'Touche l’écran') : s, W / 2, 134 + h / 2 - 29 - i * 11, 7.5));
+  if (button) { box(W / 2, 78, 110, 18, '#1d3044', 5); text(button, W / 2, 78, 7.5); }
+}
+function drawGarage() {
+  const g = game, [name, color, about] = CARS[g.model], mine = g.owned >> g.model & 1;
+  box(W / 2, H / 2, W, H, '#14212f');
+  text('LE GARAGE', W / 2, H - 18, 14, GOLD);
+  ctx.fillStyle = '#1d3044'; ctx.beginPath(); ctx.ellipse(W / 2, Y(128), 75, 52, 0, 0, 7); ctx.fill();
+  picture('car' + g.model, W / 2, 130, 2.75);
+  text('◀', 22, 128, 18); text('▶', W - 22, 128, 18);
+  text(name, W / 2, 64, 12, color);
+  text(about, W / 2, 51, 7, MUTED, 'center', 600);
+  if (mine) text(`${document.body.classList.contains('touch') ? 'A' : 'Entrée'} pour faire la course !`, W / 2, 35, 8.5, '#63e4d7');
+  else if (g.money >= PRICE[g.model]) text(`${PRICE[g.model]} pièces      ${document.body.classList.contains('touch') ? 'A' : 'Entrée'} pour acheter`, W / 2, 35, 8.5, GOLD);
+  else text(`${PRICE[g.model]} pièces      Il te manque ${PRICE[g.model] - g.money} pièces`, W / 2, 35, 8.5, '#ffb45e');
+  CARS.forEach((c, i) => {
+    const x = W / 2 + (i - 2.5) * 20;
+    box(x, 15, 14, 9, g.owned >> i & 1 ? c[1] : '#33475a', 2);
+    if (i === g.model) box(x, 7, 14, 1.8, TEXT, .9);
+  });
+}
+function draw(v) {
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H + TOP);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, TOP, W, H); ctx.clip();
+  if (game.state === GARAGE) drawGarage(); else drawRace(v);
+  ctx.restore();
+  const y = H + TOP / 2, record = game.best < 65535 ? `Record ${comma(game.best / TICKS)} s` : '';
+  picture('coin', 9, y, .75);
+  text(String(game.money), 17, y, 9, GOLD, 'left');
+  if (game.state !== GARAGE) {
+    text(game.lead > 0 || game.rivalDone ? '2e' : '1er', 58, y, 9, GOLD);
+    text(`${Math.floor(game.ticks / TICKS)} s`, 92, y, 9);
+    text(`${Math.floor(game.speed * 3 / 2)} km/h`, 136, y, 9);
+  }
+  text(record, W - 5, y, 8, MUTED, 'right');
+}
+
+// Sounds follow from what changed in a tick.
+function listen(a, now) {
+  const g = game;
+  if (a.state === GARAGE) {
+    if (g.state === RACING) sound.play('go');
+    else if (g.owned !== a.owned) sound.play('buy');
+    else if (g.model !== a.model) sound.play('select');
+    else if (now & (GAS | START) & ~a.held) sound.play('nope');
+  } else if (a.state === RACING) {
+    if (g.state === FINISHED) sound.play(g.rivalDone ? 'lose' : 'win');
+    else if (g.crash > a.crash) sound.play('crash');
+    else if (g.money >= a.money + 10) sound.play('diamond');
+    else if (g.money > a.money) sound.play('coin');
+    if (g.air > a.air) sound.play('jump');
+    if (a.air && !g.air) sound.play('land');
+    if (g.rivalCrash > a.rivalCrash) sound.play('rivalCrash'); else if (g.touch) sound.play('rub');
+  }
+  if (g.state === RACING) sound.engine(g.speed, g.model, g.air); else sound.quiet();
+}
+
+const game = new Game(load(), Date.now() & 0xFFFF);
+let before = look(), after = before, last = performance.now(), waiting = 0;
+function tick() {
+  const now = held() | tapped, a = { state: game.state, owned: game.owned, model: game.model, held: game.held, money: game.money,
+    crash: game.crash, air: game.air, rivalCrash: game.rivalCrash };
+  if (game.state === PAUSED && now & ~game.held & BRAKE) { tapped = 0; game.held = now; return leave(); }
+  tapped = 0;
+  before = after;
+  game.tick(now);
+  after = look();
+  listen(a, now);
+  store();
+}
+function frame(t) {
+  waiting = Math.min(waiting + t - last, 200);
+  last = t;
+  while (waiting >= 1000 / TICKS) { tick(); waiting -= 1000 / TICKS; }
+  draw(between(before, after, waiting * TICKS / 1000));
+  requestAnimationFrame(frame);
+}
+if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+fit();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

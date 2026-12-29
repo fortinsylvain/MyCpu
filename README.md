@@ -48,6 +48,8 @@ With the loader ready, double-click [Start-MyCPU-Chess.cmd](Start-MyCPU-Chess.cm
 
 Collect coins, buy faster cars in the garage and beat the rival to the finish line. Hit a bump fast enough and your car jumps over the traffic. The race crosses the countryside, a city and space. The text in the game is in French.
 
+**[Play it in your browser](https://fortinsylvain.github.io/MyCpu/race/)**, on a computer, tablet or phone. This version has sound and touch buttons and does not need MyCPU. It follows the same rules as the C program.
+
 MyCPU runs the race 20 times per second: the winding road, traffic, collisions, coins and the rival, which changes lanes to avoid other cars. The [C program](MyCCompiler/examples/race.c) compiles to **4,030 bytes**. The PC draws the scene, fills in the motion between two updates and saves your coins.
 
 An [NES controller](tools/NES.md) connects to spare pins of the UART, with no extra chip. The PC keyboard works too. With the loader ready, double-click [Start-MyCPU-Race.cmd](Start-MyCPU-Race.cmd).

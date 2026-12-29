@@ -332,8 +332,7 @@ def shadow():
     p.save('shadow')
 
 
-if __name__ == '__main__':
-    OUT.mkdir(exist_ok=True)
+def draw_all():
     tree('tree0', '#3f9a48')
     tree('tree1', '#5c9a2f')
     for i, c in enumerate(('#a8574a', '#5b7590', '#c2a878')): building(f'building{i}', c)
@@ -353,4 +352,9 @@ if __name__ == '__main__':
     car('other1', '#17877c')
     car('other2', '#3d4f8a')
     car('rival', '#20232b', sport=True, stripes='#3dff8f')
+
+
+if __name__ == '__main__':
+    OUT.mkdir(exist_ok=True)
+    draw_all()
     print(sum(f.stat().st_size for f in OUT.glob('*.png'))//1024, 'KB in', OUT)

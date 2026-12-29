@@ -69,6 +69,13 @@ rival car 20 times per second and sends the PC 29 bytes each time.
 [NES.md](../tools/NES.md) explains how to connect the controller.
 `tools\check_race.py sim` drives a whole race and checks the rules.
 
+[Course.html](../RaceWeb/Course.html) is the same game in one web page,
+without MyCPU. Edit [race.template.html](../RaceWeb/race.template.html), then
+run `RaceWeb\build.py` (needs Pillow). `RaceWeb\check.py` plays the same
+keys through race.c in the simulator and through the web page, and compares
+every tick. The [online copy](https://fortinsylvain.github.io/MyCpu/race/) is
+on the `gh-pages` branch.
+
 ## List prime numbers
 
     .\mycc.cmd MyCCompiler\examples\primes.c --run --idle 4
