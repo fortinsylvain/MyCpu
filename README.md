@@ -40,13 +40,25 @@ MyCPU finds the legal moves, checks yours and searches for its own. The [assembl
 
 With the loader ready, double-click [Start-MyCPU-Chess.cmd](Start-MyCPU-Chess.cmd). There are four levels, from Easy to Expert.
 
+## A car race with an NES controller
+
+<p align="center">
+  <img src="docs/race.png" width="560" alt="Car race on MyCPU, seen from above, with an orange race car, traffic, a coin, a striped bump and the black rival car">
+</p>
+
+Collect coins, buy faster cars in the garage and beat the rival to the finish line. Hit a bump fast enough and your car jumps over the traffic. The race crosses the countryside, a city and space. The text in the game is in French.
+
+MyCPU runs the race 20 times per second: the winding road, traffic, collisions, coins and the rival, which changes lanes to avoid other cars. The [C program](MyCCompiler/examples/race.c) compiles to **4,030 bytes**. The PC draws the scene, fills in the motion between two updates and saves your coins.
+
+An [NES controller](tools/NES.md) connects to spare pins of the UART, with no extra chip. The PC keyboard works too. With the loader ready, double-click [Start-MyCPU-Race.cmd](Start-MyCPU-Race.cmd).
+
 ## Snake, written in C
 
 <p align="center">
   <img src="docs/snake.png" width="400" alt="Snake running on MyCPU, with a long turquoise snake and a red piece of food">
 </p>
 
-The whole game runs on MyCPU: movement, collisions, food, speed and score. The [C source](MyCCompiler/examples/snake.c) compiles to **1,291 bytes**. The board has 256 cells, so one byte names a cell. The PC draws the cells it is told about and sends the keys. The LCD shows the score.
+The whole game runs on MyCPU: movement, collisions, food, speed and score. The [C source](MyCCompiler/examples/snake.c) compiles to **1,586 bytes**. The board has 256 cells, so one byte names a cell. The PC draws the cells it is told about. Play with the [NES controller](tools/NES.md) or the PC keyboard. The LCD shows the score.
 
 With the loader ready, double-click [Start-MyCPU-Snake.cmd](Start-MyCPU-Snake.cmd).
 
@@ -58,7 +70,7 @@ With the loader ready, double-click [Start-MyCPU-Snake.cmd](Start-MyCPU-Snake.cm
 
 MyCPU chooses where to put each piece. The [assembly program](opCodeAssembler/examples/RamTetris.asm) tests possible placements, checks collisions, clears rows and keeps score. The PC draws the board updates it receives over the serial port and sends back keystrokes.
 
-[Launch Tetris](tools/TETRIS.md) to watch the AI play. Press **T** for Turbo or **M** to start a manual game. Use the arrow keys to move, rotate and drop pieces. Press **Q** to return to the loader.
+[Launch Tetris](tools/TETRIS.md) to watch the AI play. Press **T** for Turbo or **M** to start a manual game. Use the arrow keys to move, rotate and drop pieces. Press **Q** to return to the loader. Another version is [played with an NES controller](tools/NES.md).
 
 ## A scientific calculator powered by MyCPU
 

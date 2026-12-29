@@ -35,6 +35,18 @@ def build_tools():
             r'-p:FrameworkPathOverride=C:\Windows\Microsoft.NET\Framework\v4.0.30319')
 
 
+def array_start(asm_text):
+    return int(re.search(r'^; Arrays start at 0x(\w+)', asm_text, re.M)[1], 16)
+
+
+def memory_usage(size, arrays):
+    """Program from $0400 up, arrays and large locals down from $6FFF, alignment gaps included."""
+    reserved = 0x400+LIMIT-arrays
+    used = size+reserved
+    return (f'Total memory: {used} of {LIMIT} bytes ({100*used/LIMIT:.1f} %), '
+            f'program {size}, data {reserved} from ${arrays:04X}, {LIMIT-used} bytes free')
+
+
 def compile_ram(source, out):
     # A fresh directory prevents a failed assembler from launching a stale binary.
     with TemporaryDirectory(dir=COMPILER/'bin') as folder:
@@ -52,10 +64,12 @@ def compile_ram(source, out):
         if not binary.exists() or any(f'Number of errors in Pass {p} = 0' not in log for p in (1,2)):
             raise RuntimeError(log)
         data = binary.read_bytes()
-        arrays = int(re.search(r'^; Arrays start at 0x(\w+)', asm.read_text(), re.M)[1], 16)
+        arrays = array_start(asm.read_text())
         if 0x400+len(data) > arrays:
             raise ValueError(f'Program {0x400+len(data)-arrays} bytes too large: it has {len(data)} bytes '
                              f'and the arrays start at ${arrays:04X}')
+        with open(work/(base+'.lst'), 'a') as listing:
+            listing.write(memory_usage(len(data), arrays)+'\n')
         out.mkdir(parents=True, exist_ok=True)
         for ext in ('.asm','.lst','.bin'):
             shutil.copyfile(work/(base+ext),out/(base+ext))
@@ -90,6 +104,8 @@ if __name__=='__main__':
         build_tools()
         image=compile_ram(args.source.resolve(),args.out.resolve())
         print(f'{args.source.stem}.bin   {len(image)} bytes at $0400   {args.out}',file=sys.stderr)
+        asm_text=(args.out/(args.source.stem+'.asm')).read_text()
+        print(memory_usage(len(image),array_start(asm_text)),file=sys.stderr)
         if args.run: run(image,args.port,args.idle)
     except (RuntimeError,OSError,ValueError) as err:
         parser.exit(1,str(err)+'\n')

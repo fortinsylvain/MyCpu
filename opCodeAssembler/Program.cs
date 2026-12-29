@@ -901,7 +901,8 @@ namespace Assembler
 
                         int symbolWidth = 20; // Fixed width for symbol name
 
-                        foreach (var entry in symbolTable)
+                        // Ascending address; equal addresses keep their source order
+                        foreach (var entry in symbolTable.OrderBy(e => e.Value.Address))
                         {
                             // Truncate or pad the symbol name to exactly `symbolWidth` characters
                             string symbolName = entry.Key.Length > symbolWidth
@@ -943,6 +944,17 @@ namespace Assembler
                                 if (File.Exists(stagedBinPath))
                                     File.Delete(stagedBinPath);
                             }
+
+                            // RAM images are uploaded up to their last byte, so gaps count as used.
+                            // ROM vectors sit at the very end, so only the assembled bytes count there.
+                            int lastUsed = Array.LastIndexOf(aEepromUsed, true);
+                            int usedBytes = ram ? lastUsed + 1 : aEepromUsed.Count(u => u);
+                            sTemp = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                                "Memory usage: {0} of {1} bytes ({2:F1} %), {3} bytes free, last address 0x{4:X4}, limit 0x{5:X4}",
+                                usedBytes, iEpromSize, 100.0 * usedBytes / iEpromSize, iEpromSize - usedBytes,
+                                iAddressEepromBegin + lastUsed, iAddressEepromBegin + iEpromSize - 1);
+                            Console.WriteLine(sTemp);
+                            lstFile.WriteLine(sTemp);
 
                             sTemp = "Assembly complete";
                             Console.WriteLine(sTemp);

@@ -1,12 +1,15 @@
 /* Snake for MyCPU, written in C.
  *
  * MyCPU runs the whole game. The PC only draws and sends keys.
+ * NES controller: arrows turn, Start starts, pauses and begins a new game,
+ * Select + Start quits.
  *   PC to MyCPU   U D L R turn, P pause, N new game, Q quit
  *   MyCPU to PC   pairs of bytes, a letter and a value
  *     N 0      new game, board empty     S score  points
  *     H cell   head moved here           X score  game over
  *     . cell   cell is empty again       W score  board full, you win
  *     F cell   food                      Q 0      back to the loader
+ *     P 1      paused, P 0 goes on
  *
  * The board has 16 x 16 = 256 cells, so one byte names a cell:
  * row * 16 + column. Bytes wrap from 255 to 0, which makes body[] a ring.
@@ -22,7 +25,7 @@
 #define RESTART 2
 #define QUIT 3
 
-#define POLLS 80          /* length of one delay unit */
+#define POLLS 70          /* length of one delay unit */
 #define SLOWEST 8         /* delay units per step at the start */
 #define FASTEST 3
 
@@ -39,6 +42,7 @@ uint8_t best;
 uint8_t delay;
 uint8_t meals;            /* food eaten at this speed */
 uint8_t seed;
+uint8_t held;             /* controller buttons at the last look */
 
 void send(uint8_t kind, uint8_t value) {
     uart_putc(kind);
@@ -99,6 +103,28 @@ uint8_t opposite(uint8_t key) {
     return 'L';
 }
 
+/* A newly pressed controller button as a key, or 0. */
+uint8_t pad_key(void) {
+    uint8_t now = nes_read();
+    if ((now & 0x30) == 0x30) { return 'Q'; }
+    /* Worn pads press Up along with Left and Right. */
+    if (now & 0x03) { now = now & 0xF7; }
+    uint8_t fresh = now & ~held;
+    held = now;
+    if (fresh & 0x10) { return 'P'; }
+    if (fresh & 0x02) { return 'L'; }
+    if (fresh & 0x01) { return 'R'; }
+    if (fresh & 0x04) { return 'D'; }
+    if (fresh & 0x08) { return 'U'; }
+    return 0;
+}
+
+/* A key from the PC or the controller, or 0. */
+uint8_t any_key(void) {
+    if (uart_ready()) { return uart_getc(); }
+    return pad_key();
+}
+
 /* Quick double turns are kept for the following step. */
 void turn(uint8_t key) {
     if (next != dir) { later = key; }
@@ -107,8 +133,10 @@ void turn(uint8_t key) {
 
 void handle(uint8_t key) {
     if (key == 'P') {
-        key = uart_getc();
-        while (key != 'P' && key != 'N' && key != 'Q' && !is_turn(key)) { key = uart_getc(); }
+        send('P', 1);
+        key = any_key();
+        while (key != 'P' && key != 'N' && key != 'Q' && !is_turn(key)) { key = any_key(); }
+        send('P', 0);
     }
     if (is_turn(key)) { turn(key); }
     else if (key == 'N') { state = RESTART; }
@@ -117,6 +145,11 @@ void handle(uint8_t key) {
 
 void wait_step(void) {
     for (uint8_t i = 0; i < delay && state == PLAY; i++) {
+        uint8_t button = pad_key();
+        if (button) {
+            handle(button);
+            seed += i;
+        }
         for (uint8_t j = 0; j < POLLS; j++) {
             if (uart_ready()) {
                 handle(uart_getc());
@@ -190,15 +223,16 @@ void new_game(void) {
 int main(void) {
     lcd_clear();
     lcd_print("Snake in C");
+    held = 255;               /* buttons held now are not new */
     while (state != QUIT) {
         new_game();
         /* Wait for the first key. Count meanwhile to vary the food. */
         uint8_t key = 0;
-        while (!is_turn(key) && key != 'Q') {
-            while (!uart_ready()) { seed++; }
-            key = uart_getc();
+        while (!is_turn(key) && key != 'P' && key != 'Q') {
+            seed++;
+            key = any_key();
         }
-        handle(key);
+        if (key != 'P') { handle(key); }
         while (state == PLAY) {
             wait_step();
             if (state == PLAY) { step(); }
@@ -206,7 +240,8 @@ int main(void) {
         if (state == OVER) {
             send('X', score);
             while (state == OVER) {
-                key = uart_getc();
+                key = any_key();
+                if (key == 'P') { key = 'N'; }
                 if (key == 'N' || key == 'Q') { handle(key); }
             }
         }

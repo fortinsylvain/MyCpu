@@ -5,3 +5,5 @@ __pycache__/
 [Oo]bj/
 *.kicad_prl
 *.log
+# Your own coins and cars
+tools/race_save.json

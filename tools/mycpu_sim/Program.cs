@@ -323,6 +323,10 @@ static class Runner
         var tx = new List<byte>();
         long count = 0, last = -100; double cycles = 0; int polls = 0, maxSp = 0, lcr = 3, previous = 0;
         int pending = -1;
+        // MYCPU_PAD=100-150:04,300-350:10 holds NES buttons (hex mask, A in bit 7) between two times in ms.
+        var pad = (Environment.GetEnvironmentVariable("MYCPU_PAD") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Split('-', ':')).Select(s => (From: int.Parse(s[0]), To: int.Parse(s[1]), Mask: Convert.ToInt32(s[2], 16))).ToArray();
+        int padBits = 0;
         var clock = System.Diagnostics.Stopwatch.StartNew();
         // MYCPU_PROFILE=file writes the clocks spent at each address on exit.
         string profileFile = Environment.GetEnvironmentVariable("MYCPU_PROFILE");
@@ -361,6 +365,7 @@ static class Runner
                 return 0x60 | (pending >= 0 ? 1 : 0);
             }
             if (p is 0x7401 or 0x7403 or 0x7404 or 0x7407) return f.M[p];
+            if (p == 0x7406) return (padBits & 0x80) >> 2;      // DSR, 0 without a pad
             if (p == 0x7402) return 0xc1;       // FIFO enabled, no interrupt
             if (p == 0x7400) { int v = pending < 0 ? 0 : pending; pending = -1; return v; }
             throw new Exception($"Read {p:X4} from PC {f.PC:X4}");
@@ -375,6 +380,12 @@ static class Runner
                 else if (p == 0x2fa) f.E = v & 1;
                 else if (p == 0x2fb) f.C = v & 1;
                 else f.M[p] = p is < 0x2f0 or (> 0x2f4 and < 0x2fa) ? (byte)v : throw new Exception($"Write {p:X4} from PC {f.PC:X4}");
+            }
+            else if (p == 0x7404)
+            {
+                if (v == 2) { double ms = cycles / 5000; padBits = pad.Where(b => ms >= b.From && ms <= b.To).Aggregate(0, (m, b) => m | b.Mask); }
+                else if (v == 0x0e) padBits <<= 1;
+                f.M[p] = (byte)v;
             }
             else if (p is >= 0x7401 and <= 0x7407) { f.M[p] = (byte)v; if (p == 0x7403) lcr = v; }
             else if (p == 0x7400 && lcr >= 0x80) { }        // baud rate divisor

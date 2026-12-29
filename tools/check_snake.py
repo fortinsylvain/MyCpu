@@ -1,6 +1,7 @@
-﻿"""Check examples/snake.c in the simulator.
+"""Check examples/snake.c in the simulator.
 rules: an independent model predicts every byte, including food, up to a full board.
-live:  real-time steps, turn timing, pause and quit."""
+live:  real-time steps, turn timing, pause and quit.
+pad:   a game played with a simulated NES controller."""
 import argparse
 from pathlib import Path
 import random
@@ -86,7 +87,7 @@ def rules(seed):
     text = SOURCE.read_text()
     a, b = text.index('void wait_step(void) {'), text.index('void step(void) {')
     text = text[:a]+"void wait_step(void) {\n    uint8_t k = uart_getc();\n    while (k != 'T') { handle(k); k = uart_getc(); }\n}\n\n"+text[b:]
-    text = text.replace('while (!uart_ready()) { seed++; }', '').replace('uint8_t seed;', f'uint8_t seed = {rnd.randrange(256)};')
+    text = text.replace('            seed++;\n            key = any_key();', '            key = any_key();').replace('    if (uart_ready()) { return uart_getc(); }\n    return pad_key();', '    return uart_getc();').replace('uint8_t seed;', f'uint8_t seed = {rnd.randrange(256)};')
     start = int(text.split('uint8_t seed = ')[1].split(';')[0])
     with TemporaryDirectory() as folder:
         src = Path(folder)/'lockstep.c'
@@ -119,6 +120,9 @@ def rules(seed):
                     if rnd.random() < .06: keys = ''.join(rnd.choice('UDLR') for _ in range(rnd.randrange(4)))
                     if rnd.random() < .02: keys += 'P'+rnd.choice(['P', 'xP'])
                 board.write(keys.encode()+b'T')
+                if 'P' in keys:
+                    model.say('P', 1)
+                    model.say('P', 0)
                 turns = [k for k in keys if k in MOVE]
                 model.step(turns)
                 compare()
@@ -172,14 +176,42 @@ def live(board=None):
     return board
 
 
+def pad():
+    """A whole game with the simulated NES controller, no PC key."""
+    import os
+    plan = ['1000-1100:10',                  # Start: begin, moving right
+            '1700-1760:04',                  # Down
+            '2000-2060:0A',                  # Left, with Up pressed by a worn pad
+            '2400-2460:10', '3400-3460:10',  # pause and go on, then hit the wall
+            '8000-8100:10', '9000-9100:10',  # new game, begin
+            '10000-10100:30']                # Select + Start
+    with TemporaryDirectory() as folder:
+        compile_ram(SOURCE, Path(folder))
+        os.environ['MYCPU_PAD'] = ','.join(plan)
+        try: board = Simulator(Path(folder)/'snake.bin', live=5)
+        finally: del os.environ['MYCPU_PAD']
+        mirror, log = Mirror(), []
+        while not log or log[-1][0] != 'Q':
+            a, b = board.read(2)
+            log.append((chr(a), b))
+            mirror.apply(chr(a), b)
+        board.p.wait(5)
+    games = ''.join(k for k, _ in log if k in 'NXPQ')
+    assert games == 'NPPXNQ', games
+    first = [v for k, v in log[:[k for k, _ in log].index('X')] if k == 'H'][3:]
+    assert first == [0x85, 0x86, 0x96, 0x95, 0x94, 0x93, 0x92, 0x91, 0x90], [hex(v) for v in first]
+    print('pad: start, turns, pause, new game and quit work')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('what', choices=['rules', 'live', 'hardware'])
+    parser.add_argument('what', choices=['rules', 'live', 'pad', 'hardware'])
     parser.add_argument('seed', type=int, nargs='?', default=1)
     parser.add_argument('--port', default='COM4')
     args = parser.parse_args()
     if args.what == 'rules': rules(args.seed)
     elif args.what == 'live': live()
+    elif args.what == 'pad': pad()
     else:
         from c_snake import open_port
         port = open_port(args.port, False)

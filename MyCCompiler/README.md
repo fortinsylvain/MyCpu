@@ -50,9 +50,24 @@ loader ready and COM4 free. To play without the board, run
     .venv\Scripts\python.exe tools\c_snake.py --sim
 
 [snake.c](examples/snake.c) runs the whole game on MyCPU: movement,
-collisions, food, speed and score. The PC draws the cells it is told about
-and sends keys. The 16 x 16 board has 256 cells, so one byte names a cell
-and a 256-byte ring holds the body. The LCD shows the score.
+collisions, food, speed and score. Play with the NES controller or the PC
+keyboard. Start begins, pauses and restarts, Select + Start quits. The PC
+draws the cells it is told about. The 16 x 16 board has 256 cells, so one
+byte names a cell and a 256-byte ring holds the body. The LCD shows the score.
+
+## Race cars in C
+
+Double-click [Start-MyCPU-Race.cmd](../Start-MyCPU-Race.cmd) with the
+loader ready and COM4 free. To play without the board, run
+
+    .venv\Scripts\python.exe tools\c_race.py --sim
+
+The simulator is built the first time you run `tools\check_mycc.py`.
+
+[race.c](examples/race.c) computes the road, traffic, bumps, coins and a
+rival car 20 times per second and sends the PC 29 bytes each time.
+[NES.md](../tools/NES.md) explains how to connect the controller.
+`tools\check_race.py sim` drives a whole race and checks the rules.
 
 ## List prime numbers
 
@@ -202,6 +217,8 @@ assemblies used by opCodeAssembler.
   The loader initializes the LCD. Use up to 16 characters for one row.
 * uart_print_uint also prints uint16_t values. uart_print_int prints an
   int16_t with its minus sign.
+* nes_read() returns the buttons held on the [NES controller](../tools/NES.md),
+  from bit 7 to bit 0: A, B, Select, Start, Up, Down, Left, Right.
 * uart_getc() waits for a byte. uart_ready() is 1 when a byte is waiting.
   lcd_goto(position) moves the LCD cursor, 0 for the first row and 0x40 for
   the second. lcd_putc(byte) writes one character there.

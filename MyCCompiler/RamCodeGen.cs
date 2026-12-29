@@ -43,7 +43,7 @@ public class RamCodeGen
         arrayLow = ArrayEnd;
     }
     int highWater, next, serial, line;
-    bool receive, ready, uart, decimalPrint, lcd, clear;
+    bool receive, ready, pad, uart, decimalPrint, lcd, clear;
     readonly HashSet<string> runtime = new();       // arithmetic routines in use
 
     // Runtime operands: W and V are 16-bit, or bytes in their low half.
@@ -52,7 +52,7 @@ public class RamCodeGen
     const int HighLocals = 0x6000;
 
     static readonly HashSet<string> BuiltIns =
-        ["uart_getc", "uart_ready", "uart_putc", "uart_print", "uart_print_uint", "uart_print_int",
+        ["uart_getc", "uart_ready", "nes_read", "uart_putc", "uart_print", "uart_print_uint", "uart_print_int",
          "lcd_clear", "lcd_print", "lcd_goto", "lcd_putc"];
 
     void Emit(string op) => code.AppendLine("          " + op);
@@ -390,6 +390,10 @@ public class RamCodeGen
             case CallNode { Name: "uart_ready", Args.Count: 0 }:
                 ready = true;
                 Emit("JSR RXREADY");
+                break;
+            case CallNode { Name: "nes_read", Args.Count: 0 }:
+                pad = true;
+                Emit("JSR NESREAD");
                 break;
             case CallNode call:
                 Call(call, tmp, true);
@@ -1324,7 +1328,7 @@ public class RamCodeGen
                 decimalPrint |= c.Name == "uart_print_uint";
                 Emit(c.Name == "uart_print_uint" ? "JSR PRINTDEC" : "JSR TX");
                 break;
-            case CallNode { Name: "uart_getc" or "uart_ready" } c:
+            case CallNode { Name: "uart_getc" or "uart_ready" or "nes_read" } c:
                 Expr(c, next);
                 break;
             case CallNode c:
@@ -1531,6 +1535,7 @@ public class RamCodeGen
         foreach (string name in runtime.Order(StringComparer.Ordinal)) code.AppendLine(Arithmetic(name));
         if (receive) code.AppendLine(Rx);
         if (ready) code.AppendLine(RxReady);
+        if (pad) code.AppendLine(NesRead);
         if (uart) code.AppendLine(Tx);
         if (decimalPrint) code.AppendLine(DecimalRoutine);
         if (lcd) code.AppendLine(LcdString);
@@ -1912,6 +1917,43 @@ DIVWKEEP
 RXREADY
           LDA 0x7405
           ANDA #0x01
+          RTS
+""";
+
+    // Buttons held on the NES controller: A B Select Start Up Down Left Right,
+    // A in bit 7. Latch is OUT1, clock OUT2, data DSR. Bit 1 keeps RTS active.
+    const string NesRead = """
+NESREAD
+          LDA #0x02
+          STA 0x7404
+          LDA #0x06
+          STA 0x7404
+          CLRA
+          STA 0x0020
+          LDA #0x08
+          STA 0x0021
+NESBIT
+          LDA 0x0020
+          SLLA
+          STA 0x0020
+          LDA 0x7406
+          ANDA #0x20
+          TEQA #0x00
+          JEQ NESCLOCK
+          LDA 0x0020
+          INCA
+          STA 0x0020
+NESCLOCK
+          LDA #0x0E
+          STA 0x7404
+          LDA #0x06
+          STA 0x7404
+          LDA 0x0021
+          DECA
+          STA 0x0021
+          TEQA #0x00
+          JNE NESBIT
+          LDA 0x0020
           RTS
 """;
 

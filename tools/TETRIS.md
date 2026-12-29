@@ -25,6 +25,14 @@ for an already running 115200 game. Use --stop to ask the viewer to quit.
 For direct ANSI play, upload RamTetris.bin using tools/upload.py, then
 connect Tera Term at 19200 8N1 and use uppercase letters.
 
+## Play with an NES controller
+
+    .venv/Scripts/python.exe tools/ram_nes_tetris.py
+
+[RamNesTetris.asm](../opCodeAssembler/examples/RamNesTetris.asm) reads the
+controller on MyCPU. Pieces only move down when you press Down.
+[NES.md](NES.md) has the wiring and the controls.
+
 ## Rebuild
 
     opCodeAssembler/bin/Release/Assembler.exe opCodeAssembler/examples/RamTetris.asm --ram --no-pause --output opCodeAssembler/examples
