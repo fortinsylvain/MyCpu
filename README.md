@@ -72,6 +72,16 @@ MyCPU chooses where to put each piece. The [assembly program](opCodeAssembler/ex
 
 [Launch Tetris](tools/TETRIS.md) to watch the AI play. Press **T** for Turbo or **M** to start a manual game. Use the arrow keys to move, rotate and drop pieces. Press **Q** to return to the loader. Another version is [played with an NES controller](tools/NES.md).
 
+## Conway's Game of Life
+
+<p align="center">
+  <img src="docs/life.png" width="640" alt="Game of Life on MyCPU at generation 61, with newborn cells in gold, survivors in green and fading blue trails">
+</p>
+
+The [assembly program](opCodeAssembler/examples/RamLife.asm) takes **384 bytes**. MyCPU keeps a neighbor count for every cell of the 32 &times; 24 grid and only updates the cells around a change. In this picture, a generation took 0.43 seconds, including the serial transfer. Choose a starting pattern or draw your own.
+
+With the loader ready, double-click [Start-MyCPU-Life.cmd](Start-MyCPU-Life.cmd). The [guide](tools/LIFE.md) explains how it works.
+
 ## A scientific calculator powered by MyCPU
 
 ![MyCPU scientific calculator showing the square root of 2 after 15 operations](docs/calculator.png)
@@ -81,6 +91,16 @@ On startup, the calculator computes the square root of 2 and displays **√2 ≈
 The [850-byte assembly program](opCodeAssembler/examples/RamFloat.asm) adds, subtracts, multiplies and divides decimal numbers with eight significant digits. The PC handles the [keypad](tools/ram_scientific.py), [range reduction](tools/science_math.py) and the sequence of arithmetic requests for roots, trigonometry, logarithms and exponentials.
 
 [Run the scientific calculator](tools/SCIENTIFIC.md) or [explore the decimal format and serial protocol](tools/FLOAT.md).
+
+## Look inside a running program
+
+<p align="center">
+  <img src="docs/monitor.png" width="760" alt="MyCPU serial monitor paused at a checkpoint, showing registers, memory, disassembly and the checkpoint history">
+</p>
+
+The serial monitor pauses a program at the checkpoints you put in it. You can then read the registers and memory, disassemble the code and change bytes in RAM before continuing. The demo stops 16 times while MyCPU computes Fibonacci numbers.
+
+With the loader ready, double-click [Start-MyCPU-Monitor.cmd](Start-MyCPU-Monitor.cmd), or read the [monitor guide](tools/MONITOR.md) to debug your own program.
 
 ## From C source to a fractal on real hardware
 
