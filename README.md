@@ -145,7 +145,7 @@ Omit `--run` to build without hardware. The compiler supports 8-bit and 16-bit n
 
 Follow the [datapath](datapath.svg) or open the [CPU schematic](Kicad/MyCPU_Schematic.pdf).
 The [UART/LCD expansion](Kicad/UART-LCD/) lets you upload programs into RAM.
-See [how MyCPU reads its UART](docs/uart-lcd-board/), measured signal by signal.
+See [how MyCPU reads its UART](Timing/), measured signal by signal.
 With the loader installed, try [RamHello](opCodeAssembler/examples/RamHello.asm) first.
 It prints a greeting and returns to the loader for another upload.
 
